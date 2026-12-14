@@ -61,13 +61,19 @@ def reactNativeArchitectures() {
 def packageSlurper = new JsonSlurper()
 def packageJson = packageSlurper.parse file('../../package.json')
 def packageVersion = packageJson.version
-def versionCodeValue = Integer.parseInt(file('../../VERSION_CODE').text)
+def versionCodeValue = Integer.parseInt(System.getenv('ANDROID_VERSION_CODE') ?: file('../../VERSION_CODE').text.trim())
 
 // Read keys.json file for credentials
 def keysJson = packageSlurper.parse file('../../assets/keys.json')
 
 def username = System.properties['user.name']
-def keystorePass = project.hasProperty('TONHUB_UPLOAD_STORE_PASSWORD') ? getPassword(username, TONHUB_UPLOAD_STORE_PASSWORD): null
+def ciStoreFile = System.getenv('ANDROID_UPLOAD_STORE_FILE')
+def releaseStoreFile = ciStoreFile ?: project.findProperty('TONHUB_UPLOAD_STORE_FILE')
+def releaseKeyAlias = ciStoreFile ? System.getenv('ANDROID_UPLOAD_KEY_ALIAS') : project.findProperty('TONHUB_UPLOAD_KEY_ALIAS')
+def releaseStorePassword = ciStoreFile
+        ? System.getenv('ANDROID_UPLOAD_STORE_PASSWORD')
+        : (project.hasProperty('TONHUB_UPLOAD_STORE_PASSWORD') ? getPassword(username, TONHUB_UPLOAD_STORE_PASSWORD) : null)
+def releaseKeyPassword = (ciStoreFile ? System.getenv('ANDROID_UPLOAD_KEY_PASSWORD') : null) ?: releaseStorePassword
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -134,11 +140,11 @@ android {
             keyPassword 'android'
         }
         release {
-	    if (project.hasProperty('TONHUB_UPLOAD_STORE_FILE')) {
-                storeFile file(TONHUB_UPLOAD_STORE_FILE)
-                storePassword keystorePass
-                keyAlias TONHUB_UPLOAD_KEY_ALIAS
-                keyPassword keystorePass
+	    if (releaseStoreFile) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
 	    }
 	}
     }

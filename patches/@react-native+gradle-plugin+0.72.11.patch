@@ -1,0 +1,36 @@
+diff --git a/node_modules/@react-native/gradle-plugin/build.gradle.kts b/node_modules/@react-native/gradle-plugin/build.gradle.kts
+index aba3649..506ca8b 100644
+--- a/node_modules/@react-native/gradle-plugin/build.gradle.kts
++++ b/node_modules/@react-native/gradle-plugin/build.gradle.kts
+@@ -5,13 +5,11 @@
+  * LICENSE file in the root directory of this source tree.
+  */
+ 
+-import org.gradle.api.internal.classpath.ModuleRegistry
+ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+-import org.gradle.configurationcache.extensions.serviceOf
+ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+ 
+ plugins {
+-  kotlin("jvm") version "1.7.22"
++  kotlin("jvm") version "1.9.24"
+   id("java-gradle-plugin")
+ }
+ 
+@@ -40,13 +38,9 @@
+ 
+   testImplementation("junit:junit:4.13.2")
+ 
+-  testRuntimeOnly(
+-      files(
+-          serviceOf<ModuleRegistry>()
+-              .getModule("gradle-tooling-api-builders")
+-              .classpath
+-              .asFiles
+-              .first()))
++  testRuntimeOnly(fileTree(gradle.gradleHomeDir!!.resolve("lib/plugins")) {
++    include("gradle-tooling-api-builders-*.jar")
++  })
+ }
+ 
+ java {

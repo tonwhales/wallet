@@ -1,0 +1,96 @@
+diff --git a/node_modules/expo-constants/scripts/get-app-config-android.gradle b/node_modules/expo-constants/scripts/get-app-config-android.gradle
+index c49c415..6c7793f 100644
+--- a/node_modules/expo-constants/scripts/get-app-config-android.gradle
++++ b/node_modules/expo-constants/scripts/get-app-config-android.gradle
+@@ -1,68 +1,34 @@
+-// Gradle script for generating serialized public app config (from app.config.js/ts or app.json) and bundling it into the APK 
++// Bundle the serialized public Expo configuration as a generated Android asset.
++import org.apache.tools.ant.taskdefs.condition.Os
++import org.gradle.api.file.DirectoryProperty
++import org.gradle.api.tasks.OutputDirectory
+ 
+-import org.apache.tools.ant.taskdefs.condition.Os
+-
++abstract class GenerateExpoConfig extends Exec {
++  @OutputDirectory
++  abstract DirectoryProperty getExpoAssetsDirectory()
++}
+ 
+ def expoConstantsDir = ["node", "-e", "console.log(require('path').dirname(require.resolve('expo-constants/package.json')));"].execute(null, projectDir).text.trim()
++def config = project.findProperty("react") ?: [:]
++def nodeExecutableAndArgs = config.nodeExecutableAndArgs ?: ["node"]
++def projectRoot = rootProject.projectDir
+ 
+-def config = project.hasProperty("react") ? project.react : [];
+-def nodeExecutableAndArgs = config.nodeExecutableAndArgs ?: ["node"]
+-
+-afterEvaluate {
+-  def projectRoot = file("${rootProject.projectDir}")
+-
+-  if (!android.hasProperty('libraryVariants')) {
+-    // For traditional application level integration, will be no-op to prevent duplicated app.config creation.
+-    return;
+-  }
+-  android.libraryVariants.each { variant ->
+-    def targetName = variant.name.capitalize()
+-    def targetPath = variant.dirName
+-
+-    def assetsDir = file("$buildDir/generated/assets/expo-constants/${targetPath}")
+-    def packageTaskName = "package${targetName}Assets"
+-
+-    def currentBundleTask = tasks.register("create${targetName}ExpoConfig", Exec) {
+-      description = "expo-constants: Create config for ${targetName}."
++pluginManager.withPlugin("com.android.library") {
++  androidComponents.onVariants(androidComponents.selector().all()) { variant ->
++    def generateConfig = tasks.register("create${variant.name.capitalize()}ExpoConfig", GenerateExpoConfig) {
++      workingDir projectRoot
++      outputs.upToDateWhen { false }
+ 
+       doFirst {
+-        assetsDir.deleteDir()
++        def assetsDir = expoAssetsDirectory.get().asFile
+         assetsDir.mkdirs()
+-      }
+-
+-      // Set up outputs so gradle can cache the result
+-      outputs.dir assetsDir
+-
+-      // Switch to project root and generate the app config
+-      workingDir projectRoot
+-
+-      if (Os.isFamily(Os.FAMILY_WINDOWS)) {
+-        commandLine("cmd", "/c", *nodeExecutableAndArgs, "$expoConstantsDir/scripts/getAppConfig.js", projectRoot, assetsDir)
+-      } else {
+-        commandLine(*nodeExecutableAndArgs, "$expoConstantsDir/scripts/getAppConfig.js", projectRoot, assetsDir)
++        def command = [*nodeExecutableAndArgs, "$expoConstantsDir/scripts/getAppConfig.js", projectRoot, assetsDir]
++        if (Os.isFamily(Os.FAMILY_WINDOWS)) {
++          command = ["cmd", "/c", *command]
++        }
++        commandLine(command)
+       }
+     }
+-
+-    def currentCopyAppConfigTask = tasks.register("copy${targetName}ExpoConfig", Copy) {
+-      description = "expo-constants: Copy generated app.config into ${targetName}."
+-
+-      from(assetsDir)
+-      into("${projectDir}/src/main/assets")
+-      include('app.config')
+-
+-      dependsOn("create${targetName}ExpoConfig")
+-    }
+-
+-    def currentCleanupAppConfigTask = tasks.register("cleanup${targetName}ExpoConfig", Delete) {
+-      description = "expo-constants: Cleanup generated app.config from ${targetName}."
+-
+-      delete files("${projectDir}/src/main/assets/app.config")
+-      dependsOn(packageTaskName)
+-    }
+-
+-    // In summary, these tasks try to create `src/main/assets/app.config` in building time for gradle to merge the asset.
+-    // And cleanup the generated app.config after building time.
+-    tasks.findByPath(packageTaskName).dependsOn(currentCopyAppConfigTask)
+-    tasks.findByPath("process${targetName}JavaRes").dependsOn(currentCleanupAppConfigTask)
++    variant.sources.assets.addGeneratedSourceDirectory(generateConfig) { it.expoAssetsDirectory }
+   }
+ }

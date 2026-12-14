@@ -13,3 +13,15 @@ index 6996a02..a6f7ecb 100644
  };
  //# sourceMappingURL=propsAllowlists.js.map
 \ No newline at end of file
+diff --git a/node_modules/react-native-reanimated/android/build.gradle b/node_modules/react-native-reanimated/android/build.gradle
+index 3de90e5..81710f1 100644
+--- a/node_modules/react-native-reanimated/android/build.gradle
++++ b/node_modules/react-native-reanimated/android/build.gradle
+@@ -211,7 +211,6 @@
+         }
+     }
+     dependencies {
+-        classpath "com.android.tools.build:gradle:7.3.1"
+         classpath "de.undercouch:gradle-download-task:5.0.1"
+         classpath "com.diffplug.spotless:spotless-plugin-gradle:6.11.0"
+     }

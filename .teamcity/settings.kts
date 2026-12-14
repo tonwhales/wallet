@@ -230,7 +230,7 @@ project {
     description = "Tonhub wallet: Android builds and Play uploads"
 
     params {
-        param("env.ANDROID_CI_IMAGE", "tonhub-android-ci:%system.teamcity.build.id%")
+        param("env.ANDROID_CI_IMAGE", "tonhub-android-ci:%teamcity.build.id%")
         param("env.TAPANDPAY_SDK_SHA256", "")
         if (useHostedAgent) {
             password("env.TAPANDPAY_SDK_URL", "", display = ParameterDisplay.HIDDEN)

@@ -2,7 +2,18 @@ import { Address, comment, toNano } from "@ton/core";
 import { resolveUrl, isUrl, normalizeUrl } from "./resolveUrl";
 import { ResolveUrlError } from "./types";
 
+jest.mock('../../engine/tonconnect', () => ({ setLastReturnStrategy: jest.fn() }));
+jest.mock('../../engine/holders/dogsUtils', () => ({ setDogsRef: jest.fn() }));
+jest.mock('../../storage', () => ({ saveErrorLog: jest.fn() }));
+
 describe('resolveUrl', () => {
+    it.each(['1a.0', '1.2.3', '1.NaN'])('rejects malformed transfer amount %s', amount => {
+        const url = 'ton://transfer/UQBicYUqh1j9Lnqv9ZhECm0XNPaB7_HcwoBb3AJnYYfqByL6';
+        expect(resolveUrl(url + '?amount=' + amount, false)).toEqual({
+            type: 'error', error: ResolveUrlError.InvalidAmount
+        });
+    });
+
     it('should handle plain address', () => {
         let res = resolveUrl('EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N', true)!;
         expect(res).not.toBeNull();

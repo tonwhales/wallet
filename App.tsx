@@ -1,12 +1,8 @@
 // Set up an PRNG for nacl with expo-crypto
 import nacl from 'tweetnacl';
-import { getRandomBytes } from 'expo-crypto'
+import { getRandomValues } from 'expo-crypto';
 nacl.setPRNG((x, n) => {
-  // Get n random bytes from expo-crypto
-  const randomBytes = getRandomBytes(n);
-
-  // Copy the random bytes into x
-  x.set(randomBytes);
+  getRandomValues(x.subarray(0, n));
 });
 
 // install crypto polyfill for @solana

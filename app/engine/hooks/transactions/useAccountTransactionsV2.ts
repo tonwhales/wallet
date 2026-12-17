@@ -239,7 +239,7 @@ export function useAccountTransactionsV2(
     const client = useClient4(isTestnet);
 
     const [isRefreshing, setIsRefreshing] = useState(false);
-    const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+    const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     const query = useInfiniteQuery<TonTransaction[]>({
         queryKey: Queries.TransactionsV2(account, false, params),

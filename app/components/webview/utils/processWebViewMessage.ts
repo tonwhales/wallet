@@ -1,3 +1,4 @@
+import { intercomConfigured } from '../../../engine/hooks/support/intercomConfig';
 import { RefObject } from "react";
 import WebView, { WebViewMessageEvent } from "react-native-webview";
 import { TypedNavigation } from "../../../utils/useTypedNavigation";
@@ -344,7 +345,7 @@ export function processWebViewMessage(
             case DAppWebViewAPIMethod.intercomTrackEvent:
                 (async () => {
                     try {
-                        if (api.useSupportAPI && args.eventName) {
+                        if (intercomConfigured && api.useSupportAPI && args.eventName) {
                             await Intercom.logEvent(args.eventName, args.metadata);
                         }
                     } catch {

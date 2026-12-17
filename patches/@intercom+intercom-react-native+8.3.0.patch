@@ -1,0 +1,10 @@
+diff --git a/node_modules/@intercom/intercom-react-native/android/build.gradle b/node_modules/@intercom/intercom-react-native/android/build.gradle
+--- a/node_modules/@intercom/intercom-react-native/android/build.gradle
++++ b/node_modules/@intercom/intercom-react-native/android/build.gradle
+@@ -69,5 +69,5 @@
+   //noinspection GradleDynamicVersion
+   implementation "com.facebook.react:react-native:+"  // From node_modules
+   implementation "com.google.firebase:firebase-messaging:${safeExtGet('firebaseMessagingVersion', '20.2.+')}"
+-  implementation 'io.intercom.android:intercom-sdk:15.14.+'
++  implementation 'io.intercom.android:intercom-sdk:15.14.0'
+ }

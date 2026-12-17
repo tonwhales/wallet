@@ -13,7 +13,7 @@ import { ScreenHeader } from "../../components/ScreenHeader";
 import { useTypedNavigation } from "../../utils/useTypedNavigation";
 import { DAppWebView, DAppWebViewProps } from "../../components/webview/DAppWebView";
 import { getCurrentAddress } from "../../storage/appState";
-import { usePermissions } from "expo-notifications";
+import { usePushPermissions } from "../../utils/usePushPermissions";
 import i18n from 'i18next';
 import { useInjectEngine } from "../apps/components/inject/useInjectEngine";
 import { injectSourceFromDomain } from "../../engine/utils/injectSourceFromDomain";
@@ -95,7 +95,7 @@ export const DAppWebViewFragment = fragment(() => {
     const safeArea = useSafeAreaInsets();
     const isTestnet = useNetwork().isTestnet;
     const navigation = useTypedNavigation();
-    const [pushPemissions] = usePermissions();
+    const [pushPemissions] = usePushPermissions();
     const [, currency] = usePrice();
     const routeName = useRoute().name;
     const isModal = routeName === 'DAppWebViewModal';
@@ -380,9 +380,9 @@ export const DAppWebViewFragment = fragment(() => {
 
     useEffect(() => {
         if (Platform.OS === 'android' && lockNativeBack) {
-            BackHandler.addEventListener('hardwareBackPress', onAndroidBackPressed);
+            const subscription = BackHandler.addEventListener('hardwareBackPress', onAndroidBackPressed);
+            return () => subscription.remove();
         }
-        return () => BackHandler.removeEventListener('hardwareBackPress', onAndroidBackPressed);
     }, [onAndroidBackPressed, lockNativeBack]);
 
     const onNavigationStateChange = useCallback((event: WebViewNavigation) => {

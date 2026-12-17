@@ -42,12 +42,16 @@ export async function fetchJettonMasterContent(address: Address, isTestnet: bool
     );
 
     if (res.status === 200) {
+        // Zod 3 traverses every item even after its array length check fails.
+        const assets = res.data?.assets;
+        if (Array.isArray(assets) && assets.length !== 2) {
+            return null;
+        }
         const parsed = masterContentCodec.safeParse(res.data);
         if (!parsed.success) {
             console.warn('[Parsing master content failed]', {
                 address: address.toString({ testOnly: isTestnet }),
-                error: parsed.error,
-                data: JSON.stringify(res.data),
+                error: parsed.error.issues[0]?.code,
             });
             return null;
         }

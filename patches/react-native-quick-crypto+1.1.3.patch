@@ -1,0 +1,12 @@
+diff --git a/node_modules/react-native-quick-crypto/android/build.gradle b/node_modules/react-native-quick-crypto/android/build.gradle
+--- a/node_modules/react-native-quick-crypto/android/build.gradle
++++ b/node_modules/react-native-quick-crypto/android/build.gradle
+@@ -153 +153 @@
+-  implementation 'io.github.ronickg:openssl:3.6.0-1'
++  implementation 'io.github.ronickg:openssl:3.5.10-1'
+diff --git a/node_modules/react-native-quick-crypto/QuickCrypto.podspec b/node_modules/react-native-quick-crypto/QuickCrypto.podspec
+--- a/node_modules/react-native-quick-crypto/QuickCrypto.podspec
++++ b/node_modules/react-native-quick-crypto/QuickCrypto.podspec
+@@ -187 +187 @@
+-  s.dependency "OpenSSL-Universal", "~> 3.6"
++  s.dependency "OpenSSL-Universal", "3.5.10"

@@ -9,7 +9,8 @@ import { TonTransport } from '@ton-community/ton-ledger';
 import { delay } from "teslabot";
 import { useLedgerWallets, useWalletSettings, useWalletsSettings } from "../../../engine/hooks";
 import { navigationRef } from "../../../Navigation";
-import { z } from "zod";
+import type { LedgerWallet } from "../../../storage/ledgerWallet";
+export type { LedgerWallet } from "../../../storage/ledgerWallet";
 import { pathFromAccountNumber } from "../../../utils/pathFromAccountNumber";
 import { clearLedgerSelected, setLedgerSelected } from "../../../storage/appState";
 import { checkAndRequestAndroidBluetoothPermissions, openBluetoothPermissionAlert } from "../../../utils/permissions";
@@ -17,19 +18,6 @@ import { useWebViewPreloader } from "../../../components/WebViewPreloaderContext
 import { Address } from "@ton/core";
 
 export type TypedTransport = { type: 'hid' | 'ble', transport: Transport, device: any }
-const bufferSchema = z
-    .object({
-        type: z.literal("Buffer"),
-        data: z.array(z.number()),
-    })
-    .transform((obj) => Buffer.from(obj.data));
-export const LedgerWalletSchema = z.object({
-    acc: z.number(),
-    address: z.string(),
-    deviceId: z.string().optional(),
-    publicKey: bufferSchema,
-});
-export type LedgerWallet = z.infer<typeof LedgerWalletSchema>;
 
 export type BLESearchState =
     | { type: 'ongoing', devices: any[] }

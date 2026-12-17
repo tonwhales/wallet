@@ -93,7 +93,7 @@ export const ContactNewFragment = fragment(() => {
     // Scroll with Keyboard
     const [selectedInput, setSelectedInput] = useState(0);
     const refs = useMemo(() => {
-        let r: RefObject<ATextInputRef>[] = [];
+        let r: RefObject<ATextInputRef | null>[] = [];
         r.push(createRef<ATextInputRef>()); // address input ref
         r.push(createRef<ATextInputRef>()); // name input ref
         for (let i = 0; i < fields.length; i++) {

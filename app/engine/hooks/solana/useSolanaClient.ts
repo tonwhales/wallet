@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useNetwork } from "..";
-import { keys } from "../../../Root";
+const keys = require('@assets/keys.json');
 import { Connection } from "@solana/web3.js";
 
 const heliusApiKey = keys.HELIUS_API_KEY;

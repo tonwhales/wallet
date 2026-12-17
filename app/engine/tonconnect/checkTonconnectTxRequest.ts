@@ -11,26 +11,32 @@ export function checkTonconnectTxRequest(id: string, params: SignRawTxParams, ca
     const validParams = !!params
         && Array.isArray(params.messages)
         && params.messages.every((msg) => {
+            if (!msg || typeof msg !== 'object') {
+                errorMessage = 'Invalid message';
+                return false;
+            }
 
             // check for valid amount
-            if (!msg.amount || typeof msg.amount !== 'string') {
+            if (typeof msg.amount !== 'string' || !/^\d+$/.test(msg.amount)) {
                 errorMessage = 'Invalid amount';
                 return false;
             }
 
             // check for valid address
-            if (!!msg.address) {
-                try {
-                    Address.parseFriendly(msg.address);
-                } catch (e) {
-                    saveErrorLog({
-                        message: e instanceof Error ? e.message : String(e),
-                        stack: e instanceof Error ? e.stack : undefined,
-                        url: 'checkTonconnectTxRequest:parseAddress'
-                    });
-                    errorMessage = 'Invalid address';
-                    return false;
-                }
+            if (typeof msg.address !== 'string' || !msg.address) {
+                errorMessage = 'Invalid address';
+                return false;
+            }
+            try {
+                Address.parseFriendly(msg.address);
+            } catch (e) {
+                saveErrorLog({
+                    message: e instanceof Error ? e.message : String(e),
+                    stack: e instanceof Error ? e.stack : undefined,
+                    url: 'checkTonconnectTxRequest:parseAddress'
+                });
+                errorMessage = 'Invalid address';
+                return false;
             }
 
             // check for valid payload

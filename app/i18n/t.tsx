@@ -6,30 +6,28 @@ import { Text } from 'react-native';
 
 const strong = <Text style={{ fontWeight: '600' }} />;
 
-export function t(source: LocalizedResources, options?: any): string {
-    return i18n.t(source, options);
+export function t(source: LocalizedResources, options?: Record<string, unknown>): string {
+    return i18n.t(source, options ?? {});
 }
 
-export function tStyled(source: LocalizedResources, options?: any): any {
+export function tStyled(source: LocalizedResources, options?: Record<string, unknown>): any {
     return (
         <Trans
-            i18nKey={source as any}
-            t={t}
+            i18nKey={source as string}
             values={options}
             components={{ strong }}
         />
     )
 }
 
-export function p(source: LocalizedPluralsResources, count: number, options?: any): string {
+export function p(source: LocalizedPluralsResources, count: number, options?: Record<string, unknown>): string {
     return i18n.t(source, { ...options, count });
 }
 
-export function pStyled(source: LocalizedPluralsResources, count: number, options?: any): any {
+export function pStyled(source: LocalizedPluralsResources, count: number, options?: Record<string, unknown>): any {
     return (
         <Trans
-            i18nKey={source}
-            t={t}
+            i18nKey={source as string}
             values={{ ...options, count }}
             components={{ strong }}
         />

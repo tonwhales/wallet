@@ -45,6 +45,9 @@ project.xcworkspace
 build/
 .idea
 .gradle
+/android/.kotlin/
+/android/tapandpay_sdk/
+/tapandpay_sdk*.zip
 local.properties
 *.iml
 *.hprof

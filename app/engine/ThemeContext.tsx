@@ -39,7 +39,7 @@ function useForegroundColorScheme() {
     const colorScheme = usePlatformColorScheme();
     const style = useRecoilValue(themeStyleState);
     const [currentColorScheme, setCurrentColorScheme] = useState(colorScheme);
-    const onColorSchemeChange = useRef<ReturnType<typeof setTimeout>>();
+    const onColorSchemeChange = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     // Add a 300ms delay before switching color scheme
     // Cancel if color scheme immediately switches back
@@ -87,4 +87,4 @@ export const ThemeProvider = (props: React.PropsWithChildren) => {
     );
 };
 
-ThemeProvider.name = 'ThemeProvider';
+ThemeProvider.displayName = 'ThemeProvider';

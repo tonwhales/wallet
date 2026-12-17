@@ -53,14 +53,16 @@ export function resolveTransferUrl(url: Url<Record<string, string | undefined>>)
                 comment = url.query[key]!;
             }
             if (key.toLowerCase() === 'amount') {
+                const rawAmount = url.query[key]!;
+                // Preserve the existing fallback for decimal amounts only.
+                if (rawAmount.includes('.') && !/^\d+\.\d+$/.test(rawAmount)) {
+                    return { type: 'error', error: ResolveUrlError.InvalidAmount };
+                }
                 try {
                     if (keys.find((p) => p.toLowerCase() === 'jetton') !== undefined) {
-                        // if the amount is float number (which is incorrect), we set it to 0n to avoid crashes
-                        amount = url.query[key]!.includes('.') ? 0n : toNano(url.query[key]!.replace(',', '.').replaceAll(' ', ''));
-
+                        amount = rawAmount.includes('.') ? 0n : toNano(rawAmount.replace(',', '.').replaceAll(' ', ''));
                     } else {
-                        // if the amount is float number (which is incorrect), we set it to 0n to avoid crashes
-                        amount = url.query[key]!.includes('.') ? 0n : BigInt(url.query[key]!);
+                        amount = rawAmount.includes('.') ? 0n : BigInt(rawAmount);
                     }
                 } catch {
                     return { type: 'error', error: ResolveUrlError.InvalidAmount };

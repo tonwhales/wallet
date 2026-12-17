@@ -1,9 +1,8 @@
 import { atom } from 'recoil';
-import {getLedgerEnabled, getLedgerWallets, setLedgerEnabled} from '../../storage/appState';
+import { getLedgerEnabled, getLedgerWallets, setLedgerEnabled } from '../../storage/appState';
 import { sharedStoragePersistence, storage } from '../../storage/storage';
-import { LedgerWallet } from '../../fragments/ledger/components/TransportContext';
+import { LedgerWallet, ledgerWalletsKey } from '../../storage/ledgerWallet';
 
-export const ledgerWalletsKey = 'ledgerWalletsKey';
 export const ledgerHiddenJettonsKey = 'ledgerHiddenJettonsKey';
 
 export type LedgerHiddenJettons = Record<string, Record<string, boolean>>;

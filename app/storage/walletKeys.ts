@@ -1,6 +1,5 @@
 import { KeyPair, mnemonicToWalletKey } from "@ton/crypto";
 import { BiometricKeyUnavailableError, decryptData } from "./secureStorage";
-import { Platform } from "react-native";
 
 export type WalletKeys = {
     keyPair: KeyPair,
@@ -14,6 +13,27 @@ export class SecureAuthenticationCancelledError extends Error {
         super('Authentication cancelled');
     }
 }
+export class SecureAuthenticationLockedError extends Error {}
+
+// Both direct encryption and wallet unlock can receive native authentication errors.
+export function authenticationInterruption(error: unknown) {
+    if (!(error instanceof Error)) {
+        return;
+    }
+    if (error instanceof SecureAuthenticationCancelledError
+        || error.message.includes('User canceled the authentication')
+        || error.message.includes('User canceled the operation')
+        || error.message.includes('Unknown error (code: 5)') // Android BiometricPrompt.ERROR_CANCELED
+        || error.message === 'Authentication canceled') {
+        return 'cancelled';
+    }
+    if (error instanceof SecureAuthenticationLockedError
+        || error.message === 'Could not authenticate the user' // Legacy Android hides the specific reason.
+        || /\bLockout(?: permanent)?\b/.test(error.message)) {
+        return 'locked';
+    }
+}
+
 export class SecureFailedLoadKeysError extends Error {
     name = 'FailedToLoadKeys';
 
@@ -39,14 +59,12 @@ export async function loadWalletKeys(secretKeyEnc: Buffer, passcode?: string): P
         if (e instanceof BiometricKeyUnavailableError) {
             throw new SecureBiometricKeyInvalidatedError();
         }
-        if (e instanceof Error) {
-            if (Platform.OS === 'android' && e.message.includes('User canceled the authentication')) {
-                throw new SecureAuthenticationCancelledError();
-            }
-    
-            if (Platform.OS === 'ios' && e.message.includes('User canceled the operation')) {
-                throw new SecureAuthenticationCancelledError();
-            }
+        const interruption = authenticationInterruption(e);
+        if (interruption === 'cancelled') {
+            throw new SecureAuthenticationCancelledError();
+        }
+        if (interruption === 'locked') {
+            throw new SecureAuthenticationLockedError();
         }
         throw new SecureFailedLoadKeysError();
     }

@@ -4,8 +4,21 @@ apply plugin: "com.facebook.react"
 apply plugin: 'kotlin-android'
 
 import com.android.build.OutputFile
+import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonSlurper
-import org.apache.tools.ant.taskdefs.condition.Os
+
+def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
+react {
+    entryFile = file(["node", "-e", "require('expo/scripts/resolveAppEntry')", projectRoot, "android", "absolute"].execute(null, rootDir).text.trim())
+    reactNativeDir = new File(["node", "--print", "require.resolve('react-native/package.json')"].execute(null, rootDir).text.trim()).getParentFile().getAbsoluteFile()
+    hermesCommand = new File(["node", "--print", "require.resolve('react-native/package.json')"].execute(null, rootDir).text.trim()).getParentFile().getAbsolutePath() + "/sdks/hermesc/%OS-BIN%/hermesc"
+    codegenDir = new File(["node", "--print", "require.resolve('@react-native/codegen/package.json', { paths: [require.resolve('react-native/package.json')] })"].execute(null, rootDir).text.trim()).getParentFile().getAbsoluteFile()
+    enableBundleCompression = (findProperty('android.enableBundleCompression') ?: false).toBoolean()
+    cliFile = new File(["node", "--print", "require.resolve('@expo/cli', { paths: [require.resolve('expo/package.json')] })"].execute(null, rootDir).text.trim())
+    bundleCommand = "export:embed"
+    debuggableVariants = ["netmainDebug", "nettestDebug"]
+    autolinkLibrariesWithApp()
+}
 
 def getPassword(String currentUser, String keyChain) {
    def stdout = new ByteArrayOutputStream()
@@ -67,20 +80,40 @@ def versionCodeValue = Integer.parseInt(file('../../VERSION_CODE').text)
 def keysJson = packageSlurper.parse file('../../assets/keys.json')
 
 def username = System.properties['user.name']
-def keystorePass = project.hasProperty('TONHUB_UPLOAD_STORE_PASSWORD') ? getPassword(username, TONHUB_UPLOAD_STORE_PASSWORD): null
+
+// React Native picks the first libc++ shared library, which may come from an
+// older prebuilt AAR. Package the runtime that compiled our C++ modules.
+def nativeRuntime = tasks.register("stageNdkRuntime", Sync) {
+    def ndk = androidComponents.sdkComponents.ndkDirectory
+    def targets = [
+        "arm64-v8a": "aarch64-linux-android",
+        "armeabi-v7a": "arm-linux-androideabi",
+        "x86": "i686-linux-android",
+        "x86_64": "x86_64-linux-android",
+    ]
+    reactNativeArchitectures().each { abi ->
+        from(ndk) {
+            include "toolchains/llvm/prebuilt/*/sysroot/usr/lib/${targets[abi]}/libc++_shared.so"
+            eachFile { file -> file.path = "${abi}/libc++_shared.so" }
+        }
+    }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir("generated/ndkRuntime")
+}
 
 android {
     ndkVersion rootProject.ext.ndkVersion
+    sourceSets.main.jniLibs.srcDir(layout.buildDirectory.dir("generated/ndkRuntime"))
 
     compileSdkVersion rootProject.ext.compileSdkVersion
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = "11"
+        jvmTarget = "17"
     }
 
     buildFeatures {
@@ -89,6 +122,7 @@ android {
 
     defaultConfig {
         applicationId 'com.tonhub.wallet'
+        ndk { abiFilters(*reactNativeArchitectures()) }
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode versionCodeValue
@@ -135,6 +169,7 @@ android {
         }
         release {
 	    if (project.hasProperty('TONHUB_UPLOAD_STORE_FILE')) {
+                def keystorePass = project.hasProperty('TONHUB_UPLOAD_STORE_PASSWORD') ? getPassword(username, TONHUB_UPLOAD_STORE_PASSWORD): null
                 storeFile file(TONHUB_UPLOAD_STORE_FILE)
                 storePassword keystorePass
                 keyAlias TONHUB_UPLOAD_KEY_ALIAS
@@ -147,9 +182,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.release
+            if (project.hasProperty('TONHUB_UPLOAD_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
@@ -173,96 +208,60 @@ android {
     namespace 'com.tonhub.wallet'
 }
 
+tasks.named("preBuild").configure { dependsOn(nativeRuntime) }
+
 dependencies {
+    constraints {
+        implementation 'com.google.guava:guava:33.8.0-android'
+        implementation 'commons-io:commons-io:2.22.0'
+    }
     implementation "org.jetbrains.kotlin:kotlin-stdlib:${rootProject.ext.kotlinVersion}"
     implementation "com.google.android.gms:play-services-ads-identifier:18.0.1"
     implementation "com.android.installreferrer:installreferrer:2.2"
 
-    constraints {
-        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.0") {
-            because("kotlin-stdlib-jdk7 is now a part of kotlin-stdlib")
-        }
-        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.0") {
-            because("kotlin-stdlib-jdk8 is now a part of kotlin-stdlib")
-        }
-    }
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
-    implementation 'com.facebook.fbjni:fbjni:0.3.0'
 
-    def isGifEnabled = (findProperty('expo.gif.enabled') ?: "") == "true";
-    def isWebpEnabled = (findProperty('expo.webp.enabled') ?: "") == "true";
-    def isWebpAnimatedEnabled = (findProperty('expo.webp.animated') ?: "") == "true";
-
-    // If your app supports Android versions before Ice Cream Sandwich (API level 14)
-    // All fresco packages should use the same version
-    if (isGifEnabled || isWebpEnabled) {
-        implementation 'com.facebook.fresco:fresco:2.0.0'
-        implementation 'com.facebook.fresco:imagepipeline-okhttp3:2.0.0'
+    if (findProperty("expo.gif.enabled") == "true") {
+        implementation("com.facebook.fresco:animated-gif:${expoLibs.versions.fresco.get()}")
     }
-
-    if (isGifEnabled) {
-        // For animated gif support
-        implementation 'com.facebook.fresco:animated-gif:2.0.0'
-    }
-
-    if (isWebpEnabled) {
-        // For webp support
-        implementation 'com.facebook.fresco:webpsupport:2.0.0'
-        if (isWebpAnimatedEnabled) {
-            // Animated webp support
-            implementation 'com.facebook.fresco:animated-webp:2.0.0'
+    if (findProperty("expo.webp.enabled") == "true") {
+        implementation("com.facebook.fresco:webpsupport:${expoLibs.versions.fresco.get()}")
+        if (findProperty("expo.webp.animated") == "true") {
+            implementation("com.facebook.fresco:animated-webp:${expoLibs.versions.fresco.get()}")
         }
     }
-    
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.0.0")
-    debugImplementation("com.facebook.flipper:flipper:${FLIPPER_VERSION}")
-    debugImplementation("com.facebook.flipper:flipper-network-plugin:${FLIPPER_VERSION}") {
-        exclude group:'com.facebook.flipper'
-        exclude group:'com.squareup.okhttp3', module:'okhttp'
-    }
-    debugImplementation("com.facebook.flipper:flipper-fresco-plugin:${FLIPPER_VERSION}")
+
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
     }
 
-    implementation platform('com.google.firebase:firebase-bom:29.0.4')
-    implementation 'com.google.firebase:firebase-messaging:23.0.0'
-    implementation 'com.google.firebase:firebase-installations:17.0.0'
-    implementation 'com.google.firebase:firebase-iid:21.1.0'
-    implementation 'com.google.firebase:firebase-analytics-ktx'
-    implementation 'androidx.work:work-runtime-ktx:2.7.0'
-    implementation 'com.google.android.gms:play-services-tapandpay:+'
-    implementation 'com.squareup.okhttp3:okhttp:4.9.3'
+    implementation platform('com.google.firebase:firebase-bom:34.4.0')
+    implementation 'com.google.firebase:firebase-messaging'
+    implementation 'com.google.firebase:firebase-installations'
+    implementation 'com.google.firebase:firebase-analytics'
+    implementation 'androidx.work:work-runtime-ktx:2.10.5'
+    implementation 'com.google.android.gms:play-services-tapandpay:18.10.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'cloud.mindbox:mindbox-firebase'
 }
 
-apply from: new File(["node", "--print", "require.resolve('@react-native-community/cli-platform-android/package.json')"].execute(null, rootDir).text.trim(), "../native_modules.gradle");
-applyNativeModulesAppBuildGradle(project)
-
-configurations.all {
-   resolutionStrategy {
-      // Keep your existing browser force
-      force 'androidx.browser:browser:1.8.0'
-      // NOTE: intercom-sdk-base used to be force-pinned to 14.0.1 here because 15.x would not
-      // compile against Kotlin 1.8.10. That pin broke chat attachments (14.0.1 still requests the
-      // storage permissions we strip from the manifest; 14.1.0+ uses the system photo picker) and
-      // new-conversation creation with article workflows (fixed in 15.14.0), and it mismatched the
-      // @intercom/intercom-react-native 8.3.0 wrapper which targets intercom-sdk 15.14.+.
-      // Kotlin is now 1.9.24, so the SDK resolves to the version the wrapper expects.
-       // Fix DEX-ing issue with lifecycle-livedata-core
-       force 'androidx.lifecycle:lifecycle-livedata-core:2.6.2'
-       force 'androidx.lifecycle:lifecycle-runtime:2.6.2'
-       force 'androidx.lifecycle:lifecycle-common:2.6.2'
-
-       // Pin Kotlin stdlib to match project kotlinVersion
-       force "org.jetbrains.kotlin:kotlin-stdlib:${rootProject.ext.kotlinVersion}"
-       force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:${rootProject.ext.kotlinVersion}"
-       force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:${rootProject.ext.kotlinVersion}"
-
-       force 'androidx.annotation:annotation:1.7.1'
-       force 'androidx.annotation:annotation-jvm:1.7.1'
-   }
+// Run on the exact variant output, including unsigned local release candidates.
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    def variantName = variant.name.capitalize()
+    def bundle = variant.artifacts.get(SingleArtifact.BUNDLE.INSTANCE)
+    def apks = variant.artifacts.get(SingleArtifact.APK.INSTANCE)
+    def verifier = rootProject.file("../scripts/check_android_page_size.py")
+    tasks.matching { it.name == "bundle${variantName}" || it.name == "assemble${variantName}" }.configureEach { task ->
+        task.doLast {
+            def files = task.name.startsWith("bundle") ? [bundle.get().asFile] :
+                fileTree(apks.get().asFile).matching { include "**/*.apk" }.files
+            project.exec {
+                commandLine(["python3", verifier.absolutePath] + files.collect { it.absolutePath })
+            }
+        }
+    }
 }

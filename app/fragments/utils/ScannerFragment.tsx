@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Text, View, StyleSheet, Pressable, Platform, Linking, Alert, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Application from 'expo-application';
@@ -13,11 +13,9 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Canvas, rrect, rect, DiffRect } from '@shopify/react-native-skia';
 import * as RNImagePicker from 'expo-image-picker';
-import { BarCodeScanner, BarCodeScannerResult } from 'expo-barcode-scanner';
-import { Camera, FlashMode } from 'expo-camera';
+import { Camera, CameraView, BarcodeScanningResult, scanFromURLAsync } from 'expo-camera';
 import { useCurrentAddress, useNetwork, useTheme } from '../../engine/hooks';
 import { Typography } from '../../components/styles';
-import { useCameraAspectRatio } from '../../utils/useCameraAspectRatio';
 import { changeNavBarColor } from '../../modules/NavBar';
 import { openGalleryPermissionAlert } from '../../utils/permissions';
 import { MaestraEvent, trackMaestraEvent } from '../../analytics/maestra';
@@ -46,15 +44,6 @@ export const ScannerFragment = systemFragment(() => {
     const [isActive, setActive] = useState(true);
     const [flashOn, setFlashOn] = useState(false);
 
-    const cameraRef = useRef<Camera>(null);
-
-    // Screen Ratio and image padding for Android
-    // The issue arises from the discrepancy between the camera preview's aspect ratio and the screen's aspect ratio. 
-    // Possible causes: 
-    // 1. Different camera manufacturers support different aspect ratios. 
-    // 2. Different phone manufacturers design screens with varying aspect ratios.
-    const { ratio, imagePadding, prepareRatio } = useCameraAspectRatio();
-
     const sharedOpacity = useSharedValue(1);
     const animShutterStyle = useAnimatedStyle(() => {
         return {
@@ -62,14 +51,9 @@ export const ScannerFragment = systemFragment(() => {
         };
     });
 
-    const onCameraReady = useCallback(async () => {
-        if (!!cameraRef.current) {
-            prepareRatio(cameraRef.current);
-            setTimeout(() => { // adding a delay to account for the camera aspect ratio change
-                sharedOpacity.value = 0;
-            }, 300);
-        }
-    }, []);
+    const onCameraReady = useCallback(() => {
+        sharedOpacity.value = 0;
+    }, [sharedOpacity]);
 
     const onReadFromMedia = useCallback(async () => {
         try {
@@ -81,7 +65,7 @@ export const ScannerFragment = systemFragment(() => {
                 });
                 if (!result.canceled) {
                     const resourceUri = result.assets[0].uri;
-                    const results = await BarCodeScanner.scanFromURLAsync(resourceUri);
+                    const results = await scanFromURLAsync(resourceUri);
                     if (results.length > 0) {
                         const res = results[0];
                         setActive(false);
@@ -106,7 +90,7 @@ export const ScannerFragment = systemFragment(() => {
             });
             if (!result.canceled) {
                 const resourceUri = result.assets[0].uri;
-                const results = await BarCodeScanner.scanFromURLAsync(resourceUri);
+                const results = await scanFromURLAsync(resourceUri);
                 if (results.length > 0) {
                     const res = results[0];
                     setActive(false);
@@ -123,12 +107,12 @@ export const ScannerFragment = systemFragment(() => {
 
     useEffect(() => {
         (async () => {
-            const status = await BarCodeScanner.requestPermissionsAsync();
+            const status = await Camera.requestCameraPermissionsAsync();
             setHasPermission(status.granted);
         })();
     }, []);
 
-    const onScanned = useCallback((res: BarCodeScannerResult) => {
+    const onScanned = useCallback((res: BarcodeScanningResult) => {
         if (res.data.length > 0) {
             if (route && (route as any).callback) {
                 setActive(false);
@@ -240,16 +224,12 @@ export const ScannerFragment = systemFragment(() => {
                     {Platform.OS === 'ios' ? <StatusBar style={'light'} /> : null}
 
                     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-                        <Camera
-                            ref={cameraRef}
-                            onBarCodeScanned={!isActive ? undefined : onScanned}
-                            style={[
-                                StyleSheet.absoluteFill,
-                                Platform.select({ android: { marginTop: imagePadding, marginBottom: imagePadding } })
-                            ]}
-                            flashMode={flashOn ? FlashMode.torch : FlashMode.off}
+                        <CameraView
+                            onBarcodeScanned={isActive ? onScanned : undefined}
+                            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                            style={StyleSheet.absoluteFill}
+                            enableTorch={flashOn}
                             onCameraReady={onCameraReady}
-                            ratio={ratio}
                         />
                         {Platform.OS === 'android' && (
                             <Animated.View style={[

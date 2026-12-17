@@ -5,6 +5,18 @@ import { t } from '../../i18n/t';
 import { SignDataPayload } from './types';
 import { saveErrorLog } from '../../storage';
 
+function isBase64(bytes: string): boolean {
+    const normalized = bytes.replace(/-/g, '+').replace(/_/g, '/');
+    const match = /^([A-Za-z0-9+/]+)(={0,2})$/.exec(normalized);
+    if (!match || (match[2] && normalized.length % 4 !== 0)) {
+        return false;
+    }
+    // The decoder ignores malformed trailing input. Compare a canonical encoding
+    // without padding so both padded and unpadded forms are accepted.
+    const canonical = Buffer.from(normalized, 'base64').toString('base64').replace(/=+$/, '');
+    return canonical === match[1];
+}
+
 export function checkTonconnectSignRequest(id: string, params: SignDataPayload, callback: (response: WalletResponse<RpcMethod>) => void, toaster: Toaster) {
     let errorMessage = 'Bad request';
 
@@ -49,17 +61,8 @@ export function checkTonconnectSignRequest(id: string, params: SignDataPayload, 
                 errorMessage = 'Invalid binary content';
                 return handleError(errorMessage);
             }
-            try {
-                // Validate base64
-                Buffer.from(params.bytes, 'base64');
-            } catch (e) {
-                saveErrorLog({
-                    message: e instanceof Error ? e.message : String(e),
-                    stack: e instanceof Error ? e.stack : undefined,
-                    url: 'checkTonconnectSignRequest:parseBase64Binary'
-                });
-                errorMessage = 'Invalid base64 binary content';
-                return handleError(errorMessage);
+            if (!isBase64(params.bytes)) {
+                return handleError('Invalid base64 binary content');
             }
             break;
 

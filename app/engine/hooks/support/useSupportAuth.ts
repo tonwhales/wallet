@@ -1,3 +1,4 @@
+import { intercomConfigured } from './intercomConfig';
 import { Address } from "@ton/core";
 import { useLanguage, useNetwork, useSelectedAccount } from "..";
 import { getLedgerSelected } from "../../../storage/appState";
@@ -113,7 +114,7 @@ export function useSupportAuth() {
     // (switching between non-Holders wallets changes no login deps). Chained after
     // the login queue so the attribute lands on the freshly logged-in identity.
     useEffect(() => {
-        if (!address) {
+        if (!intercomConfigured || !address) {
             return;
         }
         loginQueue
@@ -123,6 +124,9 @@ export function useSupportAuth() {
     }, [address]);
 
     useEffect(() => {
+        if (!intercomConfigured) {
+            return;
+        }
         const params: IntercomLoginParams = { profile, legalName, language, address };
         lastLoginParams = params;
         (async () => {

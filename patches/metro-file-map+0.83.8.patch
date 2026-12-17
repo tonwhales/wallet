@@ -1,0 +1,37 @@
+diff --git a/node_modules/metro-file-map/src/index.js b/node_modules/metro-file-map/src/index.js
+--- a/node_modules/metro-file-map/src/index.js
++++ b/node_modules/metro-file-map/src/index.js
+@@ -564,6 +564,16 @@
+       }
+       const changeEvent = {
+         changes: changesWithMetadata,
++        // Expo CLI 54 still subscribes to the pre-0.83.8 watcher API.
++        get eventsQueue() {
++          const events = [];
++          for (const [type, files] of [["add", this.changes.addedFiles], ["change", this.changes.modifiedFiles], ["delete", this.changes.removedFiles]]) {
++            for (const [name, metadata] of files) {
++              events.push({ type, filePath: path.resolve(this.rootDir, name), metadata });
++            }
++          }
++          return events;
++        },
+         logger: hmrPerfLogger,
+         rootDir: this.#options.rootDir,
+       };
+@@ -702,6 +712,16 @@
+               recrawlChangeAggregator.getMappedView(toPublicMetadata);
+             const changeEvent = {
+               changes: changesWithMetadata,
++        // Expo CLI 54 still subscribes to the pre-0.83.8 watcher API.
++        get eventsQueue() {
++          const events = [];
++          for (const [type, files] of [["add", this.changes.addedFiles], ["change", this.changes.modifiedFiles], ["delete", this.changes.removedFiles]]) {
++            for (const [name, metadata] of files) {
++              events.push({ type, filePath: path.resolve(this.rootDir, name), metadata });
++            }
++          }
++          return events;
++        },
+               logger: null,
+               rootDir: this.#options.rootDir,
+             };

@@ -79,7 +79,7 @@ export function useSolanaTransactions(address: string, enabled?: boolean) {
 
     const [isRefreshing, setIsRefreshing] = useState(false);
 
-    const timerRef = useRef<ReturnType<typeof setTimeout>>();
+    const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     useEffect(() => {
         if (!query.isRefetching) {

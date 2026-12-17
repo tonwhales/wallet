@@ -36,7 +36,7 @@ export const WordInput = memo(forwardRef((props: {
     index: number,
     value: string,
     autoFocus?: boolean,
-    innerRef: RefObject<View>,
+    innerRef: RefObject<View | null>,
     setValue: (index: number, src: string) => void,
     onFocus: (index: number) => void,
     onSubmit: (index: number, value: string) => void,

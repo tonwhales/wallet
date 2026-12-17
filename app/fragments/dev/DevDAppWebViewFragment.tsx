@@ -3,7 +3,7 @@ import { fragment } from "../../fragment";
 import { StatusBar } from "expo-status-bar";
 import { useBounceableWalletFormat, useCreateDomainKeyIfNeeded, useDAppBridge, useNetwork, usePrice, useTheme } from "../../engine/hooks";
 import { useTypedNavigation } from "../../utils/useTypedNavigation";
-import { usePermissions } from "expo-notifications";
+import { usePushPermissions } from "../../utils/usePushPermissions";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCurrentAddress } from "../../storage/appState";
 import i18n from 'i18next';
@@ -42,7 +42,7 @@ export const DevDAppWebViewFragment = fragment(() => {
     const navigation = useTypedNavigation();
     const createDomainKeyIfNeeded = useCreateDomainKeyIfNeeded();
     const theme = useTheme();
-    const [pushPemissions,] = usePermissions();
+    const [pushPemissions,] = usePushPermissions();
     const [, currency] = usePrice();
     const [bounceableFormat,] = useBounceableWalletFormat();
 

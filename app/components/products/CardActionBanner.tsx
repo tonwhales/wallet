@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { ItemDivider } from "../ItemDivider";
 import { BlurView } from "expo-blur";
 
-const gradientColors = ['#3F33CC', '#B341D9'];
+const gradientColors = ['#3F33CC', '#B341D9'] as const;
 
 export type CardActionBannerProps = {
     onPress: () => void;

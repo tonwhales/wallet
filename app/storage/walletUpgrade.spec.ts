@@ -329,3 +329,32 @@ it('preserves PIN access and rejects biometric setup when the storage kind write
     expect(values['ton-storage-kind']).toBe('key-store');
     await checkSigningIdentity('1357');
 });
+
+it('refuses initial PIN setup over an interrupted change until the old PIN authorizes a retry', async () => {
+    const key = await getApplicationKey('1357');
+    jest.mocked(getItemAsync).mockResolvedValue(key.toString('base64'));
+    jest.mocked(storage.delete).mockImplementationOnce(() => undefined);
+    await expect(updatePasscode('1357', '246810', jest.fn())).rejects.toThrow();
+    const before = { ...values };
+    const onSet = jest.fn();
+
+    await expect(encryptAndStoreAppKeyWithPasscode('369036', onSet)).rejects.toThrow();
+    expect(onSet).not.toHaveBeenCalled();
+    expect(values).toEqual(before);
+    await checkSigningIdentity('1357');
+    await updatePasscode('1357', '369036', onSet);
+    await checkSigningIdentity('369036');
+    expect(getPasscodeLength()).toBe(6);
+});
+
+it('does not replace a PIN configured during the native initial setup prompt', async () => {
+    const key = await prepareInitialPinSetup();
+    jest.mocked(getItemAsync).mockImplementationOnce(async () => {
+        values['passcode-state'] = PasscodeState.Set;
+        return key;
+    });
+    const onSet = jest.fn();
+    await expect(encryptAndStoreAppKeyWithPasscode('246810', onSet)).rejects.toThrow();
+    expect(storage.set).not.toHaveBeenCalled();
+    expect(onSet).not.toHaveBeenCalled();
+});

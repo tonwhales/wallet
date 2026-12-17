@@ -259,13 +259,18 @@ export async function encryptAndStoreAppKeyWithPasscode(
 ) {
     try {
         const ref = storage.getString('ton-storage-ref');
-        if (!ref) {
-            throw Error('Invalid ref');
+        if (!ref || getPasscodeState() === PasscodeState.Set || previousPin(ref)) {
+            throw Error('Initial PIN setup requires a wallet without an active PIN');
         }
         const appKey = await getApplicationKey();
         const { key, salt } = await generateKeyFromPasscode(passcode);
         const encrypted = (await doEncrypt(key, appKey)).toString('base64');
         requireCurrentKey(ref);
+        // A pending PIN change must be retried with the previous PIN, even
+        // if its journal appeared while the native prompt was open.
+        if (getPasscodeState() === PasscodeState.Set || previousPin(ref)) {
+            throw Error('PIN changed during setup');
+        }
         writePin({ ref, salt, encrypted, length: passcode.length });
         setPasscodeState(PasscodeState.Set);
     } catch (e) {

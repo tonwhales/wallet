@@ -13,7 +13,8 @@ import { DeviceEncryption, getDeviceEncryption } from '../../storage/getDeviceEn
 import { LoadingIndicator } from '../LoadingIndicator';
 import { BiometricsState, PasscodeState, encryptData, generateNewKeyAndEncryptWithPasscode, getBiometricsState, getPasscodeState, loadKeyStorageRef } from '../../storage/secureStorage';
 import { useCallback, useEffect, useState } from 'react';
-import { checkBiometricsPermissions, useKeysAuth } from './AuthWalletKeys';
+import { checkBiometricsPermissions } from '../../utils/checkBiometricsPermissions';
+import { AuthRejectReason, useKeysAuth } from './AuthWalletKeys';
 import { mnemonicToWalletKey } from '@ton/crypto';
 import { useNetwork, useBounceableWalletFormat, useSetAppState, useSetPasscodeState, useTheme } from '../../engine/hooks';
 import { useLogoutAndReset } from '../../engine/hooks/accounts/useLogoutAndReset';
@@ -96,7 +97,7 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                 const useBiometrics = (biometricsState === BiometricsState.InUse);
 
                 const tryPasscode = async () => {
-                    const authRes = await authContext.authenticateWithPasscode();
+                    const authRes = await authContext.authenticateWithPasscode({ cancelable: true });
                     if (authRes) {
                         secretKeyEnc = await encryptData(Buffer.from(props.mnemonics), authRes.passcode);
                     }
@@ -105,10 +106,16 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                 if (useBiometrics) {
                     try {
                         secretKeyEnc = await encryptData(Buffer.from(props.mnemonics));
-                    } catch {
-                        const premissionsRes = await checkBiometricsPermissions(passcodeState);
-                        if (premissionsRes === 'biometrics-permission-check') {
-                            const resolved = await new Promise<boolean>(resolve => {
+                    } catch (error) {
+                        const permissionsRes = await checkBiometricsPermissions(passcodeState, error);
+                        if (permissionsRes === 'cancelled') {
+                            props.onBack?.();
+                            return;
+                        }
+                        if (permissionsRes === 'use-passcode') {
+                            await tryPasscode();
+                        } else if (permissionsRes === 'biometrics-permission-check') {
+                            const authWithPasscode = await new Promise<boolean>(resolve => {
                                 Alert.alert(
                                     t('security.auth.biometricsPermissionCheck.title'),
                                     t('security.auth.biometricsPermissionCheck.message'),
@@ -117,27 +124,28 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                                             text: passcodeState === PasscodeState.Set
                                                 ? t('security.auth.biometricsPermissionCheck.authenticate')
                                                 : t('common.cancel'),
-                                            onPress: async () => {
-                                                await tryPasscode();
-                                                props.onBack?.();
-                                                resolve(false);
-                                            }
+                                            onPress: () => resolve(true)
                                         },
                                         {
                                             text: t('security.auth.biometricsPermissionCheck.openSettings'),
                                             onPress: () => {
                                                 props.onBack?.();
                                                 openSettings();
-                                                resolve(true);
+                                                resolve(false);
                                             }
                                         }
                                     ]
                                 );
                             });
-                            if (resolved) {
+                            if (!authWithPasscode) {
                                 return;
                             }
-                        } else if (premissionsRes === 'biometrics-setup-again') {
+                            if (passcodeState !== PasscodeState.Set) {
+                                props.onBack?.();
+                                return;
+                            }
+                            await tryPasscode();
+                        } else if (permissionsRes === 'biometrics-setup-again') {
                             const authWithPasscode = await new Promise<boolean>(resolve => {
                                 Alert.alert(
                                     t('security.auth.biometricsSetupAgain.title'),
@@ -145,27 +153,24 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                                     [
                                         {
                                             text: t('security.auth.biometricsSetupAgain.authenticate'),
-                                            onPress: async () => {
-                                                await tryPasscode();
-                                                props.onBack?.();
-                                                resolve(false);
-                                            }
+                                            onPress: () => resolve(true)
                                         },
                                         {
                                             text: t('security.auth.biometricsSetupAgain.setup'),
                                             onPress: () => {
                                                 navigation.navigate('BiometricsSetup');
-                                                resolve(true);
+                                                resolve(false);
                                             }
                                         }
                                     ]
                                 );
                             });
 
-                            if (authWithPasscode) {
+                            if (!authWithPasscode) {
                                 return;
                             }
-                        } else if (premissionsRes === 'biometrics-cooldown') {
+                            await tryPasscode();
+                        } else if (permissionsRes === 'biometrics-cooldown') {
                             await new Promise<void>(resolve => {
                                 Alert.alert(
                                     t('security.auth.biometricsCooldown.title'),
@@ -182,7 +187,7 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                                 );
                             });
                             return;
-                        } else if (premissionsRes === 'corrupted') {
+                        } else if (permissionsRes === 'corrupted') {
                             const appState = getAppState();
                             await new Promise<void>(resolve => {
                                 Alert.alert(
@@ -191,6 +196,14 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                                         ? t('security.auth.biometricsCorrupted.messageLogout')
                                         : t('security.auth.biometricsCorrupted.message'),
                                     [
+                                        {
+                                            text: t('common.cancel'),
+                                            style: 'cancel',
+                                            onPress: () => {
+                                                props.onBack?.();
+                                                resolve();
+                                            }
+                                        },
                                         {
                                             text: appState.addresses.length > 1
                                                 ? t('security.auth.biometricsCorrupted.logout')
@@ -227,7 +240,11 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                 }
                 saveVersions(key.publicKey, utilityKey, secretKeyEnc);
                 onComplete();
-            } catch {
+            } catch (error) {
+                if (error === AuthRejectReason.Canceled || error === AuthRejectReason.IdentityMismatch) {
+                    props.onBack?.();
+                    return;
+                }
                 Alert.alert(t('errors.secureStorageError.title'), t('errors.secureStorageError.message'));
             } finally {
                 setLoading(false);

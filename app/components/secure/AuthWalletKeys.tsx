@@ -1,24 +1,24 @@
 import React, { createContext, memo, MutableRefObject, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Animated, { BaseAnimationBuilder, EntryExitAnimationFunction, FadeOutUp, SlideInDown } from 'react-native-reanimated';
 import { Alert, Platform, StyleProp, ViewStyle } from 'react-native';
-import { SecureAuthenticationCancelledError, SecureBiometricKeyInvalidatedError, WalletKeys, loadWalletKeys } from '../../storage/walletKeys';
+import { SecureAuthenticationCancelledError, SecureBiometricKeyInvalidatedError, WalletKeys } from '../../storage/walletKeys';
 import { PasscodeInput } from '../passcode/PasscodeInput';
 import { t } from '../../i18n/t';
-import { PasscodeState, getBiometricsState, BiometricsState, getPasscodeState, getPasscodeLength, loadKeyStorageType } from '../../storage/secureStorage';
+import { PasscodeState, getBiometricsState, BiometricsState, getPasscodeState, getPasscodeLength } from '../../storage/secureStorage';
 import { getAppState, getCurrentAddress } from '../../storage/appState';
 import { warn } from '../../utils/log';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { storage } from '../../storage/storage';
 import { useActionSheet } from '@expo/react-native-action-sheet';
-import { PERMISSIONS, check, openSettings, request } from 'react-native-permissions';
-import * as LocalAuthentication from 'expo-local-authentication'
+import { openSettings } from 'react-native-permissions';
+import { checkBiometricsPermissions } from '../../utils/checkBiometricsPermissions';
 import { useTypedNavigation } from '../../utils/useTypedNavigation';
 import { useBiometricsState, useSetBiometricsState, useTheme } from '../../engine/hooks';
 import { useLogoutAndReset } from '../../engine/hooks/accounts/useLogoutAndReset';
 import { CloseButton } from '../navigation/CloseButton';
 import { SelectedAccount } from '../../engine/types';
 import { useAppBlur } from '../AppBlurContext';
-import { loadCurrentWalletKeysWithDelay } from '../../utils/walletAuth';
+import { loadAccountKeys, WalletIdentityMismatchError } from '../../utils/walletAuth';
 import { markBiometricsReenablePending, offerBiometricsReenable } from '../../utils/biometricsReenable';
 
 export const lastAuthKey = 'lastAuthenticationAt';
@@ -55,6 +55,7 @@ export enum AuthRejectReason {
     InProgress = 'in-progress',
     PasscodeNotSet = 'passcode-not-set',
     NoPasscode = 'no-passcode',
+    IdentityMismatch = 'identity-mismatch',
 }
 
 export type AuthProps =
@@ -72,65 +73,6 @@ export type AuthProps =
 export type AuthWalletKeysType = {
     authenticate: (style?: AuthParams) => Promise<WalletKeys>,
     authenticateWithPasscode: (style?: AuthParams) => Promise<{ keys: WalletKeys, passcode: string }>
-}
-
-export async function checkBiometricsPermissions(passcodeState: PasscodeState | null): Promise<'use-passcode' | 'biometrics-setup-again' | 'biometrics-permission-check' | 'biometrics-cooldown' | 'biometrics-cancelled' | 'corrupted' | 'none'> {
-    const storageType = loadKeyStorageType();
-
-    if (storageType === 'local-authentication') {
-        if (passcodeState === PasscodeState.Set) {
-            return 'use-passcode';
-        } else {
-            return 'none';
-        }
-    }
-
-    if (storageType === 'key-store') { // Android Only
-        if (passcodeState === PasscodeState.Set) {
-            return 'biometrics-setup-again'; // TODO: is it correct if we want to use old key-store?
-        } else {
-            return 'corrupted';
-        }
-    }
-
-    const supportedAuthTypes = await LocalAuthentication.supportedAuthenticationTypesAsync();
-    const faceIdSupported = supportedAuthTypes.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION);
-    const touchIdSupported = supportedAuthTypes.includes(LocalAuthentication.AuthenticationType.FINGERPRINT);
-
-    if (Platform.OS === 'ios') {
-        const faceIdPemissionStatus = await check(PERMISSIONS.IOS.FACE_ID);
-
-        if (!faceIdSupported && touchIdSupported) {
-            return passcodeState === PasscodeState.Set ? 'biometrics-setup-again' : 'corrupted';
-        }
-
-        if (faceIdSupported) {
-            if (faceIdPemissionStatus === 'granted') {
-                return passcodeState === PasscodeState.Set ? 'biometrics-setup-again' : 'corrupted';
-            } else if (faceIdPemissionStatus === 'blocked' || faceIdPemissionStatus === 'unavailable') {
-                return 'biometrics-permission-check';
-            } else if (faceIdPemissionStatus === 'limited') {
-                return 'biometrics-cooldown';
-            } else {
-                const res = await request(PERMISSIONS.IOS.FACE_ID);
-                if (res === 'granted') {
-                    return 'biometrics-cancelled';
-                } else {
-                    return 'biometrics-permission-check';
-                }
-            }
-        } else {
-            return passcodeState === PasscodeState.Set ? 'use-passcode' : 'corrupted';
-        }
-    } else { // Android
-        const level = await LocalAuthentication.getEnrolledLevelAsync();
-
-        if ((faceIdSupported || touchIdSupported) && level === LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG) {
-            return passcodeState === PasscodeState.Set ? 'biometrics-setup-again' : 'corrupted';
-        } else {
-            return passcodeState === PasscodeState.Set ? 'use-passcode' : 'corrupted';
-        }
-    }
 }
 
 export const AuthWalletKeysContext = createContext<AuthWalletKeysType | null>(null);
@@ -163,13 +105,14 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
         const useBiometrics = (biometricsState === BiometricsState.InUse || biometricsState === null);
         const passcodeLength = getPasscodeLength();
 
+        const selectedAccount = style?.selectedAccount ?? getCurrentAddress();
+
         // Try to authenticate with biometrics
         // If biometrics are not available, shows proper alert to user or throws an error
         if (useBiometrics) {
             try {
                 setAuthInProgress(true);
-                const acc = style?.selectedAccount ?? getCurrentAddress();
-                const keys = await loadWalletKeys(acc.secretKeyEnc);
+                const keys = await loadAccountKeys(selectedAccount);
                 if (biometricsState === null) {
                     setBiometricsState(BiometricsState.InUse);
                 }
@@ -178,6 +121,9 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
 
                 return keys;
             } catch (e) {
+                if (e instanceof WalletIdentityMismatchError) {
+                    throw e;
+                }
                 if (e instanceof SecureAuthenticationCancelledError) {
                     // If cancelled - do nothing
                 } else {
@@ -188,12 +134,12 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                     }
 
                     // Check permissions
-                    const premissionsRes = (keyInvalidated && passcodeState === PasscodeState.Set)
+                    const permissionsRes = (keyInvalidated && passcodeState === PasscodeState.Set)
                         ? 'use-passcode'
-                        : await checkBiometricsPermissions(passcodeState);
+                        : await checkBiometricsPermissions(passcodeState, e);
 
                     // Biometrics permission is not granted or blocked
-                    if (premissionsRes === 'biometrics-permission-check') {
+                    if (permissionsRes === 'biometrics-permission-check') {
                         Alert.alert(
                             t('security.auth.biometricsPermissionCheck.title'),
                             t('security.auth.biometricsPermissionCheck.message'),
@@ -211,7 +157,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                         );
                     }
                     //  Biometrics permission is granted but corrupted or not set up
-                    else if (premissionsRes === 'biometrics-setup-again') {
+                    else if (permissionsRes === 'biometrics-setup-again') {
                         // ask to setup again, but fallback to passcode and reset biometrics
                         setBiometricsState(BiometricsState.NotSet);
                         Alert.alert(
@@ -225,7 +171,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                         );
                     }
                     // Too much attempts 
-                    else if (premissionsRes === 'biometrics-cooldown') {
+                    else if (permissionsRes === 'biometrics-cooldown') {
                         Alert.alert(
                             t('security.auth.biometricsCooldown.title'),
                             t('security.auth.biometricsCooldown.message'),
@@ -233,7 +179,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                         );
                     }
                     // Biometrics permission is granted but corrupted or not set up and no passcode set
-                    else if (premissionsRes === 'corrupted') {
+                    else if (permissionsRes === 'corrupted') {
                         const appState = getAppState();
                         await new Promise<void>(resolve => {
                             Alert.alert(
@@ -242,6 +188,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                                     ? t('security.auth.biometricsCorrupted.messageLogout')
                                     : t('security.auth.biometricsCorrupted.message'),
                                 [
+                                    { text: t('common.cancel'), style: 'cancel', onPress: () => resolve() },
                                     {
                                         text: appState.addresses.length > 1
                                             ? t('security.auth.biometricsCorrupted.logout')
@@ -259,8 +206,6 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                         throw Error('Failed to load keys, reason: storage corrupted');
                     }
 
-                    // Overwise, premissionsRes: 'biometrics-cancelled' |'none' | 'use-passcode'
-                    // -> Perform fallback to passcode
                 }
             } finally {
                 setAuthInProgress(false);
@@ -278,7 +223,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                 };
 
                 setAuthInProgress(true);
-                setAuth({ returns: 'keysOnly', promise: { resolve: resolveWithTimestamp, reject }, params: { showResetOnMaxAttempts: true, ...style, useBiometrics, passcodeLength } });
+                setAuth({ returns: 'keysOnly', promise: { resolve: resolveWithTimestamp, reject }, params: { showResetOnMaxAttempts: true, ...style, selectedAccount, useBiometrics, passcodeLength } });
             });
         }
 
@@ -302,6 +247,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
             const passcodeState = getPasscodeState();
             if (passcodeState !== PasscodeState.Set) {
                 reject(AuthRejectReason.PasscodeNotSet);
+                return;
             }
 
             const resolveWithTimestamp = async (res: {
@@ -312,7 +258,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                 resolve(res);
             }
 
-            setAuth({ returns: 'keysWithPasscode', promise: { resolve: resolveWithTimestamp, reject }, params: { showResetOnMaxAttempts: true, ...style, useBiometrics: false, passcodeLength } });
+            setAuth({ returns: 'keysWithPasscode', promise: { resolve: resolveWithTimestamp, reject }, params: { showResetOnMaxAttempts: true, ...style, selectedAccount: style?.selectedAccount ?? getCurrentAddress(), useBiometrics: false, passcodeLength } });
         });
     }, [auth]);
 
@@ -351,25 +297,34 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
         && biometricsState === BiometricsState.InUse
     );
 
-    const retryBiometrics = useCallback(async () => {
+    const rejectMismatchedSigner = (request: AuthProps) => {
+        request.promise.reject(AuthRejectReason.IdentityMismatch);
+        setAuth(current => current === request ? null : current);
+        setAuthInProgress(false);
+        Alert.alert(t('errors.secureStorageError.title'), t('errors.secureStorageError.message'));
+    };
+
+    const retryBiometrics = async () => {
         if (!canRetryBiometrics) {
             return;
         }
         try {
-            const acc = getCurrentAddress();
-            let keys = await loadWalletKeys(acc.secretKeyEnc);
+            const acc = auth.params?.selectedAccount ?? getCurrentAddress();
+            const keys = await loadAccountKeys(acc);
             auth.promise.resolve(keys);
             // Remove auth view
-            setAuth(null);
+            setAuth(current => current === auth ? null : current);
         } catch (e) {
-            if (e instanceof SecureAuthenticationCancelledError) {
+            if (e instanceof WalletIdentityMismatchError) {
+                rejectMismatchedSigner(auth);
+            } else if (e instanceof SecureAuthenticationCancelledError) {
                 return;
             } else {
                 Alert.alert(t('secure.onBiometricsError'));
                 warn('Failed to load wallet keys');
             }
         }
-    }, [canRetryBiometrics]);
+    };
 
     return (
         <AuthWalletKeysContext.Provider value={{ authenticate, authenticateWithPasscode }}>
@@ -398,18 +353,22 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                         onEntered={async (pass) => {
                             if (!pass) {
                                 auth.promise.reject(AuthRejectReason.NoPasscode);
-                                setAuth(null);
+                                setAuth(current => current === auth ? null : current);
                                 return;
                             }
 
                             try {
-                                const keys = await loadCurrentWalletKeysWithDelay(pass, auth?.params?.selectedAccount);
+                                const keys = await loadAccountKeys(auth.params?.selectedAccount ?? getCurrentAddress(), pass);
                                 if (auth.returns === 'keysWithPasscode') {
                                     auth.promise.resolve({ keys, passcode: pass });
                                 } else {
                                     auth.promise.resolve(keys);
                                 }
-                            } catch {
+                            } catch (error) {
+                                if (error instanceof WalletIdentityMismatchError) {
+                                    rejectMismatchedSigner(auth);
+                                    return;
+                                }
                                 // Using setTimeout here is critical to prevent UI jumps/flickering.
                                 // Direct state updates (setAttempts) during error handling would conflict with
                                 // the PasscodeInput's error animation, causing visual artifacts.
@@ -427,7 +386,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                             void offerBiometricsReenable(pass, setBiometricsState);
 
                             // Remove auth view
-                            setAuth(null);
+                            setAuth(current => current === auth ? null : current);
                         }}
                         onLogoutAndReset={
                             (auth.params?.showResetOnMaxAttempts
@@ -444,7 +403,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                         <CloseButton
                             onPress={() => {
                                 auth.promise.reject(AuthRejectReason.Canceled);
-                                setAuth(null);
+                                setAuth(current => current === auth ? null : current);
                             }}
                             style={{
                                 position: 'absolute',

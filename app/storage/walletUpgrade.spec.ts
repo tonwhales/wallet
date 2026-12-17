@@ -13,7 +13,7 @@ import {
     PasscodeState,
     updatePasscode
 } from './secureStorage';
-import { loadWalletKeys, SecureBiometricKeyInvalidatedError, SecureFailedLoadKeysError } from './walletKeys';
+import { authenticationInterruption, loadWalletKeys, SecureBiometricKeyInvalidatedError, SecureFailedLoadKeysError } from './walletKeys';
 
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('expo-secure-store', () => ({
@@ -177,6 +177,18 @@ it('rejects corrupted wallet data', async () => {
     await expect(loadWalletKeys(corrupted, '1357')).rejects.toBeInstanceOf(SecureFailedLoadKeysError);
 });
 
+it.each([
+    ['User canceled the operation.', 'cancelled'],
+    ['Could not Authenticate the user: User canceled the authentication. Cancel', 'cancelled'],
+    ['Could not Authenticate the user: Lockout permanent. Try again later', 'locked'],
+    ['Could not authenticate the user', 'locked']
+])('preserves PIN signing when the native prompt reports %s', async (message, reason) => {
+    jest.mocked(getItemAsync).mockRejectedValueOnce(Error(message));
+    await expect(loadWalletKeys(encryptedWallet).catch(authenticationInterruption)).resolves.toBe(reason);
+    expect(storage.set).not.toHaveBeenCalled();
+    await checkSigningIdentity('1357');
+});
+
 it.each(['android', 'ios'])('can unlock with the PIN after losing biometric access on %s', async os => {
     (Platform as { OS: string }).OS = os;
     jest.mocked(getItemAsync).mockResolvedValue(null);
@@ -256,7 +268,7 @@ it('does not set an initial PIN on a wallet that replaces the one read from nati
     expect(values['ton-storage-kind']).toBe('local-authentication');
 });
 
-it.each(['ton-storage-passcode-nacl', 'ton-storage-passcode-enc-key-fixture', 'passcode-length'])(
+it.each(['ton-storage-passcode-nacl', 'ton-storage-passcode-enc-key-fixture', 'passcode-length', 'passcode-state'])(
     'does not report initial PIN setup when storing %s silently fails', async failedKey => {
         jest.mocked(getItemAsync).mockResolvedValue(await prepareInitialPinSetup());
         jest.mocked(storage.set).mockImplementation((key, value) => {
@@ -279,6 +291,7 @@ it('can unlock the existing wallet after setting an initial PIN', async () => {
     expect(onSet).toHaveBeenCalledTimes(1);
     expect(onSet).toHaveBeenCalledWith(PasscodeState.Set);
     expect(getPasscodeLength()).toBe(6);
+    expect(values['passcode-state']).toBe(PasscodeState.Set);
     await checkSigningIdentity('246810');
 });
 
@@ -293,6 +306,20 @@ it('does not write a new wallet key after the active wallet changes during setup
     expect(onSet).not.toHaveBeenCalled();
     expect(values['ton-storage-ref']).toBe('replacement');
     expect(values['ton-storage-kind']).toBe('local-authentication');
+});
+
+it('does not return new wallet data if the PIN state marker was dropped', async () => {
+    values = {};
+    jest.mocked(storage.set).mockImplementation((key, value) => {
+        if (key !== 'passcode-state') {
+            values[key] = value as string | number;
+        }
+    });
+    const onSet = jest.fn();
+    await expect(generateNewKeyAndEncryptWithPasscode(
+        Buffer.from('new synthetic wallet fixture'), '369036', onSet
+    )).rejects.toThrow();
+    expect(onSet).not.toHaveBeenCalled();
 });
 
 it.each(['reference', 'encrypted key'])(
@@ -357,4 +384,25 @@ it('does not replace a PIN configured during the native initial setup prompt', a
     await expect(encryptAndStoreAppKeyWithPasscode('246810', onSet)).rejects.toThrow();
     expect(storage.set).not.toHaveBeenCalled();
     expect(onSet).not.toHaveBeenCalled();
+});
+
+it.each(['before', 'during'])('preserves a previous PIN record appearing %s native setup without a PIN marker', async when => {
+    const record = JSON.stringify({
+        ref: 'fixture', length: 4, salt: values['ton-storage-passcode-nacl'],
+        encrypted: values['ton-storage-passcode-enc-key-fixture']
+    });
+    const key = await prepareInitialPinSetup();
+    if (when === 'before') {
+        values['ton-storage-previous-pin-record'] = record;
+    }
+    jest.mocked(getItemAsync).mockImplementationOnce(async () => {
+        values['ton-storage-previous-pin-record'] = record;
+        return key;
+    });
+    const onSet = jest.fn();
+    await expect(encryptAndStoreAppKeyWithPasscode('246810', onSet)).rejects.toThrow();
+    expect(getItemAsync).toHaveBeenCalledTimes(when === 'before' ? 0 : 1);
+    expect(onSet).not.toHaveBeenCalled();
+    expect(storage.set).not.toHaveBeenCalled();
+    await checkSigningIdentity('1357');
 });

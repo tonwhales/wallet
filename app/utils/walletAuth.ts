@@ -18,10 +18,22 @@ export async function loadWalletKeysWithDelay(
     return loadKeysResult.value;
 }
 
+export class WalletIdentityMismatchError extends Error {}
+
+export async function loadAccountKeys(account: SelectedAccount, passcode?: string): Promise<WalletKeys> {
+    const keys = passcode === undefined
+        ? await loadWalletKeys(account.secretKeyEnc)
+        : await loadWalletKeysWithDelay(account.secretKeyEnc, passcode);
+    if (!account.publicKey.equals(keys.keyPair.publicKey)) {
+        throw new WalletIdentityMismatchError('Wallet identity mismatch');
+    }
+    return keys;
+}
+
 export async function loadCurrentWalletKeysWithDelay(
     passcode: string,
     selectedAccount?: SelectedAccount
 ): Promise<WalletKeys> {
     const acc = selectedAccount ?? getCurrentAddress();
     return loadWalletKeysWithDelay(acc.secretKeyEnc, passcode);
-} 
+}

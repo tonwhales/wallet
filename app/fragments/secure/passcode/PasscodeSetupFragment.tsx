@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { Platform, View } from "react-native"
+import { Alert, Linking, Platform, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PasscodeSetup } from "../../../components/passcode/PasscodeSetup";
-import { BiometricsState, PasscodeState, encryptAndStoreAppKeyWithPasscode, loadKeyStorageRef, loadKeyStorageType } from "../../../storage/secureStorage";
+import { BiometricsState, encryptAndStoreAppKeyWithPasscode, loadKeyStorageRef, loadKeyStorageType } from "../../../storage/secureStorage";
 import { warn } from "../../../utils/log";
 import { systemFragment } from "../../../systemFragment";
 import { useRoute } from "@react-navigation/native";
@@ -33,17 +33,31 @@ export const PasscodeSetupFragment = systemFragment(() => {
         try {
             await encryptAndStoreAppKeyWithPasscode(passcode, setPasscodeState);
         } catch {
+            if (forceSetup && Platform.OS === 'android') {
+                Alert.alert(t('migrate.failed'), t('secure.subtitleUnprotected'), [
+                    {
+                        text: t('common.cancel'),
+                        onPress: () => navigation.navigateAndReplaceAll('KeyStoreMigration')
+                    },
+                    {
+                        text: t('secure.protectPasscode'),
+                        onPress: () => Linking.sendIntent('android.settings.SECURITY_SETTINGS')
+                            .catch(() => Alert.alert(t('common.error'), t('migrate.failed')))
+                    }
+                ]);
+            }
             warn(`Failed to load wallet keys on PasscodeSetup ${init ? 'init' : 'change'}`);
             throw Error('Failed to load wallet keys');
         }
         try {
-            setPasscodeState(PasscodeState.Set);
             if (isLocalAuth) {
                 const ref = loadKeyStorageRef();
                 let key = (!!storage.getString('ton-storage-kind')) ? 'ton-storage-key-' + ref : ref;
 
                 // Remove old unencrypted key
                 storage.delete(key);
+            } else if (forceSetup) {
+                setBiometricsState(BiometricsState.NotSet);
             } else {
                 // Set only if there are biometrics to use
                 setBiometricsState(BiometricsState.InUse);

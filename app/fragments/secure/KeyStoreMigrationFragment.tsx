@@ -4,21 +4,21 @@ import { AndroidToolbar } from "../../components/topbar/AndroidToolbar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RoundButton } from "../../components/RoundButton";
 import { useCallback, useState } from "react";
-import { useNetwork, useTheme } from '../../engine/hooks';
+import { useNetwork, useSetBiometricsState, useTheme } from '../../engine/hooks';
 import { t } from "../../i18n/t";
-import { PasscodeState, getPasscodeState, migrateAndroidKeyStore } from "../../storage/secureStorage";
-import { useKeysAuth } from "../../components/secure/AuthWalletKeys";
+import { runKeyStoreMigration } from "./runKeyStoreMigration";
+import { AuthRejectReason, useKeysAuth } from "../../components/secure/AuthWalletKeys";
 import { LoadingIndicator } from "../../components/LoadingIndicator";
 import { FragmentMediaContent } from "../../components/FragmentMediaContent";
 import { StatusBar } from "expo-status-bar";
 import { resolveOnboarding } from "../resolveOnboarding";
 import { useTypedNavigation } from "../../utils/useTypedNavigation";
 import { useDimensions } from "@react-native-community/hooks";
-import * as KeyStore from "../../storage/modules/KeyStore";
 
 export const KeyStoreMigrationFragment = systemFragment(() => {
     const theme = useTheme();
     const authContext = useKeysAuth();
+    const setBiometricsState = useSetBiometricsState();
     const safeArea = useSafeAreaInsets();
     const network = useNetwork();
     const navigation = useTypedNavigation();
@@ -28,36 +28,23 @@ export const KeyStoreMigrationFragment = systemFragment(() => {
     const onStart = useCallback(async () => {
         setState('loading');
         try {
-            const passcodeSet = getPasscodeState() === PasscodeState.Set;
-            const securityLevel = await KeyStore.getEnrolledLevelAsync();
-
-            // using only strong biometric encryption
-            if (securityLevel !== KeyStore.SecurityLevel.BIOMETRIC) {
-                // if no biometry set up, force passcode setup
-                if (!passcodeSet) {
-                    navigation.navigateAndReplaceAll(
-                        'PasscodeSetupInit',
-                        { forceSetup: true }
-                    );
-                    return;
-                }
-            } else {
-                // if passcode is set, mirgate using passcode
-                if (passcodeSet) {
-                    const res = await authContext.authenticateWithPasscode();
-                    await migrateAndroidKeyStore(res.passcode);
-                } else {
-                    await migrateAndroidKeyStore();
-                }
+            const result = await runKeyStoreMigration(
+                () => authContext.authenticateWithPasscode({ cancelable: true }),
+                setBiometricsState
+            );
+            if (result === 'setup') {
+                navigation.navigateAndReplaceAll('PasscodeSetupInit', { forceSetup: true });
+                return;
             }
-
             const route = resolveOnboarding(network.isTestnet, false);
             navigation.navigateAndReplaceAll(route);
-        } catch {
-            Alert.alert(t('common.error'), t('migrate.failed'));
+        } catch (error) {
+            if (error !== AuthRejectReason.Canceled) {
+                Alert.alert(t('common.error'), t('migrate.failed'));
+            }
             setState(undefined);
         }
-    }, []);
+    }, [authContext, setBiometricsState, navigation, network.isTestnet]);
 
     return (
         <View style={{ flexGrow: 1 }}>

@@ -253,6 +253,16 @@ export async function encryptAndStoreAppKeyWithBiometrics(passcode: string) {
     }
 }
 
+// Onboarding reads MMKV directly and may remove the legacy plaintext key as
+// soon as setup returns. Persist the marker before notifying the UI.
+function finishPinSetup(setPasscodeState: (state: PasscodeState) => void) {
+    storePasscodeState(PasscodeState.Set);
+    if (getPasscodeState() !== PasscodeState.Set) {
+        throw Error('PIN state write failed');
+    }
+    setPasscodeState(PasscodeState.Set);
+}
+
 export async function encryptAndStoreAppKeyWithPasscode(
     passcode: string,
     setPasscodeState: (state: PasscodeState) => void
@@ -272,7 +282,7 @@ export async function encryptAndStoreAppKeyWithPasscode(
             throw Error('PIN changed during setup');
         }
         writePin({ ref, salt, encrypted, length: passcode.length });
-        setPasscodeState(PasscodeState.Set);
+        finishPinSetup(setPasscodeState);
     } catch (e) {
         throw Error('Failed to encrypt and store app key with passcode');
     }
@@ -297,7 +307,7 @@ export async function generateNewKeyAndEncryptWithPasscode(
         writePin({ ref, salt, encrypted, length: passcode.length });
         storage.set('ton-storage-ref', ref);
         requireCurrentKey(ref);
-        setPasscodeState(PasscodeState.Set);
+        finishPinSetup(setPasscodeState);
         return ciphertext;
     } catch (e) {
         throw Error('Failed to generate new key and encrypt data');

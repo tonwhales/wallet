@@ -8,7 +8,8 @@ import { contractFromPublicKey } from '../engine/contractFromPublicKey';
 import { resolveOnboarding } from '../fragments/resolveOnboarding';
 import { canUpgradeAppState, doUpgrade, getAppState, getCurrentAddress, markAddressSecured, setAppState, type AppState } from './appState';
 import { appendWalletVersions } from './appendWalletVersions';
-import { getApplicationKey, migrateAndroidKeyStore } from './secureStorage';
+import { runKeyStoreMigration } from '../fragments/secure/runKeyStoreMigration';
+import { BiometricsState, getApplicationKey, migrateAndroidKeyStore } from './secureStorage';
 import { loadWalletKeys } from './walletKeys';
 import { deriveUtilityKey } from './utilityKeys';
 import * as KeyStore from './modules/KeyStore';
@@ -30,7 +31,10 @@ jest.mock('./storage', () => mockStorage());
 jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn() }));
 jest.mock('expo-local-authentication', () => ({ supportedAuthenticationTypesAsync: jest.fn(), authenticateAsync: jest.fn() }));
-jest.mock('./modules/KeyStore', () => ({ getItemAsync: jest.fn() }));
+jest.mock('./modules/KeyStore', () => ({
+    getItemAsync: jest.fn(), getEnrolledLevelAsync: jest.fn(),
+    SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC: 2 }
+}));
 jest.mock('../engine/state/lockAppWithAuthState', () => ({ getLockAppWithAuthState: () => mockValues.get('lock') }));
 
 const { values: mockValues, storage: { getString: mockRead, set: mockWrite } } =
@@ -382,4 +386,71 @@ it('requires successful authentication for legacy local keys after cancellation'
         .mockResolvedValueOnce({ success: true });
     await expect(getApplicationKey()).rejects.toThrow('Authentication canceled');
     await expect(getApplicationKey()).resolves.toEqual(appKey);
+});
+
+describe('legacy Android migration routing', () => {
+    beforeEach(async () => {
+        mockValues.set('app_state', JSON.stringify({ version: 1, selected: 0, addresses: [await legacyAccount(1)] }));
+        await doUpgrade(false);
+        markAddressSecured(getCurrentAddress().address);
+        mockValues.set('ton-storage-kind', 'key-store');
+        mockValues.set('ton-storage-ref', 'legacy');
+        mockValues.set('passcode-state', 'set');
+        jest.mocked(KeyStore.getEnrolledLevelAsync).mockResolvedValue(KeyStore.SecurityLevel.SECRET);
+        expect(resolveOnboarding(false, true)).toBe('KeyStoreMigration');
+    });
+
+    const unlock = async () => ({
+        keys: { keyPair: await mnemonicToWalletKey(['synthetic', 'account', '1']), mnemonics: [] },
+        passcode: '123456'
+    });
+
+    it.each([KeyStore.SecurityLevel.NONE, KeyStore.SecurityLevel.SECRET])(
+        'leaves migration only after verifying PIN access at security level %s', async level => {
+            jest.mocked(KeyStore.getEnrolledLevelAsync).mockResolvedValue(level);
+            const authenticate = jest.fn(unlock);
+            const setBiometrics = jest.fn();
+            expect(await runKeyStoreMigration(authenticate, setBiometrics)).toBe('done');
+            expect(resolveOnboarding(false, true)).toBe('Home');
+            expect(authenticate).toHaveBeenCalledTimes(1);
+            expect(setBiometrics).toHaveBeenCalledWith(BiometricsState.NotSet);
+            expect(mockValues.get('ton-storage-kind')).toBe('key-store');
+            expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
+        }
+    );
+
+    it('migrates directly through the native store with strong biometrics and no PIN', async () => {
+        mockValues.delete('passcode-state');
+        jest.mocked(KeyStore.getEnrolledLevelAsync).mockResolvedValue(KeyStore.SecurityLevel.BIOMETRIC);
+        jest.mocked(KeyStore.getItemAsync).mockResolvedValue(encodedKey);
+        const authenticate = jest.fn(unlock);
+        expect(await runKeyStoreMigration(authenticate, jest.fn())).toBe('done');
+        expect(authenticate).not.toHaveBeenCalled();
+        expect(mockValues.get('ton-storage-kind')).toBe('secure-store');
+        expect(SecureStore.getItemAsync).toHaveBeenCalledWith('legacy');
+    });
+
+    it('requires PIN setup if there is no PIN', async () => {
+        mockValues.delete('passcode-state');
+        const authenticate = jest.fn(unlock);
+        expect(await runKeyStoreMigration(authenticate, jest.fn())).toBe('setup');
+        expect(authenticate).not.toHaveBeenCalled();
+        expect(mockValues.has('key-store-migrated')).toBe(false);
+    });
+
+    it.each(['cancel', 'wallet switch', 'wrong key', 'dropped marker'])(
+        'keeps migration retryable on %s', async failure => {
+            const authenticate = async () => {
+                if (failure === 'cancel') { throw Error('cancel'); }
+                if (failure === 'wallet switch') { mockValues.set('ton-storage-ref', 'replaced'); }
+                if (failure === 'dropped marker') { mockWrite.mockImplementationOnce(() => mockValues); }
+                const res = await unlock();
+                if (failure === 'wrong key') { res.keys.keyPair = await mnemonicToWalletKey(['other']); }
+                return res;
+            };
+            await expect(runKeyStoreMigration(authenticate, jest.fn())).rejects.toThrow();
+            expect(mockValues.has('key-store-migrated')).toBe(false);
+            expect(resolveOnboarding(false, true)).toBe('KeyStoreMigration');
+        }
+    );
 });

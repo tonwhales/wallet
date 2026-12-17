@@ -3,7 +3,7 @@ import { Mixpanel, MixpanelProperties } from "mixpanel-react-native";
 import { useCallback, useEffect } from "react";
 import { warn } from "../utils/log";
 import { IS_SANDBOX } from '../engine/state/network';
-import { keys } from "../Root";
+const keys = require('@assets/keys.json');
 
 export enum MixpanelEvent {
     Reset = 'reset',

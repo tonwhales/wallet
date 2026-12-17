@@ -38,7 +38,7 @@ export const WalletWordsComponent = React.memo((props: {
         animatedRefs.push(useAnimatedRef());
     }
     const refs = React.useMemo(() => {
-        let r: React.RefObject<WordInputRef>[] = [];
+        let r: React.RefObject<WordInputRef | null>[] = [];
         for (let i = 0; i < 24; i++) {
             r.push(React.createRef());
         }

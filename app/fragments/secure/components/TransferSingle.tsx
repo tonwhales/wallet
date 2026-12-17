@@ -26,6 +26,7 @@ import { useWalletVersion } from "../../../engine/hooks/useWalletVersion";
 import { WalletContractV4, WalletContractV5R1 } from "@ton/ton";
 import { fetchGaslessSend, GaslessSendError } from "../../../engine/api/gasless/fetchGaslessSend";
 import { GaslessEstimateSuccess } from "../../../engine/api/gasless/fetchGaslessEstimate";
+import { getGaslessRecipientAmount } from "../../../utils/gasless/updateTargetAmount";
 import { valueText } from "../../../components/ValueComponent";
 import { ConfirmLoadedPropsSingle } from "../transfer/TransferFragment";
 import { AppsFlyerEvent, trackAppsFlyerEvent } from "../../../analytics/appsflyer";
@@ -83,22 +84,27 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
 
     const jettonAmountString = useMemo(() => {
         try {
-            if (jetton && order.messages[0].payload) {
-                const temp = order.messages[0].payload;
-                if (temp) {
-                    const parsing = temp.beginParse();
-                    parsing.skip(32);
-                    parsing.skip(64);
-                    const unformatted = parsing.loadCoins();
-                    return fromBnWithDecimals(unformatted, jetton.decimals);
-                }
+            if (!jetton) {
+                return undefined;
+            }
+            if (fees.type === 'gasless' && fees.params.ok) {
+                const recipientAmount = jettonTarget
+                    ? getGaslessRecipientAmount(fees.params.messages, Address.parse(order.messages[0].target), jettonTarget.address)
+                    : undefined;
+                return recipientAmount === undefined ? undefined : fromBnWithDecimals(recipientAmount, jetton.decimals);
+            }
+            const payload = order.messages[0].payload;
+            if (payload) {
+                const parsing = payload.beginParse();
+                parsing.skip(96);
+                return fromBnWithDecimals(parsing.loadCoins(), jetton.decimals);
             }
         } catch {
             console.warn('Failed to parse jetton amount');
         }
 
         return undefined;
-    }, [order, jetton]);
+    }, [order, jetton, fees, jettonTarget]);
 
     const handleReturnStrategy = useCallback((returnStrategy: string) => {
         if (returnStrategy === 'back') {
@@ -222,6 +228,10 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
 
         // Check amount
         const isGasless = fees.type === 'gasless' && fees.params.ok;
+        if (isGasless && jettonAmountString === undefined) {
+            onGaslessSendFailed(t('transfer.error.gaslessFailedEstimate'));
+            return;
+        }
         const notEnoughBalanceToPayFees = fees.type === 'ton' && ((account?.balance ?? 0n) < fees.value)
         const tooBigAmountToPayFees = fees.type === 'ton' && ((order.messages[0].amount ?? 0n) + fees.value > (account?.balance ?? 0n)) && !order.messages[0].amountAll;
         if (!order.messages[0].amountAll && account!.balance < order.messages[0].amount && !isGasless) {

@@ -320,7 +320,7 @@ export function useAccountTransactionsV3(
     const { tonAddress, tonAddressString, solanaAddress } = useCurrentAddress();
     const usdcMintAddress = useUsdcMintAddress();
     const [isRefreshing, setIsRefreshing] = useState(false);
-    const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+    const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const isFetchingRef = useRef(false);
 
     const query = useInfiniteQuery<CommonTransaction[]>({

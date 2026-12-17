@@ -45,7 +45,7 @@ export type ModalAlertProps = {
 
 type ModalState = ModalAlertProps & { isOpen: boolean };
 
-const ModalAlertContext = createContext<RefObject<ModalAlertRef> | null>(null);
+const ModalAlertContext = createContext<RefObject<ModalAlertRef | null> | null>(null);
 
 export const ModalAlertProvider = (props: PropsWithChildren) => {
     const ref = useRef<ModalAlertRef>(null);

@@ -92,6 +92,18 @@ const tests: { name: string; input: string; expected: string }[] = [
 ];
 
 describe('sanitizeErrorData', () => {
+    it.each([12, 24])('redacts %i dictionary words inside longer messages', length => {
+        const words = Array(length).fill('ABANDON').join(' \n');
+        expect(sanitizeErrorData('prefixxyz ' + words + ' suffixxyz'))
+            .toBe('prefixxyz [seed_phrase_removed] suffixxyz');
+        expect(sanitizeErrorData(words)).toBe('[seed_phrase_removed]');
+    });
+
+    it('preserves ordinary mixed text and spacing', () => {
+        const message = 'one two three four five six unknownxyz   one two three four five six';
+        expect(sanitizeErrorData(message)).toBe(message);
+    });
+
     tests.forEach((test) => {
         it(`should return ${test.expected} for ${test.name}`, () => {
             expect(sanitizeErrorData(test.input)).toBe(test.expected);

@@ -8,7 +8,7 @@ import PassKit
 import React
 
 @objc(RNAppleProvisioning)
-class RNAppleProvisioning: NSObject, RCTBridgeModule, PKAddPaymentPassViewControllerDelegate {
+class RNAppleProvisioning: NSObject, PKAddPaymentPassViewControllerDelegate {
   var currentRequest: AddCardRequestHandler?
   var passLibrary: PKPassLibrary?
   var watchSession: WatchConnectivitySession?
@@ -19,10 +19,7 @@ class RNAppleProvisioning: NSObject, RCTBridgeModule, PKAddPaymentPassViewContro
     self.watchSession = WatchConnectivitySession.shared
   }
   
-  static func moduleName() -> String! {
-    return "RNAppleProvisioning"
-  }
-  
+  @objc
   static func requiresMainQueueSetup() -> Bool {
     return true
   }

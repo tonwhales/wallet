@@ -56,7 +56,6 @@ export type SupportedLanguages = keyof typeof langResources;
 i18n
   .use(initReactI18next) // passes i18n down to react-i18next
   .init({
-    compatibilityJSON: 'v3',
     resources: langResources,
     lng: storagePersistence.getString(langKey) || getLocales()[0].languageCode,
     fallbackLng: 'en',

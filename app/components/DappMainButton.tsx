@@ -11,7 +11,7 @@ import { useEffect } from 'react';
 export function processMainButtonMessage(
     parsed: any,
     dispatchMainButton: (value: MainButtonAction) => void,
-    dispatchMainButtonResponse: (webRef: React.RefObject<WebView<{}>>) => void,
+    dispatchMainButtonResponse: (webRef: React.RefObject<WebView<{}> | null>) => void,
     webRef: React.MutableRefObject<any>
 ) {
     if (typeof parsed.data.name === 'string' && (parsed.data.name as string).startsWith('main-button.')) {

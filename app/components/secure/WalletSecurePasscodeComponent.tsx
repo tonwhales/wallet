@@ -1,10 +1,9 @@
 import * as React from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
-import { getAppState, getBackup, getCurrentAddress, markAddressSecured } from '../../storage/appState';
-import { contractFromPublicKey } from '../../engine/contractFromPublicKey';
+import { getAppState, getCurrentAddress, markAddressSecured } from '../../storage/appState';
+import { appendWalletVersions } from '../../storage/appendWalletVersions';
 import { t } from '../../i18n/t';
 import { systemFragment } from '../../systemFragment';
-import { warn } from '../../utils/log';
 import { deriveUtilityKey } from '../../storage/utilityKeys';
 import { useTypedNavigation } from '../../utils/useTypedNavigation';
 import { PasscodeSetup } from '../passcode/PasscodeSetup';
@@ -12,8 +11,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { WalletSecureComponent } from './WalletSecureComponent';
 import { DeviceEncryption, getDeviceEncryption } from '../../storage/getDeviceEncryption';
 import { LoadingIndicator } from '../LoadingIndicator';
-import { storage } from '../../storage/storage';
-import { BiometricsState, PasscodeState, encryptData, generateNewKeyAndEncryptWithPasscode, getBiometricsState, getPasscodeState, passcodeStateKey } from '../../storage/secureStorage';
+import { BiometricsState, PasscodeState, encryptData, generateNewKeyAndEncryptWithPasscode, getBiometricsState, getPasscodeState, loadKeyStorageRef } from '../../storage/secureStorage';
 import { useCallback, useEffect, useState } from 'react';
 import { checkBiometricsPermissions, useKeysAuth } from './AuthWalletKeys';
 import { mnemonicToWalletKey } from '@ton/crypto';
@@ -49,26 +47,28 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
     const [state, setState] = useState<{ passcode: string, deviceEncryption: DeviceEncryption }>();
     const [loading, setLoading] = useState(false);
 
-    const onComplete = useCallback(() => {
-        const address = getBackup();
-        let state = getAppState();
-        if (!state) {
-            throw Error('Invalid state');
+    const saveVersions = useCallback((publicKey: Buffer, utilityKey: Buffer, secretKeyEnc: Buffer) => {
+        const previous = getAppState();
+        const next = appendWalletVersions(previous, { publicKey, utilityKey, secretKeyEnc }, versions, isTestnet);
+        setAppState(next, isTestnet);
+        for (const account of next.addresses.slice(previous.addresses.length)) {
+            markAddressSecured(account.address);
         }
+    }, [isTestnet, setAppState, versions]);
+
+    const onComplete = useCallback(() => {
+        const address = getCurrentAddress();
         markAddressSecured(address.address);
 
         const event = isImport ? MixpanelEvent.WalletSeedImported : MixpanelEvent.WalletNewSeedCreated;
         const registrationMethod = isImport ? RegistrationMethod.Import : RegistrationMethod.Create;
         trackEvent(event, { isTestnet, additionalWallet }, isTestnet, true);
 
-        if (isImport) {
-            if (isTestnet) {
-                return;
-            }
+        if (isImport && !isTestnet) {
             trackMaestraEvent(MaestraEvent.WalletSeedImported, { walletID: address.address.toString() });
         }
 
-        if (!additionalWallet) {
+        if (!additionalWallet && !(isImport && isTestnet)) {
             trackAppsFlyerEvent(AppsFlyerEvent.CompletedRegistration, {
                 method: registrationMethod
             });
@@ -77,7 +77,7 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
         navigation.navigateAndReplaceAll('Home', { ledger });
     }, [additionalWallet, isImport, isTestnet, ledger]);
 
-    // Create new wallet on launch if no wallets exist
+    // Reuse the current encryption key when adding an account.
     useEffect(() => {
         const appState = getAppState();
         if (appState.addresses.length <= 0) {
@@ -89,6 +89,7 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                 // Encrypted token
                 let secretKeyEnc: Buffer | undefined = undefined;
 
+                const ref = loadKeyStorageRef();
                 // Authenticate
                 const passcodeState = getPasscodeState();
                 const biometricsState = getBiometricsState();
@@ -221,30 +222,10 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                 // Resolve utility key
                 const utilityKey = await deriveUtilityKey(props.mnemonics.split(' '));
 
-                versions.forEach(async (version) => {
-                    // Resolve contract
-                    const contract = await contractFromPublicKey(key.publicKey, version, isTestnet);
-
-                    // Persist state
-                    const state = getAppState();
-                    setAppState({
-                        addresses: [
-                            ...state.addresses,
-                            {
-                                address: contract.address,
-                                publicKey: key.publicKey,
-                                secretKeyEnc: secretKeyEnc as Buffer, // With passcode
-                                utilityKey,
-                                addressString: contract.address.toString({ testOnly: isTestnet }),
-                                version
-                            }
-                        ],
-                        selected: state.addresses.length
-                    }, isTestnet);
-
-                    markAddressSecured(contract.address);
-                });
-
+                if (loadKeyStorageRef() !== ref) {
+                    throw Error('Wallet changed during import');
+                }
+                saveVersions(key.publicKey, utilityKey, secretKeyEnc);
                 onComplete();
             } catch {
                 Alert.alert(t('errors.secureStorageError.title'), t('errors.secureStorageError.message'));
@@ -267,61 +248,24 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
             // Resolve utility key
             const utilityKey = await deriveUtilityKey(props.mnemonics.split(' '));
 
-            const passcodeState = storage.getString(passcodeStateKey);
-            const isPasscodeSet = (passcodeState === PasscodeState.Set);
-
-            const appState = getAppState();
-
-            if (isPasscodeSet && appState.addresses.length > 0) {
-                // Use prev app key
-                try {
-                    secretKeyEnc = await encryptData(Buffer.from(props.mnemonics), passcode);
-                } catch {
-                    warn('Failed to encrypt with passcode');
-                    return;
+            if (getAppState().addresses.length > 0) {
+                // A missing PIN marker must never cause us to replace an existing wallet key.
+                if (getPasscodeState() !== PasscodeState.Set) {
+                    throw Error('Existing wallet requires authentication');
+                }
+                const ref = loadKeyStorageRef();
+                secretKeyEnc = await encryptData(Buffer.from(props.mnemonics), passcode);
+                if (loadKeyStorageRef() !== ref) {
+                    throw Error('Wallet changed during import');
                 }
             } else {
-                // Generate New Key
-                try {
-                    secretKeyEnc = await generateNewKeyAndEncryptWithPasscode(
-                        Buffer.from(props.mnemonics),
-                        passcode,
-                        setPascodeState
-                    );
-                } catch {
-                    // Ignore
-                    warn('Failed to generate new key');
-                    return;
-                }
+                secretKeyEnc = await generateNewKeyAndEncryptWithPasscode(
+                    Buffer.from(props.mnemonics), passcode, setPascodeState
+                );
             }
 
-            versions.forEach(async (version) => {
-                // Resolve contract
-                const contract = await contractFromPublicKey(key.publicKey, version, isTestnet);
-
-                // Set new format for new wallets
-                setBounceable(false);
-
-                const appState = getAppState();
-                // Persist state
-                setAppState({
-                    addresses: [
-                        ...appState.addresses,
-                        {
-                            address: contract.address,
-                            publicKey: key.publicKey,
-                            secretKeyEnc, // With passcode
-                            utilityKey,
-                            addressString: contract.address.toString({ testOnly: isTestnet }),
-                            version
-                        }
-                    ],
-                    selected: appState.addresses.length
-                }, isTestnet);
-
-                const account = getCurrentAddress();
-                markAddressSecured(account.address);
-            });
+            saveVersions(key.publicKey, utilityKey, secretKeyEnc);
+            setBounceable(false);
 
             const deviceEncryption = await getDeviceEncryption();
 
@@ -351,7 +295,7 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
         } finally {
             setLoading(false);
         }
-    }, [setAppState, setBounceable, versions]);
+    }, [saveVersions, setBounceable, setPascodeState, isImport, ledger, navigation, props.mnemonics]);
 
     const resetConfirmedAddressState = useCallback(() => {
         if (!state) {

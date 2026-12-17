@@ -8,7 +8,7 @@ const mockMemory = new Map<string, unknown>();
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('expo-local-authentication', () => ({
     getEnrolledLevelAsync: jest.fn(),
-    SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC: 2 }
+    SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 }
 }));
 jest.mock('../storage/storage', () => ({
     storage: {
@@ -32,8 +32,7 @@ const stateMock = getBiometricsState as jest.Mock;
 const encryptMock = encryptAndStoreAppKeyWithBiometrics as jest.Mock;
 const setState = jest.fn();
 
-const BIOMETRIC = 2;
-const SECRET = 1;
+const { NONE, SECRET, BIOMETRIC_WEAK, BIOMETRIC_STRONG } = LocalAuthentication.SecurityLevel;
 
 function pressEnable() {
     const buttons = alertMock.mock.calls[0][2] as { text: string, onPress?: () => Promise<void> }[];
@@ -46,7 +45,7 @@ describe('offerBiometricsReenable', () => {
         mockMemory.clear();
         jest.clearAllMocks();
         stateMock.mockReturnValue(BiometricsState.NotSet);
-        levelMock.mockResolvedValue(BIOMETRIC);
+        levelMock.mockResolvedValue(BIOMETRIC_STRONG);
     });
 
     it('shows nothing when no invalidation was recorded', async () => {
@@ -54,7 +53,7 @@ describe('offerBiometricsReenable', () => {
         expect(alertMock).not.toHaveBeenCalled();
     });
 
-    it('offers once when invalidation was recorded and biometrics are enrolled', async () => {
+    it('offers once when invalidation was recorded and strong biometrics are enrolled', async () => {
         markBiometricsReenablePending();
         await offerBiometricsReenable('1234', setState);
         expect(alertMock).toHaveBeenCalledTimes(1);
@@ -64,12 +63,20 @@ describe('offerBiometricsReenable', () => {
         expect(alertMock).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps the pending mark and shows nothing when no biometrics are enrolled', async () => {
-        levelMock.mockResolvedValue(SECRET);
+    it.each([
+        { enrollment: 'no device credential', level: NONE },
+        { enrollment: 'device PIN only', level: SECRET },
+        { enrollment: 'weak biometrics', level: BIOMETRIC_WEAK }
+    ])('keeps the offer pending with $enrollment', async ({ level }) => {
+        levelMock.mockResolvedValueOnce(level).mockResolvedValueOnce(BIOMETRIC_STRONG);
         markBiometricsReenablePending();
         await offerBiometricsReenable('1234', setState);
         expect(alertMock).not.toHaveBeenCalled();
         expect(mockMemory.get(biometricsReenablePendingKey)).toBe(true);
+
+        await offerBiometricsReenable('1234', setState);
+        expect(alertMock).toHaveBeenCalledTimes(1);
+        expect(mockMemory.has(biometricsReenablePendingKey)).toBe(false);
     });
 
     it('drops the pending mark without a dialog when biometrics are already in use', async () => {

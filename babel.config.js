@@ -1,17 +1,7 @@
 module.exports = function (api) {
   const babelEnv = api.env();
-  api.cache(true);
 
   const plugins = [
-    ["@babel/plugin-transform-flow-strip-types", { "loose": true }],
-    ["@babel/plugin-proposal-class-properties", { "loose": true }],
-    ["@babel/plugin-proposal-private-methods", { "loose": true }],
-    [
-      'react-native-reanimated/plugin',
-      {
-        globals: ['__scanCodes'],
-      },
-    ],
     [
       'module-resolver',
       {
@@ -28,8 +18,9 @@ module.exports = function (api) {
     plugins.push(['transform-remove-console']);
   }
 
+  plugins.push('react-native-reanimated/plugin');
   return {
-    presets: ['babel-preset-expo'],
+    presets: [['babel-preset-expo', { reanimated: false }]],
     plugins: plugins
   };
 };

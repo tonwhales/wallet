@@ -7,8 +7,7 @@ import { useTypedNavigation } from "../../utils/useTypedNavigation";
 import { PasscodeSuccess } from "../passcode/PasscodeSuccess";
 import { getCurrentAddress } from "../../storage/appState";
 import { loadWalletKeys } from "../../storage/walletKeys";
-import { PasscodeState, passcodeLengthKey, updatePasscode } from "../../storage/secureStorage";
-import { storage } from "../../storage/storage";
+import { getPasscodeLength, updatePasscode } from "../../storage/secureStorage";
 import { ToastDuration, useToaster } from "../toast/ToastProvider";
 import { useDimensions } from "@react-native-community/hooks";
 import { useSetPasscodeState } from "../../engine/hooks";
@@ -78,7 +77,7 @@ export const PasscodeChange = memo(() => {
     const acc = getCurrentAddress();
     const dimentions = useDimensions();
     const [isFirstRender, setFirstRender] = useState(true);
-    const passcodeLength = storage.getNumber(passcodeLengthKey) ?? 6;
+    const passcodeLength = getPasscodeLength();
     const [state, dispatch] = useReducer(reduceSteps(), { step: 'auth', input: '', passcodeLength });
     const setPascodeState = useSetPasscodeState();
     const navigation = useTypedNavigation();
@@ -139,12 +138,13 @@ export const PasscodeChange = memo(() => {
                     <PasscodeInput
                         title={t('security.passcodeSettings.confirmNew')}
                         passcodeLength={state.passcodeLength}
+                        withLoader
                         onEntered={async (newPasscode) => {
                             if (newPasscode !== state.input) {
                                 throw new Error('Passcodes do not match');
                             }
 
-                            updatePasscode(state.prev, newPasscode, setPascodeState);
+                            await updatePasscode(state.prev, newPasscode, setPascodeState);
 
                             toaster.show({
                                 message: t('security.passcodeSettings.success'),

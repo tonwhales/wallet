@@ -1,0 +1,19 @@
+diff --git a/node_modules/expo-image/ios/ExpoImage.podspec b/node_modules/expo-image/ios/ExpoImage.podspec
+--- a/node_modules/expo-image/ios/ExpoImage.podspec
++++ b/node_modules/expo-image/ios/ExpoImage.podspec
+@@ -23 +23 @@
+-  s.dependency 'SDWebImageAVIFCoder', '~> 0.11.0'
++  # Use system image decoding instead of linking the obsolete libdav1d pod.
+@@ -26 +25,0 @@
+-  s.dependency 'libavif/libdav1d'
+diff --git a/node_modules/expo-image/ios/ImageModule.swift b/node_modules/expo-image/ios/ImageModule.swift
+--- a/node_modules/expo-image/ios/ImageModule.swift
++++ b/node_modules/expo-image/ios/ImageModule.swift
+@@ -4,3 +4,2 @@
+ import SDWebImage
+-import SDWebImageAVIFCoder
+ import SDWebImageSVGCoder
+@@ -253,3 +252,2 @@
+     SDImageCodersManager.shared.addCoder(WebPCoder.shared)
+-    SDImageCodersManager.shared.addCoder(SDImageAVIFCoder.shared)
+     SDImageCodersManager.shared.addCoder(SDImageSVGCoder.shared)

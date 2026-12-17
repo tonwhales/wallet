@@ -1,0 +1,15 @@
+diff --git a/node_modules/expo-secure-store/ios/SecureStoreModule.swift b/node_modules/expo-secure-store/ios/SecureStoreModule.swift
+--- a/node_modules/expo-secure-store/ios/SecureStoreModule.swift
++++ b/node_modules/expo-secure-store/ios/SecureStoreModule.swift
+@@ -104,4 +104,10 @@
+       var error: Unmanaged<CFError>? = nil
+-      guard let accessOptions = SecAccessControlCreateWithFlags(kCFAllocatorDefault, accessibility, .biometryCurrentSet, &error) else {
++      // Preserve access on devices configured with a passcode but no enrolled biometrics.
++      let context = LAContext()
++      var authError: NSError?
++      let canUseBiometrics = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &authError)
++      let unavailable = authError?.code == LAError.biometryNotEnrolled.rawValue || authError?.code == LAError.biometryNotAvailable.rawValue
++      let flags: SecAccessControlCreateFlags = !canUseBiometrics && unavailable ? .devicePasscode : .biometryCurrentSet
++      guard let accessOptions = SecAccessControlCreateWithFlags(kCFAllocatorDefault, accessibility, flags, &error) else {
+         let errorCode = error.map { CFErrorGetCode($0.takeRetainedValue()) }
+         throw SecAccessControlError(errorCode)

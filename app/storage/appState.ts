@@ -7,8 +7,8 @@ import { warn } from '../utils/log';
 import { loadWalletKeys } from './walletKeys';
 import { deriveUtilityKey } from './utilityKeys';
 import { SelectedAccount, WalletVersions } from '../engine/types';
-import { ledgerWalletsKey } from '../engine/state/ledger';
-import { LedgerWallet, LedgerWalletSchema } from '../fragments/ledger/components/TransportContext';
+import { LedgerWallet, LedgerWalletSchema, ledgerWalletsKey } from './ledgerWallet';
+import { contractFromPublicKey } from '../engine/contractFromPublicKey';
 
 export type AppState = {
     addresses: SelectedAccount[],
@@ -134,6 +134,12 @@ export async function doUpgrade(isTestnet: boolean) {
                 let publicKey = Buffer.from(a.publicKey, 'base64');
                 let secretKeyEnc = Buffer.from(a.secretKeyEnc, 'base64');
                 let wallet = await loadWalletKeys(secretKeyEnc);
+                // Every account can decrypt with the same application key. Validate
+                // its signing identity before replacing any part of the v1 state.
+                if (!wallet.keyPair.publicKey.equals(publicKey) ||
+                    !contractFromPublicKey(publicKey, WalletVersions.v4R2, isTestnet).address.equals(address)) {
+                    throw Error('Wallet identity mismatch during upgrade');
+                }
                 let utilityKey = await deriveUtilityKey(wallet.mnemonics);
                 return {
                     address,
@@ -145,8 +151,14 @@ export async function doUpgrade(isTestnet: boolean) {
                 };
             }))
         }
-        setAppState(res, isTestnet);
-        return;
+        if (storage.getString('app_state') !== state) {
+            return;
+        }
+        const serialized = JSON.stringify(serializeAppState(res, isTestnet));
+        storage.set('app_state', serialized);
+        if (storage.getString('app_state') !== serialized) {
+            throw Error('Unable to save upgraded wallet state');
+        }
     }
 }
 

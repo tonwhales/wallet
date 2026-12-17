@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Alert, Platform, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AndroidToolbar } from "../../components/topbar/AndroidToolbar";
 import { RoundButton } from "../../components/RoundButton";
@@ -17,13 +17,16 @@ export const WalletUpgradeFragment = systemFragment(() => {
     const { isTestnet } = useNetwork();
     const safeArea = useSafeAreaInsets();
     const navigation = useTypedNavigation();
-    const network = useNetwork();
-
     const onUpgrade = React.useCallback(async () => {
-        await doUpgrade(isTestnet);
-        const route = resolveOnboarding(network.isTestnet, false);
+        try {
+            await doUpgrade(isTestnet);
+        } catch {
+            Alert.alert(t('common.error'), t('migrate.failed'));
+            return;
+        }
+        const route = resolveOnboarding(isTestnet, false);
         navigation.navigateAndReplaceAll(route);
-    }, []);
+    }, [isTestnet, navigation]);
     const onBackup = React.useCallback(() => {
         navigation.navigate('WalletBackup', { back: true });
     }, []);

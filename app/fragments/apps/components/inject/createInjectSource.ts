@@ -493,7 +493,7 @@ export function tonhubBridgeSource(props: TonhubBridgeSourceProps) {
     `;
 }
 
-export function dispatchWalletResponse(webRef: React.RefObject<WebView>, data: { result: boolean | { [key: string]: boolean } }) {
+export function dispatchWalletResponse(webRef: React.RefObject<WebView | null>, data: { result: boolean | { [key: string]: boolean } }) {
     if (typeof data.result === 'boolean') {
         let injectedMessage = `window['dapp-wallet'].__response({ data: ${data.result} }); true;`;
         webRef.current?.injectJavaScript(injectedMessage);
@@ -503,32 +503,32 @@ export function dispatchWalletResponse(webRef: React.RefObject<WebView>, data: {
     }
 }
 
-export function dispatchLastAuthTimeResponse(webRef: React.RefObject<WebView>, lastAuthTime: number) {
+export function dispatchLastAuthTimeResponse(webRef: React.RefObject<WebView | null>, lastAuthTime: number) {
     let injectedMessage = `window['tonhub-auth'].__response({ data: ${lastAuthTime} }); true;`;
     webRef.current?.injectJavaScript(injectedMessage);
 }
 
-export function dispatchAuthResponse(webRef: React.RefObject<WebView>, data: { isAuthenticated: boolean, lastAuthTime?: number }) {
+export function dispatchAuthResponse(webRef: React.RefObject<WebView | null>, data: { isAuthenticated: boolean, lastAuthTime?: number }) {
     let injectedMessage = `window['tonhub-auth'].__response(${JSON.stringify({ data })}); true;`;
     webRef.current?.injectJavaScript(injectedMessage);
 }
 
-export function dispatchLockAppWithAuthResponse(webRef: React.RefObject<WebView>, data: { isSecured: boolean, lastAuthTime?: number }) {
+export function dispatchLockAppWithAuthResponse(webRef: React.RefObject<WebView | null>, data: { isSecured: boolean, lastAuthTime?: number }) {
     let injectedMessage = `window['tonhub-auth'].__response(${JSON.stringify({ data })}); true;`;
     webRef.current?.injectJavaScript(injectedMessage);
 }
 
-export function dispatchMainButtonResponse(webRef: React.RefObject<WebView>) {
+export function dispatchMainButtonResponse(webRef: React.RefObject<WebView | null>) {
     let injectedMessage = `window['main-button'].__response(); true;`;
     webRef.current?.injectJavaScript(injectedMessage);
 }
 
-export function dispatchTonhubBridgeResponse(webRef: React.RefObject<WebView>, data: any) {
+export function dispatchTonhubBridgeResponse(webRef: React.RefObject<WebView | null>, data: any) {
     let injectedMessage = `window['tonhub-bridge'].__response(${JSON.stringify(data)}); true;`;
     webRef.current?.injectJavaScript(injectedMessage);
 }
 
-export function dispatchResponse(webRef: React.RefObject<WebView>, data: any) {
+export function dispatchResponse(webRef: React.RefObject<WebView | null>, data: any) {
     let injectedMessage = `window['ton-x'].__response(${JSON.stringify(data)}); true;`;
     webRef.current?.injectJavaScript(injectedMessage);
 }

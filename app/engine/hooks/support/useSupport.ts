@@ -1,3 +1,4 @@
+import { intercomConfigured } from './intercomConfig';
 import Intercom, { type Article, ContentType, IntercomEvents, Space } from '@intercom/intercom-react-native';
 import { Address } from '@ton/core';
 import { useCallback, useEffect, useState } from 'react';
@@ -22,6 +23,9 @@ export const useSupport = () => {
 	const toaster = useToaster();
 
 	useEffect(() => {
+		if (!intercomConfigured) {
+			return;
+		}
 		Intercom.getUnreadConversationCount().then((count) => {
 			setNotifications(count);
 		}).catch(() => { });
@@ -80,16 +84,24 @@ export const useSupport = () => {
 
 	const onHelpCenter = useCallback(async () => {
 		trackEvent(MixpanelEvent.ButtonPress, { button: 'help_center', isLoggedIn });
+		if (!intercomConfigured) {
+			toaster.show({ message: t('common.somethingWentWrong'), type: 'error' });
+			return;
+		}
 		Intercom.presentSpace(Space.home);
-	}, [isLoggedIn]);
+	}, [isLoggedIn, toaster]);
 
 	const onAboutSeed = useCallback(async () => {
 		trackEvent(MixpanelEvent.ButtonPress, { button: 'about_seed', isLoggedIn });
+		if (!intercomConfigured) {
+			toaster.show({ message: t('common.somethingWentWrong'), type: 'error' });
+			return;
+		}
 		await Intercom.presentContent({
 			type: ContentType.Article,
 			id: '12257180'
 		} as Article);
-	}, []);
+	}, [isLoggedIn, toaster]);
 
 	if (!address) {
 		return {

@@ -65,18 +65,57 @@ export function loadKeyStorageRef() {
     }
 }
 
-export async function getApplicationKey(passcode?: string) {
+// MMKV writes one value at a time. Until the backup is removed, the previous
+// encrypted PIN record is authoritative, even after a process restart.
+const previousPinKey = 'ton-storage-previous-pin-record';
 
-    if (passcode) {
-        const salt = storage.getString(passcodeSaltKey);
-        const ref = storage.getString('ton-storage-ref')
-        const passEncKey = storage.getString(passcodeEncKey + ref);
+type PinRecord = {
+    ref: string | undefined;
+    salt: string;
+    encrypted: string;
+    length: number;
+};
 
-        if (!salt || !passEncKey) {
-            throw Error(`${!salt ? 'Salt ' : ''}${!passEncKey ? 'EncPassKey ' : ''}not found`);
+function previousPin(ref: string | undefined): PinRecord | undefined {
+    const saved = storage.getString(previousPinKey);
+    if (!saved) {
+        return undefined;
+    }
+    try {
+        const record: Partial<PinRecord> | null = JSON.parse(saved);
+        if (record?.ref === ref && typeof record?.salt === 'string' && record.salt &&
+            typeof record.encrypted === 'string' && record.encrypted &&
+            typeof record.length === 'number' && Number.isSafeInteger(record.length) && record.length > 0) {
+            return { ref, salt: record.salt, encrypted: record.encrypted, length: record.length };
         }
+    } catch {
+        // A corrupt backup cannot be used to decrypt the key. Try the stored record.
+    }
+    return undefined;
+}
 
-        return doDecryptWithPasscode(passcode, salt, Buffer.from(passEncKey, 'base64'));
+export function getPasscodeLength() {
+    return previousPin(storage.getString('ton-storage-ref'))?.length ?? storage.getNumber(passcodeLengthKey) ?? 6;
+}
+
+function readPin(): PinRecord {
+    const ref = storage.getString('ton-storage-ref');
+    const previous = previousPin(ref);
+    if (previous) {
+        return previous;
+    }
+    const salt = storage.getString(passcodeSaltKey);
+    const encrypted = storage.getString(passcodeEncKey + ref);
+    if (!salt || !encrypted) {
+        throw Error(!salt ? 'Salt not found' : 'EncPassKey not found');
+    }
+    return { ref, salt, encrypted, length: storage.getNumber(passcodeLengthKey) ?? 6 };
+}
+
+export async function getApplicationKey(passcode?: string) {
+    if (passcode) {
+        const { salt, encrypted } = readPin();
+        return doDecryptWithPasscode(passcode, salt, Buffer.from(encrypted, 'base64'));
     }
 
     const storageType = loadKeyStorageType();
@@ -137,41 +176,81 @@ export async function migrateAndroidKeyStore(passcode?: string) {
         return;
     }
 
-    const appKey = await getApplicationKey(passcode);
     const ref = storage.getString('ton-storage-ref');
-
-    if (!ref) {
+    if (!ref || loadKeyStorageType() !== 'key-store') {
         throw Error('Invalid ref');
     }
 
-    await SecureStore.setItemAsync(ref, appKey.toString('base64'), { requireAuthentication: true });
-
+    const requireSource = () => {
+        if (storage.getString('ton-storage-ref') !== ref || loadKeyStorageType() !== 'key-store') {
+            throw Error('Wallet changed during key migration');
+        }
+    };
+    const appKey = await getApplicationKey(passcode);
+    requireSource();
+    if (appKey.length !== 32) {
+        throw Error('Invalid application key');
+    }
+    const encoded = appKey.toString('base64');
+    await SecureStore.setItemAsync(ref, encoded, { requireAuthentication: true });
+    requireSource();
+    // Exercise the same native read as the next unlock before switching stores.
+    // A cancelled prompt or unreadable copy leaves the legacy store authoritative.
+    const stored = await SecureStore.getItemAsync(ref);
+    requireSource();
+    if (stored !== encoded) {
+        throw Error('Unable to verify migrated key');
+    }
     storage.set('ton-storage-kind', 'secure-store');
+    if (storage.getString('ton-storage-kind') !== 'secure-store') {
+        throw Error('Unable to complete key migration');
+    }
     storage.set('key-store-migrated', true);
 }
 
+function requireCurrentKey(ref: string) {
+    if (storage.getString('ton-storage-ref') !== ref) {
+        throw Error('Wallet changed during key setup');
+    }
+}
+
+function writePin(record: PinRecord) {
+    const { ref, salt, encrypted, length } = record;
+    const encryptedKey = passcodeEncKey + ref;
+    storage.set(passcodeSaltKey, salt);
+    storage.set(encryptedKey, encrypted);
+    storage.set(passcodeLengthKey, length);
+    if (storage.getString(passcodeSaltKey) !== salt || storage.getString(encryptedKey) !== encrypted
+        || storage.getNumber(passcodeLengthKey) !== length) {
+        throw Error('PIN write failed');
+    }
+}
+
 export async function encryptAndStoreAppKeyWithBiometrics(passcode: string) {
-    // Load existing app key with passcode
-    const appKey = await getApplicationKey(passcode);
     const ref = storage.getString('ton-storage-ref');
-
-    if (!ref) {
-        throw Error('Invalid ref');
+    if (!ref || !passcode) {
+        throw Error('Biometric setup requires a wallet and PIN');
     }
 
-    // Set storage kind and ref
-    storage.set('ton-storage-kind', 'secure-store');
-    storage.set('ton-storage-ref', ref);
+    // Re-enrollment can replace an invalidated biometric item. Keep PIN access
+    // and publish the storage kind only after the native write succeeds.
+    const appKey = await getApplicationKey(passcode);
+    requireCurrentKey(ref);
     try {
-        // Delete prev existing key
         await SecureStore.deleteItemAsync(ref);
-    } catch (e) {
-        // Ignore
+    } catch {
+        // The previous item may already be gone.
     }
+    requireCurrentKey(ref);
     await SecureStore.setItemAsync(ref, appKey.toString('base64'), {
         requireAuthentication: true,
         keychainAccessible: SecureStore.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
     });
+    requireCurrentKey(ref);
+    storage.set('ton-storage-kind', 'secure-store');
+    if (storage.getString('ton-storage-kind') !== 'secure-store') {
+        throw Error('Unable to complete biometric setup');
+    }
 }
 
 export async function encryptAndStoreAppKeyWithPasscode(
@@ -179,22 +258,15 @@ export async function encryptAndStoreAppKeyWithPasscode(
     setPasscodeState: (state: PasscodeState) => void
 ) {
     try {
-        // Load current app key from secure storage
-        const appKey = await getApplicationKey();
-
-        // Encrypt and store app key with new passcode
-        const passcodeKey = await generateKeyFromPasscode(passcode);
-        const passcodeEncAppKey = await doEncrypt(passcodeKey.key, appKey);
         const ref = storage.getString('ton-storage-ref');
-
         if (!ref) {
             throw Error('Invalid ref');
         }
-
-        // Store
-        storage.set(passcodeSaltKey, passcodeKey.salt);
-        storage.set(passcodeEncKey + ref, passcodeEncAppKey.toString('base64'));
-        storage.set(passcodeLengthKey, passcode.length);
+        const appKey = await getApplicationKey();
+        const { key, salt } = await generateKeyFromPasscode(passcode);
+        const encrypted = (await doEncrypt(key, appKey)).toString('base64');
+        requireCurrentKey(ref);
+        writePin({ ref, salt, encrypted, length: passcode.length });
         setPasscodeState(PasscodeState.Set);
     } catch (e) {
         throw Error('Failed to encrypt and store app key with passcode');
@@ -207,25 +279,21 @@ export async function generateNewKeyAndEncryptWithPasscode(
     setPasscodeState: (state: PasscodeState) => void
 ) {
     try {
-        // Generate new ref
-        let ref = (await getSecureRandomBytes(32)).toString('hex');
+        const previousRef = storage.getString('ton-storage-ref');
+        const ref = (await getSecureRandomBytes(32)).toString('hex');
+        const privateKey = await getSecureRandomBytes(32);
+        const { key, salt } = await generateKeyFromPasscode(passcode);
+        const encrypted = (await doEncrypt(key, privateKey)).toString('base64');
+        const ciphertext = await doEncrypt(privateKey, data);
 
-        // Generate new key
-        let privateKey = await getSecureRandomBytes(32);
-
-        // Encrypt with passcode
-        const passcodeKey = await generateKeyFromPasscode(passcode);
-        const passcodeEncPrivateKey = await doEncrypt(passcodeKey.key, privateKey);
-
-        // Store
+        if (storage.getString('ton-storage-ref') !== previousRef) {
+            throw Error('Wallet changed during key setup');
+        }
+        writePin({ ref, salt, encrypted, length: passcode.length });
         storage.set('ton-storage-ref', ref);
-        storage.set(passcodeSaltKey, passcodeKey.salt);
-        storage.set(passcodeEncKey + ref, passcodeEncPrivateKey.toString('base64'));
-        storage.set(passcodeLengthKey, passcode.length);
+        requireCurrentKey(ref);
         setPasscodeState(PasscodeState.Set);
-
-        // Encrypt data with new key
-        return doEncrypt(privateKey, data);
+        return ciphertext;
     } catch (e) {
         throw Error('Failed to generate new key and encrypt data');
     }
@@ -281,20 +349,27 @@ export async function doDecryptWithPasscode(pass: string, salt: string, data: Bu
 
 export async function updatePasscode(prevPasscode: string, newPasscode: string, setPasscodeState: (state: PasscodeState) => void) {
     try {
-        // Load app key with passcode
-        const appKey = await getApplicationKey(prevPasscode);
+        const original = readPin();
+        const appKey = await doDecryptWithPasscode(prevPasscode, original.salt, Buffer.from(original.encrypted, 'base64'));
+        const { salt, key } = await generateKeyFromPasscode(newPasscode);
+        const encrypted = (await doEncrypt(key, appKey)).toString('base64');
 
-        // Generate passcode key with new passcode
-        const passcodeKey = await generateKeyFromPasscode(newPasscode);
-
-        // Encrypt app key with passcode key
-        const passcodeEncAppKey = await doEncrypt(passcodeKey.key, appKey);
-
-        // Store passcode key salt and encrypted app key
-        const ref = storage.getString('ton-storage-ref')
-        storage.set(passcodeSaltKey, passcodeKey.salt);
-        storage.set(passcodeEncKey + ref, passcodeEncAppKey.toString('base64'));
-        storage.set(passcodeLengthKey, newPasscode.length);
+        // Reject a stale change if another request completed during key derivation.
+        const backup = JSON.stringify(original);
+        if (JSON.stringify(readPin()) !== backup) {
+            throw Error('PIN record changed');
+        }
+        if (storage.getString(previousPinKey) !== backup) {
+            storage.set(previousPinKey, backup);
+        }
+        if (storage.getString(previousPinKey) !== backup) {
+            throw Error('PIN backup failed');
+        }
+        writePin({ ref: original.ref, salt, encrypted, length: newPasscode.length });
+        storage.delete(previousPinKey);
+        if (storage.getString(previousPinKey)) {
+            throw Error('PIN commit failed');
+        }
         setPasscodeState(PasscodeState.Set);
     } catch (e) {
         throw Error('Unable to migrate to new passcode');

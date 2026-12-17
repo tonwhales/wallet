@@ -99,7 +99,7 @@ export interface WebViewBridgeMessage {
 }
 
 export type UseWebViewBridgeReturnType<Event> = [
-  RefObject<WebView<{}>>,
+  RefObject<WebView<{}> | null>,
   string,
   (e: WebViewMessageEvent) => void,
   (event: Event) => void,

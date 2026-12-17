@@ -263,7 +263,7 @@ export const LiquidUSDeStakingTransferFragment = fragment(() => {
     const [selectedInput, setSelectedInput] = React.useState(0);
 
     const refs = React.useMemo(() => {
-        let r: React.RefObject<ATextInputRef>[] = [];
+        let r: React.RefObject<ATextInputRef | null>[] = [];
         for (let i = 0; i < 2; i++) {
             r.push(React.createRef());
         }

@@ -9,10 +9,14 @@ let versionCode = parseInt(fs.readFileSync(__dirname + '/VERSION_CODE', 'utf-8')
 versionCode++;
 fs.writeFileSync(__dirname + '/VERSION_CODE', versionCode.toString());
 
-// Update plist
-child_process.execSync(`/usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${versionCode}" ${__dirname + '/ios/wallet/Info.plist'}`);
-child_process.execSync(`/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${version}" ${__dirname + '/ios/wallet/Info.plist'}`);
+// Keep the app and both embedded Wallet extensions on the same build.
+const plist = 'ios/wallet/Info.plist';
+for (const [key, value] of [['CFBundleVersion', versionCode], ['CFBundleShortVersionString', version]]) {
+    child_process.execFileSync('/usr/libexec/PlistBuddy', ['-c', `Set :${key} ${value}`, plist], { cwd: __dirname });
+}
+// Xcode generates the extension plists from build settings.
+const extensions = 'ios/WalletExtensions.xcconfig';
+fs.writeFileSync(__dirname + '/' + extensions, `MARKETING_VERSION = ${version}\nCURRENT_PROJECT_VERSION = ${versionCode}\n`);
 
 // Add updated files to git
-child_process.execSync(`git add ${__dirname + '/ios/wallet/Info.plist'}`);
-child_process.execSync(`git add ${__dirname + '/VERSION_CODE'}`);
+child_process.execFileSync('git', ['add', '--', plist, extensions, 'VERSION_CODE'], { cwd: __dirname });

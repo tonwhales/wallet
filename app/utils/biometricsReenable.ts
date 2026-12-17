@@ -22,7 +22,7 @@ export async function offerBiometricsReenable(
             return;
         }
         const level = await LocalAuthentication.getEnrolledLevelAsync();
-        if (level !== LocalAuthentication.SecurityLevel.BIOMETRIC) {
+        if (level !== LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG) {
             return;
         }
         storage.delete(biometricsReenablePendingKey);

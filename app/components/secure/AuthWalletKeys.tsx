@@ -4,7 +4,7 @@ import { Alert, Platform, StyleProp, ViewStyle } from 'react-native';
 import { SecureAuthenticationCancelledError, SecureBiometricKeyInvalidatedError, WalletKeys, loadWalletKeys } from '../../storage/walletKeys';
 import { PasscodeInput } from '../passcode/PasscodeInput';
 import { t } from '../../i18n/t';
-import { PasscodeState, getBiometricsState, BiometricsState, getPasscodeState, passcodeLengthKey, loadKeyStorageType } from '../../storage/secureStorage';
+import { PasscodeState, getBiometricsState, BiometricsState, getPasscodeState, getPasscodeLength, loadKeyStorageType } from '../../storage/secureStorage';
 import { getAppState, getCurrentAddress } from '../../storage/appState';
 import { warn } from '../../utils/log';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -125,7 +125,7 @@ export async function checkBiometricsPermissions(passcodeState: PasscodeState | 
     } else { // Android
         const level = await LocalAuthentication.getEnrolledLevelAsync();
 
-        if ((faceIdSupported || touchIdSupported) && level === LocalAuthentication.SecurityLevel.BIOMETRIC) {
+        if ((faceIdSupported || touchIdSupported) && level === LocalAuthentication.SecurityLevel.BIOMETRIC_STRONG) {
             return passcodeState === PasscodeState.Set ? 'biometrics-setup-again' : 'corrupted';
         } else {
             return passcodeState === PasscodeState.Set ? 'use-passcode' : 'corrupted';
@@ -161,7 +161,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
         const passcodeState = getPasscodeState();
         const biometricsState = getBiometricsState();
         const useBiometrics = (biometricsState === BiometricsState.InUse || biometricsState === null);
-        const passcodeLength = storage.getNumber(passcodeLengthKey) ?? 6;
+        const passcodeLength = getPasscodeLength();
 
         // Try to authenticate with biometrics
         // If biometrics are not available, shows proper alert to user or throws an error
@@ -205,7 +205,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                                 },
                                 {
                                     text: t('security.auth.biometricsPermissionCheck.openSettings'),
-                                    onPress: openSettings
+                                    onPress: () => openSettings()
                                 }
                             ]
                         );
@@ -296,7 +296,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
         // Clear previous auth
         setAuth(null);
 
-        const passcodeLength = storage.getNumber(passcodeLengthKey) ?? 6;
+        const passcodeLength = getPasscodeLength();
 
         return new Promise<{ keys: WalletKeys, passcode: string }>((resolve, reject) => {
             const passcodeState = getPasscodeState();

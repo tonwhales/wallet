@@ -3,7 +3,6 @@ import { Platform, Pressable, View } from "react-native";
 import { Address } from "@ton/core";
 import { avatarColors } from "../avatar/Avatar";
 import { AddressDomainInput, AddressDomainInputRef, AddressInputState, InputAction } from "./AddressDomainInput";
-import { ATextInputRef } from "../ATextInput";
 import { KnownWallet } from "../../secure/KnownWallets";
 import { useAppState, useBounceableWalletFormat, useContractInfo, useHoldersAccounts, useTheme, useWalletSettings, useForcedAvatarType } from "../../engine/hooks";
 import { AddressSearchItem, SolanaAddressSearchItem } from "./AddressSearch";
@@ -168,9 +167,9 @@ export const TransferAddressInput = memo(forwardRef((props: TransferAddressInput
     const onFocusCallback = useCallback(() => onFocus(index), [index]);
 
     const select = useCallback(() => {
-        (ref as RefObject<ATextInputRef>)?.current?.focus();
+        if (ref && typeof ref !== 'function') ref.current?.focus();
         onFocus(index);
-    }, [onFocus, index]);
+    }, [onFocus, index, ref]);
 
     useEffect(() => {
         if (isSelected) {

@@ -159,8 +159,8 @@ const SimpleTransferComponent = () => {
     }, [selectedInput]);
 
     useEffect(() => {
-        BackHandler.addEventListener('hardwareBackPress', backHandler);
-        return () => BackHandler.removeEventListener('hardwareBackPress', backHandler);
+        const backSubscription = BackHandler.addEventListener('hardwareBackPress', backHandler);
+        return () => backSubscription.remove();
     }, [backHandler]);
 
     const resetInput = () => {
@@ -336,6 +336,6 @@ const SimpleTransferComponent = () => {
     );
 }
 
-SimpleTransferComponent.name = 'SimpleTransfer';
+SimpleTransferComponent.displayName = 'SimpleTransfer';
 
 export const SimpleTransferFragment = fragment(SimpleTransferComponent);

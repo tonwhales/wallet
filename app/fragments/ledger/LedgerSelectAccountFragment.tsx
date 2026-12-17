@@ -244,7 +244,7 @@ export const LedgerSelectAccountFragment = fragment(() => {
         let path = pathFromAccountNumber(acc.i, network.isTestnet);
         try {
             await ledgerContext.tonTransport.validateAddress(path, { testOnly: network.isTestnet });
-            ledgerContext.setAddr({ address: acc.addr.address, publicKey: acc.addr.publicKey, acc: acc.i });
+            ledgerContext.setAddr({ address: acc.addr.address, publicKey: Buffer.from(acc.addr.publicKey), acc: acc.i });
             finished.current = true;
             navigation.navigateLedgerApp();
             setSelected(undefined);

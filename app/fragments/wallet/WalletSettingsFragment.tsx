@@ -69,9 +69,9 @@ export const WalletSettingsFragment = fragment(() => {
     }, [isInputNameFocus]);
 
     useEffect(() => {
-        BackHandler.addEventListener('hardwareBackPress', onHardwareBackPress);
+        const backSubscription = BackHandler.addEventListener('hardwareBackPress', onHardwareBackPress);
         return () => {
-            BackHandler.removeEventListener('hardwareBackPress', onHardwareBackPress);
+            backSubscription.remove();
         }
     }, [onHardwareBackPress]);
 

@@ -6,11 +6,10 @@ import { t } from "../i18n/t";
 import { useNetwork, useTheme } from "../engine/hooks";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PasscodeInput } from "../components/passcode/PasscodeInput";
-import { storage } from "../storage/storage";
 import { useActionSheet } from "@expo/react-native-action-sheet";
 import { getCurrentAddress } from "../storage/appState";
 import { SecureAuthenticationCancelledError, SecureBiometricKeyInvalidatedError, loadWalletKeys } from "../storage/walletKeys";
-import { BiometricsState, passcodeLengthKey } from "../storage/secureStorage";
+import { BiometricsState, getPasscodeLength } from "../storage/secureStorage";
 import { useBiometricsState, useSetBiometricsState } from "../engine/hooks/appstate";
 import { markBiometricsReenablePending, offerBiometricsReenable } from "../utils/biometricsReenable";
 import { Alert, AppState, NativeEventSubscription, Platform, View } from "react-native";
@@ -176,7 +175,7 @@ export const AppAuthFragment = fragment(() => {
                             ? fullResetActionSheet
                             : undefined
                     }
-                    passcodeLength={storage.getNumber(passcodeLengthKey) ?? 6}
+                    passcodeLength={getPasscodeLength()}
                     onRetryBiometrics={useBiometrics ? authenticateWithBiometrics : undefined}
                     withLoader
                 />

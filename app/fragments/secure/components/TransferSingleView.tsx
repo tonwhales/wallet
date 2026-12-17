@@ -273,10 +273,10 @@ export const TransferSingleView = memo(({
 
         if (!value && value !== 0n) return null;
 
-        const textArr = valueText({ value, decimals });
+        const textArr = valueText({ value, decimals, forcePrecision: isGasless });
 
         return `-${textArr.join('')} ${!jettonAmountString ? NATIVE_DISPLAY_SYMBOL : jetton?.symbol ?? ''}`
-    }, [amount, jettonAmountString, jetton]);
+    }, [amount, jettonAmountString, jetton, isGasless]);
 
     const extraCurrencyTextMap = useMemo(() => {
         if (!extraCurrencyMap || order.type !== 'order') return null;

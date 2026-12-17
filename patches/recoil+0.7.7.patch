@@ -1,0 +1,20 @@
+diff --git a/node_modules/recoil/native/index.js b/node_modules/recoil/native/index.js
+--- a/node_modules/recoil/native/index.js
++++ b/node_modules/recoil/native/index.js
+@@ -500,2 +500,6 @@
+ function currentRendererSupportsUseSyncExternalStore() {
++  // React 19 removed the private dispatcher used by Recoil's React 18 check.
++  if (typeof react.useSyncExternalStore === 'function' && !react.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED) {
++    return true;
++  }
+   var _ReactCurrentDispatch;
+diff --git a/node_modules/recoil/cjs/index.js b/node_modules/recoil/cjs/index.js
+--- a/node_modules/recoil/cjs/index.js
++++ b/node_modules/recoil/cjs/index.js
+@@ -506,2 +506,6 @@
+ function currentRendererSupportsUseSyncExternalStore() {
++  // React 19 removed the private dispatcher used by Recoil's React 18 check.
++  if (typeof react.useSyncExternalStore === 'function' && !react.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED) {
++    return true;
++  }
+   var _ReactCurrentDispatch;

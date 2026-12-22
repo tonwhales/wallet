@@ -1311,6 +1311,7 @@ export type LocalizationSchema = {
         }
     },
     webView: {
+        errorWithCode: string,
         checkInternetAndReload: string,
         contactSupportOrTryToReload: string,
         contactSupport: string,
@@ -1571,6 +1572,7 @@ export type LocalizationSchema = {
             description: string
         },
         tx: {
+            transaction: string,
             categories: {
                 any: string,
                 culture: string,

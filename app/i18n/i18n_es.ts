@@ -1362,6 +1362,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         }
     },
     "webView": {
+        "errorWithCode": "Error {{code}}: {{error}}",
         "checkInternetAndReload": "Por favor, verifica la conexión a internet y vuelve a cargar la página",
         "contactSupportOrTryToReload": "Contacta al soporte o intenta recargar la página",
         "contactSupport": "Contactar soporte"
@@ -1569,6 +1570,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "description": "Maneras más inteligentes para entender tus gastos"
         },
         "tx": {
+            "transaction": "Transacción de {{type}}",
             "categories": {
                 "any": "Cualquiera",
                 "culture": "Cultura",

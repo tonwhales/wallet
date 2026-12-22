@@ -314,7 +314,7 @@ const schema: PrepareSchema<LocalizationSchema, '_0' | '_1' | '_2'> = {
         "codeTitle": "Введите код",
         "codeSubtitle": "Мы отправили код верификации на ",
         "codeHint": "Код",
-        "title": "Запрос на подключение",
+        "title": "Войти в {{name}}",
         "message": "запрашивает подключение к вашему кошельку {{wallet}}",
         "hint": "Никакие средства не будут переведены автоматически, приложение не сможет получить доступ к вашим монетам.",
         "action": "Разрешить",
@@ -1309,6 +1309,7 @@ const schema: PrepareSchema<LocalizationSchema, '_0' | '_1' | '_2'> = {
         }
     },
     "webView": {
+        "errorWithCode": "Ошибка {{code}}: {{error}}",
         "checkInternetAndReload": "Пожалуйста, проверьте интернет соединение и попробуйте перезагрузить страницу",
         "contactSupportOrTryToReload": "Пожалуйста, свяжитесь с поддержкой или попробуйте перезагрузить страницу",
         "contactSupport": "Связаться с поддержкой"
@@ -1569,6 +1570,7 @@ const schema: PrepareSchema<LocalizationSchema, '_0' | '_1' | '_2'> = {
             "description": "Более умные способы оценить ваши расходы"
         },
         "tx": {
+            "transaction": "Транзакция {{type}}",
             "categories": {
                 "any": "Любая",
                 "culture": "Культура",

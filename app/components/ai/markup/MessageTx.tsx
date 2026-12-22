@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { TxElement } from "../../../engine/ai/markup-types";
 import { Typography } from "../../styles";
@@ -10,34 +10,14 @@ import { MessageTxIcon } from ".";
 import { t } from "../../../i18n/t";
 import { formatDate } from "../../../utils/dates";
 
-interface ParsedDetails {
-    merchant?: string;
-    amount?: string;
-    currency?: string;
-    category?: string;
-    status?: string;
-    [key: string]: any;
-}
-
 export const MessageTx = memo(({ element, isTab }: { element: TxElement, isTab?: boolean }) => {
     const theme = useTheme();
     const { isTestnet } = useNetwork();
     const navigation = useTypedNavigation();
-    const { type, hash, id, details, title, merchant, merchantCountry, merchantCategory, date } = element.attributes;
+    const { type, hash, id, title, merchant, merchantCategory, date } = element.attributes;
 
     const { isNeg, text: amountText } = formatTxAmount(element);
     const amountTextColor = isNeg ? theme.textPrimary : theme.accentGreen;
-
-    const parsedDetails = useMemo<ParsedDetails | null>(() => {
-        if (!details) return null;
-
-        try {
-            return JSON.parse(details);
-        } catch (error) {
-            console.warn('Failed to parse transaction details:', error);
-            return null;
-        }
-    }, [details]);
 
     const handlePress = () => {
         try {
@@ -82,25 +62,12 @@ export const MessageTx = memo(({ element, isTab }: { element: TxElement, isTab?:
         }
     };
 
-    const displayTitle = useMemo(() => {
-        if (type === 'holders' && merchant) {
-            return merchant;
-        }
-
-        if (title) {
-            return title;
-        }
-
-        return `${getTypeLabel()} Transaction`;
-    }, [title, type, parsedDetails]);
-
-    const displayDescription = useMemo(() => {
-        if (type === 'holders' && merchantCategory) {
-            return t(`aiChat.tx.categories.${merchantCategory}`);
-        }
-
-        return `${getTypeLabel()} Transaction`;
-    }, [type, merchantCategory]);
+    const typeLabel = getTypeLabel();
+    const transaction = typeLabel ? t('aiChat.tx.transaction', { type: typeLabel }) : t('common.transaction');
+    const displayTitle = (type === 'holders' && merchant) || title || transaction;
+    const displayDescription = type === 'holders' && merchantCategory
+        ? t(`aiChat.tx.categories.${merchantCategory}`)
+        : transaction;
 
     return (
         <Pressable
@@ -163,4 +130,3 @@ export const MessageTx = memo(({ element, isTab }: { element: TxElement, isTab?:
         </Pressable>
     );
 });
-

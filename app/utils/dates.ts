@@ -1,13 +1,13 @@
 import { endOfDay, format, isThisYear, isToday, isYesterday, Locale } from "date-fns";
-import { t } from "../i18n/t";
-import { ru } from 'date-fns/locale';
-import { enUS } from 'date-fns/locale'
+import { de, enUS, es, fr, it, pt, ru, uk } from 'date-fns/locale';
 import * as RNLocalize from 'react-native-localize';
+import type { SupportedLanguages } from '../i18n/i18n';
+import { t } from "../i18n/t";
 
-const is24Hour = RNLocalize.uses24HourClock();
-let locale: Locale | undefined = undefined;
-if (t('lang') === 'ru') {
-    locale = ru;
+const locales: Record<SupportedLanguages, Locale> = { en: enUS, de, es, fr, it, pt, ru, uk };
+
+function dateLocale() {
+    return locales[t('lang') as SupportedLanguages] ?? enUS;
 }
 
 export function formatDate(src: number, dateFormat?: string) {
@@ -17,17 +17,12 @@ export function formatDate(src: number, dateFormat?: string) {
     if (isYesterday(src * 1000)) {
         return t('common.yesterday');
     }
-    if (isThisYear(src * 1000)) {
-        return format(src * 1000, dateFormat || 'd MMMM', { locale })
-    }
-    return format(src * 1000, 'PPP', { locale })
+    const pattern = isThisYear(src * 1000) ? dateFormat || 'd MMMM' : 'PPP';
+    return format(src * 1000, pattern, { locale: dateLocale() });
 }
 
 export function formatTime(src: number) {
-    if (is24Hour) {
-        return format(src * 1000, 'HH:mm', { locale });
-    }
-    return format(src * 1000, 'hh:mm aa', { locale: enUS });
+    return format(src * 1000, RNLocalize.uses24HourClock() ? 'HH:mm' : 'hh:mm aa', { locale: dateLocale() });
 }
 
 export function getDateKey(src: number) {

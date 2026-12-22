@@ -7,6 +7,7 @@ import { RoundButton } from "../components/RoundButton";
 import { contractFromPublicKey } from "../engine/contractFromPublicKey";
 import { fragment } from "../fragment";
 import { t } from "../i18n/t";
+import { confirmAlert } from "../utils/confirmAlert";
 import { WalletKeys } from "../storage/walletKeys";
 import { backoff } from "../utils/time";
 import { useTypedNavigation } from "../utils/useTypedNavigation";
@@ -135,7 +136,7 @@ export const DeleteAccountFragment = fragment(() => {
 
             // Check if trying to send to testnet
             if (!network.isTestnet && target.isTestOnly) {
-                let cont = await confirm('transfer.error.addressIsForTestnet');
+                const cont = await confirmAlert('transfer.error.addressIsForTestnet');
                 if (!cont) {
                     ended = true;
                     setStatus(undefined);
@@ -145,7 +146,7 @@ export const DeleteAccountFragment = fragment(() => {
 
             // Check if target is not active
             if (target.balance <= BigInt(0)) {
-                let cont = await confirm('transfer.error.addressIsNotActive');
+                const cont = await confirmAlert('transfer.error.addressIsNotActive');
                 if (!cont) {
                     ended = true;
                     setStatus(undefined);

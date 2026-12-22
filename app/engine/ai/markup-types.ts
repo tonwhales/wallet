@@ -50,24 +50,14 @@ export enum EventCategory {
     OTHER = 'OTHER',
 }
 
-export type EventMerchantCategory =
-    | 'culture'
-    | 'entertainment'
-    | 'finance'
-    | 'groceries'
-    | 'health_and_beauty'
-    | 'home_and_utilities'
-    | 'professional_services'
-    | 'public_administrations'
-    | 'restaurants'
-    | 'shopping'
-    | 'software'
-    | 'transport'
-    | 'travel'
-    | 'withdrawal'
-    | 'purchase_reversal'
-    | 'deposit'
-    | 'other';
+export const merchantCategories = [
+    'any', 'culture', 'entertainment', 'finance', 'groceries', 'health_and_beauty',
+    'home_and_utilities', 'professional_services', 'public_administrations',
+    'restaurants', 'shopping', 'software', 'transport', 'travel', 'withdrawal',
+    'purchase', 'general', 'purchase_reversal', 'deposit', 'other',
+] as const;
+
+export type EventMerchantCategory = typeof merchantCategories[number];
 
 export interface TxElement extends AIMarkupElement {
     type: 'tx';

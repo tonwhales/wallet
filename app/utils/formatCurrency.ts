@@ -1,4 +1,5 @@
 import { getNumberFormatSettings } from "react-native-localize";
+import { formatNum } from "./numbers";
 
 export const PrimaryCurrency = {
   Usd: 'USD',
@@ -13,17 +14,17 @@ export const PrimaryCurrency = {
   Jpy: 'JPY',
 } as const;
 
-export const CurrencySymbols: { [key: string]: { symbol: string, end?: boolean, label: string } } = {
-  [PrimaryCurrency.Usd]: { symbol: '$', end: true, label: 'U.S. Dollar' },
-  [PrimaryCurrency.Eur]: { symbol: '€', end: true, label: 'Euro' },
-  [PrimaryCurrency.Rub]: { symbol: '₽', end: true, label: 'Russian Ruble' },
-  [PrimaryCurrency.Gbp]: { symbol: '£', end: true, label: 'British Pound' },
-  [PrimaryCurrency.Chf]: { symbol: '₣', end: true, label: 'Swiss Franc' },
-  [PrimaryCurrency.Cny]: { symbol: '¥', end: true, label: 'Chinese Yuan' },
-  [PrimaryCurrency.Krw]: { symbol: '₩', end: true, label: 'South Korean Won' },
-  [PrimaryCurrency.Idr]: { symbol: 'Rp', end: true, label: 'Indonesian Rupiah' },
-  [PrimaryCurrency.Inr]: { symbol: '₹', end: true, label: 'Indian Rupee' },
-  [PrimaryCurrency.Jpy]: { symbol: '¥', end: true, label: 'Japanese Yen' },
+export const CurrencySymbols: { [key: string]: { symbol: string, end?: boolean } } = {
+  [PrimaryCurrency.Usd]: { symbol: '$', end: true },
+  [PrimaryCurrency.Eur]: { symbol: '€', end: true },
+  [PrimaryCurrency.Rub]: { symbol: '₽', end: true },
+  [PrimaryCurrency.Gbp]: { symbol: '£', end: true },
+  [PrimaryCurrency.Chf]: { symbol: '₣', end: true },
+  [PrimaryCurrency.Cny]: { symbol: '¥', end: true },
+  [PrimaryCurrency.Krw]: { symbol: '₩', end: true },
+  [PrimaryCurrency.Idr]: { symbol: 'Rp', end: true },
+  [PrimaryCurrency.Inr]: { symbol: '₹', end: true },
+  [PrimaryCurrency.Jpy]: { symbol: '¥', end: true },
 };
 
 // Display-only symbol for the native TON-chain coin. "Toncoin" (ticker TON) was
@@ -122,21 +123,14 @@ export function formatInputAmount(
     : exp.join(decimalSeparator);
 }
 
-function toLocaleNumber(value: string) {
-  const { decimalSeparator } = getNumberFormatSettings();
-  let parts = value.split('.');
-  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " "); // Add spaces between thousands
-  return parts.join(decimalSeparator === ',' ? ',' : '.');
-}
-
 export function formatCurrency(amount: string, currency: string, neg?: boolean): string {
   const symbols = CurrencySymbols[currency];
   if (!symbols) {
-    return `${neg ? '-' : ''}${toLocaleNumber(amount)} ${currency?.toUpperCase()}`;
+    return `${neg ? '-' : ''}${formatNum(amount)} ${currency?.toUpperCase()}`;
   }
 
   if (!symbols.end) {
-    return `${neg ? '-' : ''}${symbols.symbol} ${toLocaleNumber(amount)}`;
+    return `${neg ? '-' : ''}${symbols.symbol} ${formatNum(amount)}`;
   }
-  return `${neg ? '-' : ''}${toLocaleNumber(amount)} ${symbols.symbol}`;
+  return `${neg ? '-' : ''}${formatNum(amount)} ${symbols.symbol}`;
 }

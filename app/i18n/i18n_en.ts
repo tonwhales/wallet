@@ -112,7 +112,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "settings": {
         "version": "Version {{version}}",
         "title": "More",
-        "backupKeys": "Backup keys",
+        "backupKeys": "Back up wallet",
         "holdersAccounts": "Spending accounts",
         "migrateOldWallets": "Migrate old wallets",
         "termsOfService": "Terms of Service",
@@ -147,7 +147,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "ledgerOnboarding": {
         "title": "Security Setup",
         "description": "Before connecting the Ledger, we will create an additional wallet to complete the security setup",
-        "button": "Get wallet and setup the app"
+        "button": "Get a wallet and set up the app"
     },
     "theme": {
         "title": "Theme",
@@ -184,7 +184,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "ton": "Wallet transactions",
             "any": "All",
             "type": "Type",
-            "accounts": "Spendings",
+            "accounts": "Spending",
         }
     },
     "tx": {
@@ -202,18 +202,18 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "txPreview": {
         "sendAgain": "Send again",
         "blockchainFee": "Network fee",
-        "blockchainFeeDescription": "This fee is also referred to as GAS. It is required for a transaction to be successfully processed in blockchain. The size of the GAS depends on the amount of work that validators need to do to include a transaction in the block."
+        "blockchainFeeDescription": "This fee is also referred to as GAS. It is required for a transaction to be successfully processed on the blockchain. The size of the GAS depends on the amount of work that validators need to do to include a transaction in the block."
     },
     "receive": {
         "title": "Receive",
-        "subtitleTon": "Send only Gram and tokens in TON network to this address, or you might lose your funds.",
-        "subtitleSolana": "Send only SOL and SPL tokens in Solana network to this address, or you might lose your funds.",
+        "subtitleTon": "Send only Gram and tokens on the TON network to this address, or you might lose your funds.",
+        "subtitleSolana": "Send only SOL and SPL tokens on the Solana network to this address, or you might lose your funds.",
         "share": {
             "title": "My Tonhub Address",
             "button": "Share details",
             "error": "Failed to share address, please try again or contact support"
         },
-        "holdersJettonWarning": "Transfer to this address only {{symbol}}, if you send another token, you will lose it.",
+        "holdersJettonWarning": "Transfer only {{symbol}} to this address. If you send another token, you will lose it.",
         "assets": "Tokens and Accounts",
         "fromExchange": "Deposit from an exchange",
         "fromAnotherWallet": "Deposit from another wallet",
@@ -223,7 +223,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "transfer": {
         "title": "Send",
         "titleAction": "Action",
-        "confirm": "Are you sure want to proceed?",
+        "confirm": "Are you sure you want to proceed?",
         "error": {
             "invalidAddress": "Invalid address",
             "invalidAddressMessage": "Please check the recipient address",
@@ -251,20 +251,20 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "gaslessCooldownWait": "I'll wait",
             "gaslessCooldownPayTon": "Pay gas in GRAM",
             "gaslessNotEnoughFunds": "Not enough funds",
-            "gaslessNotEnoughFundsMessage": "Gasless transfer amount with fee is higher than your balance, try to send a smaller amount or contact support",
+            "gaslessNotEnoughFundsMessage": "The gasless transfer amount with the fee is higher than your balance. Try to send a smaller amount or contact support",
             "gaslessTryLater": "Try again later",
             "gaslessTryLaterMessage": "You can try again later or contact support",
             "gaslessNotEnoughCoins": "{{fee}} in fees required to send, missing {{missing}}",
             "notEnoughJettons": "Not enough {{symbol}}",
-            "jettonChange": "Recipient supports only {{symbol}} transfers, please change the recipient or the transfer currency",
+            "jettonChange": "The recipient supports only {{symbol}} transfers. Please change the recipient or the transfer currency",
             "ledgerErrorConnectionTitle": "Ledger is not connected",
-            "ledgerErrorConnectionMessage": "Please, connect ledger and try again",
+            "ledgerErrorConnectionMessage": "Please, connect your Ledger and try again",
             "notEnoughGasTitle": "Insufficient GRAM to cover the gas fee",
             "notEnoughGasMessage": "Please top up your wallet with GRAM (at least {{diff}} GRAM more is needed) and try again"
         },
         "changeJetton": "Switch to {{symbol}}",
         "sendAll": "Max",
-        "scanQR": "scan qr code",
+        "scanQR": "scan QR code",
         "sendTo": "Send to",
         "fee": "Blockchain fee: {{fee}}",
         "feeEmpty": "Fees will be calculated later",
@@ -272,7 +272,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "feeTotalTitle": "Total blockchain fees",
         "purpose": "Purpose of transaction",
         "comment": "Message (optional)",
-        "commentDescription": "Message will be visible to everyone on the blockchain",
+        "commentDescription": "This message will be visible to everyone on the blockchain",
         "commentRequired": "Check your memo/tag before sending",
         "commentLabel": "Message",
         "checkComment": "Check before sending",
@@ -282,8 +282,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "moreDetails": "More details",
         "gasFee": "Gas fee",
         "contact": "Your contact",
-        "firstTime": "Sending first time",
-        "requestsToSign": "{{app}} requests to sign",
+        "firstTime": "Sending for the first time",
+        "requestsToSign": "{{app}} requests your signature",
         "smartContract": "Smart contract operation",
         "txsSummary": "Total",
         "txsTotal": "Total amount",
@@ -291,10 +291,10 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "jettonGas": "Gas for sending tokens",
         "unusualJettonsGas": "Gas is higher than usual",
         "unusualJettonsGasTitle": "The fee for sending tokens is {{amount}} GRAM",
-        "unusualJettonsGasMessage": "Tokens transaction fee (Gas) is higher than usual",
+        "unusualJettonsGasMessage": "The token transaction fee (Gas) is higher than usual",
         "addressNotActive": "This wallet had no outgoing transactions",
         "wrongJettonTitle": "Wrong token",
-        "wrongJettonMessage": "You are trying to send a token that that you don't have",
+        "wrongJettonMessage": "You are trying to send a token that you don't have",
         "notEnoughJettonsTitle": "Not enough tokens",
         "notEnoughJettonsMessage": "You are trying to send more tokens than you have",
         "aboutFees": "About fees",
@@ -312,8 +312,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "insufficientTokenFunds": "Insufficient token funds",
                 "rateLimited": "We are experiencing high demand, please try again later or contact support",
                 "signingFailed": "Transaction signing failed",
-                "insufficientFundsForRentTitle": "Transaction amount is below minimum",
-                "insufficientFundsForRent": "Insufficient SOL for sending to: {{address}}, need {{amount}} more",
+                "insufficientFundsForRentTitle": "Balance below the minimum",
+                "insufficientFundsForRent": "Insufficient SOL for sending to {{address}}. Estimated minimum balance: {{amount}}",
                 "blockhashExpired": "Transaction expired, please try again",
                 "accountNotFound": "Recipient account not found",
                 "accountNotInitialized": "Recipient account has not been initialized on chain yet",
@@ -330,43 +330,43 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "phoneVerify": "Verify phone",
         "phoneNumber": "Phone number",
         "phoneTitle": "Your number",
-        "phoneSubtitle": "We will send verification code to verify\nyour number.",
+        "phoneSubtitle": "We will send a verification code to verify\nyour number.",
         "codeTitle": "Enter code",
-        "codeSubtitle": "We sent verification code to ",
+        "codeSubtitle": "We sent a verification code to ",
         "codeHint": "Code",
-        "title": "Login into {{name}}",
+        "title": "Log in to {{name}}",
         "message": "requests to connect to your wallet account {{wallet}}",
-        "hint": "No funds would be transfered to the app and no access to your coins would be granted.",
+        "hint": "No funds would be transferred to the app and no access to your coins would be granted.",
         "action": "Allow",
         "expired": "This authentication request already expired",
         "failed": "Authentication failed",
         "completed": "This authentication request already completed",
         "authorized": "Authorization request approved",
-        "authorizedDescription": "Now you can get back the app.",
+        "authorizedDescription": "Now you can get back to the app.",
         "noExtensions": "No extensions yet",
         "noApps": "No connected apps yet",
         "name": "Connected apps",
         "yourWallet": "Your wallet",
         "revoke": {
-            "title": "Are you sure want to revoke this app?",
-            "message": "This will destroy link between your wallet and app, but you can always try to connect again.",
+            "title": "Are you sure you want to revoke access?",
+            "message": "This will destroy the link between your wallet and the app, but you can always try to connect again.",
             "action": "Revoke"
         },
         "apps": {
             "title": "Trusted Apps",
             "delete": {
                 "title": "Delete this extension?",
-                "message": "This will destroy link between your wallet and the extension, but you can always try to connect again."
+                "message": "This will destroy the link between your wallet and the extension, but you can always try to connect again."
             },
             "description": "Applications or extensions you have authorized will be displayed here. You can revoke access from any app or extension at any time.",
             "installExtension": "Install and open extension for this application",
             "moreWallets": "More wallets ({{count}})",
-            "connectionSecureDescription": "No funds would be transfered to the app and no access to your coins would be granted",
+            "connectionSecureDescription": "No funds would be transferred to the app and no access to your coins would be granted",
             "invalidManifest": "App manifest error",
             "invalidManifestDescription": "This app failed to connect to your wallet. Please contact their support team.",
             "authorized": "{{name}} is successfully connected to your wallet"
         },
-        "consent": "By clicking continue you accepting our"
+        "consent": "By clicking \"Continue\", you accept our"
     },
     "install": {
         "title": "Connection request",
@@ -387,7 +387,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "title": "Migrate old wallets",
         "subtitle": "If you have been using obsolete wallets, you can automatically move all funds from your old addresses.",
         "inProgress": "Migrating old wallets...",
-        "transfer": "Transfering coins from {{address}}",
+        "transfer": "Transferring coins from {{address}}",
         "check": "Checking address {{address}}",
         "keyStoreTitle": "Transition to a new security method",
         "keyStoreSubtitle": "We want your keys to always be secure, so we have updated the way we protect them. We need your permission to transfer your keys to a new secure storage.",
@@ -432,8 +432,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "noConnection": "App is not connected",
             "expired": "Request expired",
             "invalidRequest": "Invalid request",
-            "failedToReport": "Transaction is sent but failed to report back to the app",
-            "failedToReportCanceled": "Transaction is canceled but failed to report back to the app"
+            "failedToReport": "The transaction was sent, but Tonhub failed to report back to the app.",
+            "failedToReportCanceled": "Tonhub failed to report the result back to the app."
         },
         "signatureRequest": {
             "title": "Signature requested",
@@ -466,7 +466,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "club": "Club",
                 "clubDescription": "For the Whales Club members",
                 "team": "Team",
-                "teamDescription": "For Ton Whales teammates and TOP 15 the Whales Club members",
+                "teamDescription": "For Ton Whales teammates and the TOP 15 Whales Club members",
                 "joinClub": "Join",
                 "joinTeam": "Join",
                 "clubBanner": "Join our Club",
@@ -474,7 +474,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "clubBannerDescription": "For our Whales Club members",
                 "teamBanner": "Join our Team",
                 "teamBannerLearnMore": "Learn about our team",
-                "teamBannerDescription": "For our team and TOP 15 the Whales Club members",
+                "teamBannerDescription": "For our team and the TOP 15 Whales Club members",
                 "epnPartners": "ePN Partners",
                 "epnPartnersDescription": "Join over 200,000 webmasters",
                 "moreAboutEPN": "Info",
@@ -503,7 +503,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "confirmWithdrawReady": "Withdraw now",
                 "restrictedTitle": "This Staking Pool is restricted",
                 "restrictedMessage": "Your funds will not participate in staking if your wallet address is not on the permit list, but will be on the pool balance and awaiting a withdrawal",
-                "notEnoughCoinsFee": "There are not enough GRAM on your wallet balance to pay the fee. Please note that the {{amount}} GRAM fee must be on the main balance, not on the staking balance",
+                "notEnoughCoinsFee": "There is not enough GRAM in your wallet to pay the fee. Please note that you need more than {{amount}} GRAM in your main balance, not your staking balance.",
                 "notEnoughCoins": "There are not enough funds on your wallet balance to top up the staking balance",
                 "ledgerSignText": "Staking: {{action}}"
             },
@@ -545,8 +545,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             },
             "pending": "pending",
             "withdrawStatus": {
-                "pending": "Withdraw pending",
-                "ready": "Withdraw ready",
+                "pending": "Withdrawal pending",
+                "ready": "Withdrawal ready",
                 "withdrawNow": "Press to withdraw now"
             },
             "depositStatus": {
@@ -555,12 +555,12 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "withdraw": "Withdraw",
             "sync": "Downloading staking data",
             "unstake": {
-                "title": "Are you sure want to request withdrawal?",
-                "message": "Please, note that by requesting withdrawal all pending deposits will be returned too."
+                "title": "Are you sure you want to request a withdrawal?",
+                "message": "Please note that if you request a withdrawal, all pending deposits will be returned too."
             },
             "unstakeLiquid": {
                 "title": "Withdraw your wsTON",
-                "message": "You can withdraw funds directly after the end of the cycle or swap instantly wsTON to GRAM on "
+                "message": "You can withdraw funds directly after the end of the cycle or instantly swap wsTON for GRAM on "
             },
             "unstakeLiquidUsde": {
                 "title": "Withdraw your tsUSDe",
@@ -589,13 +589,13 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "poolFee": "3.3%",
                 "poolFeeTitle": "Pool Fee",
                 "depositFee": "Deposit Fee",
-                "withdrawFee": "Withdraw Fee",
-                "withdrawRequestFee": "Withdraw request Fee",
+                "withdrawFee": "Withdrawal Fee",
+                "withdrawRequestFee": "Withdrawal request Fee",
                 "withdrawCompleteFee": "Withdrawal completion request Fee",
                 "depositFeeDescription": "GRAM amount that will be deducted from deposit amount to cover the deposit action fees, unused amount will be returned to your wallet balance",
-                "withdrawFeeDescription": "GRAM transfer amount needed to cover the withdraw action fees, unused amount will be returned to your wallet balance",
-                "withdrawCompleteDescription": "GRAM transfer amount needed to cover the withdraw completion action fees, unused amount will be returned to your wallet balance",
-                "blockchainFee": "Blockhain fee",
+                "withdrawFeeDescription": "GRAM transfer amount needed to cover the action fees for the withdrawal. The unused amount will be returned to your wallet balance",
+                "withdrawCompleteDescription": "GRAM transfer amount needed to cover the action fees for completing the withdrawal. The unused amount will be returned to your wallet balance",
+                "blockchainFee": "Blockchain fee",
                 "cooldownTitle": "Simplified period",
                 "cooldownActive": "Active",
                 "cooldownInactive": "Inactive",
@@ -627,7 +627,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "holders": {
             "title": "Bank account",
             "loadingLongerTitle": "Connection problems",
-            "loadingLonger": "Check your internet connection and reload page. If the issue persists please contact support",
+            "loadingLonger": "Check your internet connection and reload the page. If the issue persists, please contact support",
             "accounts": {
                 "title": "Spendings",
                 "prepaidTitle": "Prepaid cards",
@@ -701,7 +701,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                     "status": {
                         "charge_failed": {
                             "limit": {
-                                "onetime": "Failed (over onetime limit)",
+                                "onetime": "Failed (over per-transaction limit)",
                                 "daily": "Failed (over daily limit)",
                                 "monthly": "Failed (over monthly limit)"
                             },
@@ -721,7 +721,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "description_2": "No one except you has access to your funds",
                 "description_3": "You truly own your money",
                 "moreInfo": "More about ZenPay Card",
-                "buttonSub": "KYC and card issue takes ~5 min",
+                "buttonSub": "KYC and card issuance take ~5 min",
                 "failed": {
                     "title": "Failed to authorize",
                     "noAppData": "No app data",
@@ -790,27 +790,27 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                     "insufficient_funds": "You don't have enough funds in your account to complete this transaction. Please top up your account and try again",
                     "exceeds_contactless_payments_daily_limit": "The transaction was declined because it exceeds your daily spending limit. Please contact customer support for assistance or try again tomorrow",
                     "exceeds_contactless_payments_monthly_limit": "The transaction was declined because it exceeds your monthly spending limit. Please contact customer support for assistance or try again later",
-                    "exceeds_contactless_payments_transaction_limit": "The transaction was declined because it exceeds maximum transaction amount. Please contact customer support for help",
+                    "exceeds_contactless_payments_transaction_limit": "The transaction was declined because it exceeds the maximum transaction amount. Please contact customer support for help",
                     "exceeds_contactless_payments_weekly_limit": "The transaction was declined because it exceeds your weekly spending limit. Please contact customer support for assistance or try again later",
                     "exceeds_daily_overall_limit": "The transaction was declined because it exceeds your daily spending limit on the card. Please contact customer support for assistance or try again tomorrow",
                     "exceeds_internet_purchase_payments_daily_limit": "The transaction was declined because it exceeds your daily limit for internet transactions. Please contact customer support for assistance or try again tomorrow",
                     "exceeds_internet_purchase_payments_monthly_limit": "The transaction was declined because it exceeds your monthly limit for internet transactions. Please contact customer support for assistance or try again later",
-                    "exceeds_internet_purchase_payments_transaction_limit": "The transaction was declined because it exceeds maximum transaction amount. Please contact customer support for help",
+                    "exceeds_internet_purchase_payments_transaction_limit": "The transaction was declined because it exceeds the maximum transaction amount. Please contact customer support for help",
                     "exceeds_internet_purchase_payments_weekly_limit": "The transaction was declined because it exceeds your weekly limit for internet transactions. Please contact customer support for assistance or try again later",
                     "exceeds_monthly_overall_limit": "The transaction was declined because it exceeds your monthly spending limit on the card. Please contact customer support for assistance or try again later",
                     "exceeds_purchases_daily_limit": "The transaction was declined because it exceeds your daily spending limit on the card. Please contact customer support for assistance or try again tomorrow",
                     "exceeds_purchases_monthly_limit": "The transaction was declined because it exceeds your monthly spending limit on the card. Please contact customer support for assistance or try again later",
-                    "exceeds_purchases_transaction_limit": "The transaction was declined because it exceeds maximum transaction amount. Please contact customer support for help",
+                    "exceeds_purchases_transaction_limit": "The transaction was declined because it exceeds the maximum transaction amount. Please contact customer support for help",
                     "exceeds_purchases_weekly_limit": "The transaction was declined because it exceeds your weekly spending limit on the card. Please contact customer support for assistance or try again later",
                     "exceeds_settlement_risk_limit": "The transaction was declined because it exceeds maximum transaction amount. Please contact customer support for help",
                     "exceeds_weekly_overall_limit": "The transaction was declined because it exceeds your weekly spending limit on the card. Please contact customer support for assistance or try again later",
-                    "exceeds_withdrawal_amount_limit": "The transaction was declined because it exceeds cash withdrawal limit on the card. Please contact customer support for help",
-                    "exceeds_withdrawal_maximum_limit": "The transaction was declined because it exceeds cash withdrawal limit on the card. Please contact customer support for help",
+                    "exceeds_withdrawal_amount_limit": "The transaction was declined because it exceeds the cash withdrawal limit on the card. Please contact customer support for help",
+                    "exceeds_withdrawal_maximum_limit": "The transaction was declined because it exceeds the cash withdrawal limit on the card. Please contact customer support for help",
                     "exceeds_withdrawal_minimum_limit": "The transaction amount is incorrect",
-                    "exceeds_withdrawals_daily_limit": "The transaction was declined because it exceeds daily cash withdrawal limit on the card. Please contact customer support for assistance or try tomorrow",
-                    "exceeds_withdrawals_monthly_limit": "The transaction was declined because it exceeds monthly cash withdrawal limit on the card. Please contact customer support for assistance or try later",
+                    "exceeds_withdrawals_daily_limit": "The transaction was declined because it exceeds the daily cash withdrawal limit on the card. Please contact customer support for assistance or try tomorrow",
+                    "exceeds_withdrawals_monthly_limit": "The transaction was declined because it exceeds the monthly cash withdrawal limit on the card. Please contact customer support for assistance or try later",
                     "exceeds_withdrawals_transaction_limit": "The transaction was declined because it exceeds cash withdrawal limit on the card. Please contact customer support for assistance or try tomorrow",
-                    "exceeds_withdrawals_weekly_limit": "The transaction was declined because it exceeds weekly cash withdrawal limit on the card. Please contact customer support for assistance or try later",
+                    "exceeds_withdrawals_weekly_limit": "The transaction was declined because it exceeds the weekly cash withdrawal limit on the card. Please contact customer support for assistance or try later",
                     "transaction_not_permitted_to_card_holder": "Transaction type isn't supported. Please contact the merchant",
                     "blocked_merchant_category_code": "We cannot perform the operation for this merchant",
                     "blocked_merchant_id": "We cannot perform the operation for this merchant",
@@ -823,7 +823,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                     "system_malfunction": "There seems to be a problem. Please try again. If the error is still there, contact customer support for help",
                     "contactless_payments_switched_off": "The transaction was declined because contactless payments are currently switched off on your card. Please contact customer support for help",
                     "internet_purchase_payments_switched_off": "The transaction was declined because internet purchases are currently switched off on your card. Please contact customer support for help",
-                    "withdrawals_switched_off": "The transaction was declined because cash withdrawals are currently switched off on your card . Please contact customer support for help",
+                    "withdrawals_switched_off": "The transaction was declined because cash withdrawals are currently switched off on your card. Please contact customer support for help",
                     "purchases_switched_off": "The transaction was declined because purchases are currently switched off on your card. Please contact customer support for help",
                     "advice_acknowledged_no_financial_liability_accepted": "We cannot perform the operation for this merchant",
                     "merchant_without_3ds": "We cannot perform the operation for this merchant"
@@ -849,7 +849,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 },
                 "status": {
                     "failed": "Failed",
-                    "overOnetimeFailed": "Failed (over onetime limit)",
+                    "overOnetimeFailed": "Failed (over per-transaction limit)",
                     "overDailyFailed": "Failed (over daily limit)",
                     "overMonthlyFailed": "Failed (over monthly limit)",
                     "complete": "Complete"
@@ -908,33 +908,33 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "legal": {
         "title": "Legal",
-        "subtitle": "I have read and accept ",
+        "subtitle": "I have read and accept the",
         "create": "Create a backup",
-        "createSubtitle": "Keep your private key safe and don't share it with anyone. It's the only way to access your wallet if the device is lost.",
+        "createSubtitle": "Keep your recovery phrase safe and don't share it with anyone. It's the only way to access your wallet if the device is lost.",
         "privacyPolicy": "Privacy Policy",
         "termsOfService": "Terms of Service"
     },
     "create": {
         "addNew": "Add new wallet",
         "inProgress": "Creating...",
-        "backupTitle": "Your Backup Key",
+        "backupTitle": "Your Recovery Phrase",
         "backupSubtitle": "Write down these 24 words in exactly the same order and save them in a secret place",
         "okSaved": "OK, I saved it",
         "copy": "Copy to clipboard"
     },
     "import": {
-        "title": "Enter backup key",
+        "title": "Enter recovery phrase",
         "subtitle": "Please restore access to your wallet by entering the 24 secret words you wrote down when creating the wallet",
         "fullSeedPlaceholder": "Enter 24 secret words",
-        "fullSeedPaste": "Or you can paste full seed phrase where each word is separated by a space"
+        "fullSeedPaste": "Or you can paste the full seed phrase where each word is separated by a space"
     },
     "secure": {
         "title": "Protect your wallet",
         "titleUnprotected": "Your device is not protected",
-        "subtitle": "We use biometrics to authenticate transactions to make sure no one except you can transfer your coins.",
-        "subtitleUnprotected": "It is highly recommend to enable passcode on your device to protect your assets.",
-        "subtitleNoBiometrics": "It is highly recommend to enable biometrics on your device to protect your assets. We use biometrics to authenticate transactions to make sure no one except you can transfer your coins.",
-        "messageNoBiometrics": "It is highly recommend to enable biometrics on your device to protect your assets.",
+        "subtitle": "You can use biometrics to help make sure only you authorize transfers.",
+        "subtitleUnprotected": "It is highly recommended to enable a passcode on your device to protect your assets.",
+        "subtitleNoBiometrics": "It is highly recommended to enable biometrics on your device to protect your assets. You can use biometrics to help make sure only you authorize transfers.",
+        "messageNoBiometrics": "It is highly recommended to enable biometrics on your device to protect your assets.",
         "protectFaceID": "Enable Face ID",
         "protectTouchID": "Enable Touch ID",
         "protectBiometrics": "Enable biometrics",
@@ -942,14 +942,14 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "upgradeTitle": "Upgrade needed",
         "upgradeMessage": "Please, allow the app access to wallet keys for an upgrade. No funds would be transferred during this upgrade. Please, make sure that you backed up your keys.",
         "allowUpgrade": "Allow upgrade",
-        "backup": "Backup secret words",
-        "onLaterTitle": "Setup later",
-        "onLaterMessage": "You can setup protection later in settings",
-        "onLaterButton": "Setup later",
+        "backup": "Back up secret words",
+        "onLaterTitle": "Set up later",
+        "onLaterMessage": "You can set up protection later in settings",
+        "onLaterButton": "Set up later",
         "onBiometricsError": "Error authenticating with biometrics",
         "lockAppWithAuth": "Authenticate when logging into the app",
         "methodPasscode": "passcode",
-        "passcodeSetupDescription": "PIN code helps to protect your wallet from unauthorized access"
+        "passcodeSetupDescription": "A PIN code helps to protect your wallet from unauthorized access"
     },
     "backup": {
         "title": "Your recovery phrase",
@@ -972,8 +972,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         },
         "title": "Ooops",
         "invalidNumber": "Nope, this is not a real number. Please, check your input and try again.",
-        "codeTooManyAttempts": "You tried too much, please try again in 15 minutes.",
-        "codeInvalid": "Nope, entered code is invalid. Check code and try again.",
+        "codeTooManyAttempts": "You tried too many times. Please try again in 15 minutes.",
+        "codeInvalid": "Nope, the entered code is invalid. Check the code and try again.",
         "unknown": "Woof, it is an unknown error. I literally have no idea what's going on. Can you try to turn it on and off?"
     },
     "confirm": {
@@ -989,7 +989,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "title": "How the checkout works",
             "message": "Fill in the required fields -> Select cryptocurrency and specify wallet address and the amount to buy -> Proceed to checkout -> Enter your billing details correctly. Your credit card payment is securely processed by our Partners -> Complete purchase. No account needed!"
         },
-        "title": "Buy GRAM with credit card for USD, EUR and RUB",
+        "title": "Buy GRAM with a credit card for USD, EUR and RUB",
         "description": "You will be taken to Neocrypto. Services relating to payments are provided by Neocrypto, which is a separate platform owned by a third party\n\nPlease read and agree to Neocrypto's Terms of Service before using their service",
         "doNotShow": "Do not show it again for Neocrypto",
         "termsAndPrivacy": "I have read and agree to the ",
@@ -1001,11 +1001,11 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "known": {
         "deposit": "Deposit",
         "depositOk": "Deposit accepted",
-        "withdraw": "Withdrawal request of {{coins}} GRAM",
-        "withdrawAll": "Request withdraw of all coins",
+        "withdraw": "Withdrawal request for {{coins}} GRAM",
+        "withdrawAll": "Request withdrawal of all coins",
         "withdrawLiquid": "Withdraw",
-        "withdrawCompleted": "Withdraw completed",
-        "withdrawRequested": "Withdraw requested",
+        "withdrawCompleted": "Withdrawal completed",
+        "withdrawRequested": "Withdrawal requested",
         "upgrade": "Upgrade code to {{hash}}",
         "upgradeOk": "Upgrade completed",
         "cashback": "Tokenback",
@@ -1055,12 +1055,12 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "denyListEmpty": "No blocked addresses",
         "unblockConfirm": "Unblock address",
         "blockConfirm": "Mark address as spam",
-        "description": "You can easily add the address to the list of manually blocked addresses  if you click on any transaction or address and select the option \"Mark address as spam\" in the pop-up menu"
+        "description": "You can easily add the address to the list of manually blocked addresses if you click on any transaction or address and select the option \"Mark address as spam\" in the pop-up menu"
     },
     "security": {
         "title": "Security",
         "passcodeSettings": {
-            "setupTitle": "Setup PIN code",
+            "setupTitle": "Set up PIN code",
             "confirmTitle": "Confirm PIN code",
             "changeTitle": "Change PIN code",
             "resetTitle": "Reset PIN code",
@@ -1073,10 +1073,10 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "confirmNew": "Confirm new PIN code",
             "enterCurrent": "Enter your PIN code",
             "enterPrevious": "Enter current PIN code",
-            "enterNewDescription": "Setting a password provides an additional layer of security when using the application",
+            "enterNewDescription": "Setting a PIN code provides an additional layer of security when using the application",
             "changeLength": "Use {{length}}-digit PIN code",
             "forgotPasscode": "Forgot PIN code?",
-            "logoutAndReset": "Log out and reset PIN code"
+            "logoutAndReset": "Log out and clear all local wallet data"
         },
         "auth": {
             "biometricsPermissionCheck": {
@@ -1087,8 +1087,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             },
             "biometricsSetupAgain": {
                 "title": "New biometrics detected",
-                "message": "Please, setup biometrics again in security settings",
-                "setup": "Setup",
+                "message": "Please set up biometrics again in security settings",
+                "setup": "Set up",
                 "authenticate": "Continue with Passcode"
             },
             "biometricsReenable": {
@@ -1099,11 +1099,11 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             },
             "biometricsCooldown": {
                 "title": "Biometrics cooldown",
-                "message": "Please, try again in later, or lock your device and unlock it again with devices passcode to enable biometrics"
+                "message": "Please try again later, or lock your device and unlock it again with your device's passcode to enable biometrics"
             },
             "biometricsCorrupted": {
-                "title": "Biometrics corrupted and no PIN code set",
-                "message": "Unfortunately, your wallet is no longer available, to restore your wallet, tap \"Restore\" (you will be logged out of you current wallet) and enter your 24 secret words",
+                "title": "Biometrics unavailable and no PIN code set",
+                "message": "Before you tap \"Restore\", check that you have your 24 secret words. Tapping \"Restore\" will log you out and clear local wallet data. Use those words to restore your wallet.",
                 "messageLogout": "Unfortunately, your wallet is no longer available, to restore your wallet, tap \"Logout\" (you will be logged out of you current wallet) and add your wallet again",
                 "logout": "Logout",
                 "restore": "Restore"
@@ -1130,32 +1130,32 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "rating": "rating",
         "review": "Review (optional)",
         "heading": "Title",
-        "error": "Error posing review",
+        "error": "Error posting review",
         "posted": "Thanks for your feedback!",
         "postedDescription": "Your review will be published after moderation"
     },
     "deleteAccount": {
-        "title": "Are you sure you want to Delete Account?",
+        "title": "Are you sure you want to delete your account?",
         "action": "Delete account and all data",
         "logOutAndDelete": "Log Out and Delete all data",
         "description": "This action will delete all data and currenly selected wallet from this device and your blockchain account\nYou need to transfer all your GRAM coins to another wallet. Before proceeding, make sure that you have more than {{amount}} GRAM on your account to complete the transaction",
         "complete": "Account deletion completed",
         "error": {
-            "hasNfts": "You have NFTs in your wallet, in order to delete the account, please send them to another wallet.",
+            "hasNfts": "You have NFTs in your wallet. In order to delete the account, please send them to another wallet.",
             "fetchingNfts": "Could not find out if there are NFTs on the wallet. In order to delete the account, please make sure there are no NFTs on it.",
-            "hasUSDTBalanceTitle": "You have USDT balance in your wallet",
-            "hasUSDTBalanceMessage": "In order to delete the account, please send them to another wallet."
+            "hasUSDTBalanceTitle": "You have a USDT balance in your wallet",
+            "hasUSDTBalanceMessage": "In order to delete the account, please send your USDT to another wallet."
         },
         "confirm": {
             "title": "Are you sure you want to delete your account and all data from this application?",
             "message": "This action will delete your account and all data from this application and transfer all your GRAM coins to wallet address you specified.\nPlease, check the recipient address carefully before proceeding. Standard blockchain fee is charged for this transaction."
         },
         "checkRecipient": "Check recipient",
-        "checkRecipientDescription": "To make you account inactive you have to transfer all funds to another wallet (recipient address). Please, check the address carefully before proceeding"
+        "checkRecipientDescription": "To make your account inactive, you have to transfer all funds to another wallet (recipient address). Please, check the address carefully before proceeding"
     },
     "logout": {
         "title": "Are you sure you want to Log Out of {{name}}?",
-        "logoutDescription": "Access to the wallet will be disabled. Have you saved your private key?"
+        "logoutDescription": "Access to the wallet will be disabled. Have you saved your recovery phrase?"
     },
     "contacts": {
         "title": "Contacts",
@@ -1177,8 +1177,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         },
         "delete": "Delete contact",
         "empty": "No contacts yet",
-        "description": "You can add an address to your contacts long pressing on any transaction or address or using the \"Add\" button or from the list of recent contacts below",
-        "contactAddress": "Contacts address",
+        "description": "You can add an address to your contacts by long-pressing a transaction or address, using the \"Add Contact\" button when available, or selecting an address from recent transactions below.",
+        "contactAddress": "Contact address",
         "search": "Name or wallet address",
         "new": "New contact"
     },
@@ -1245,13 +1245,13 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "givePermissions": "Give permissions"
         },
         "confirm": {
-            "add": "Are you sure want to add this app?",
-            "remove": "Are you sure want to remove this app?"
+            "add": "Are you sure you want to add this app?",
+            "remove": "Are you sure you want to remove this app?"
         },
         "errors": {
             "bleTitle": "Bluetooth error",
             "noDevice": "No device found",
-            "appNotOpen": "Ton app is not open on Ledger",
+            "appNotOpen": "The TON app is not open on Ledger",
             "openApp": "Please, open the TON app on your Ledger",
             "turnOnBluetooth": "Please, turn Bluetooth on and try again",
             "lostConnection": "Lost connection with Ledger",
@@ -1363,12 +1363,12 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         },
         "pgp": {
             "noWallet": "No wallet selected",
-            "enterKey": "Please enter recipient's PGP public key",
+            "enterKey": "Please enter the recipient's PGP public key",
             "invalidKey": "Invalid PGP public key format",
             "encrypted": "Encrypted successfully!",
             "encryptFailed": "Failed to encrypt wallet",
             "exportTitle": "PGP Export",
-            "exportHint": "Encrypt your current wallet seed phrase with PGP. Enter recipient's public key to create an encrypted backup.",
+            "exportHint": "Encrypt your current wallet seed phrase with PGP. Enter the recipient's public key to create an encrypted backup.",
             "wallet": "Wallet to export",
             "recipientKey": "Recipient's PGP Public Key",
             "encrypting": "Encrypting...",
@@ -1405,9 +1405,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "switchNetworkAlertTitle": "Switching to {{network}} network",
         "switchNetworkAlertMessage": "Are you sure you want to switch networks?",
         "switchNetworkAlertAction": "Switch",
-        "copySeed": "Copy 24 words seed phrase",
-        "copySeedAlertTitle": "Coping 24 words seed phrase to clipboard",
-        "copySeedAlertMessage": "WARNING! Coping 24 words seed phrase to clipboard is not secure. Proceed at your own risk.",
+        "copySeed": "Copy 24-word seed phrase",
+        "copySeedAlertTitle": "Copying the 24-word seed phrase to the clipboard",
+        "copySeedAlertMessage": "WARNING! Copying the 24-word seed phrase to the clipboard is not secure. Proceed at your own risk.",
         "copySeedAlertAction": "Copy",
         "holdersOfflineApp": "Holders Offline App"
     },
@@ -1419,11 +1419,11 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "switchToAlertMessage": "Are you sure you want to switch wallets?",
         "switchToAlertAction": "Switch",
         "addNewTitle": "Add wallet",
-        "addNewAlertTitle": "Adding new wallet",
-        "addNewAlertMessage": "Are you sure you want to add new wallet?",
+        "addNewAlertTitle": "Adding a new wallet",
+        "addNewAlertMessage": "Are you sure you want to add a new wallet?",
         "addNewAlertAction": "Add",
         "alreadyExistsAlertTitle": "Wallet already exists",
-        "alreadyExistsAlertMessage": "Wallet with this address already exists",
+        "alreadyExistsAlertMessage": "A wallet with this address already exists",
         "settings": {
             "changeAvatar": "Change avatar",
             "selectAvatarTitle": "Picture",
@@ -1432,7 +1432,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "webView": {
         "errorWithCode": "Error {{code}}: {{error}}",
-        "checkInternetAndReload": "Please, check internet connection and try to reload the page",
+        "checkInternetAndReload": "Please, check your internet connection and try to reload the page",
         "contactSupportOrTryToReload": "Contact support or try to reload the page",
         "contactSupport": "Contact support"
     },
@@ -1441,17 +1441,17 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "screenCapture": {
         "title": "Wow, cool screenshot, but it's not safe",
-        "description": "Unencrypted digital copies of your secret phrase are NOT recommended. Examples include saving copies on computer, on online accounts or by taking screenshots",
+        "description": "Unencrypted digital copies of your secret phrase are NOT recommended. Examples include saving copies on a computer or in online accounts, or taking screenshots",
         "action": "OK, I'm taking the risk"
     },
     "onboarding": {
-        "avatar": "This is where you can change your wallets avatar and name",
-        "wallet": "This is where you can add new or switch between your wallets",
+        "avatar": "This is where you can change your wallet's avatar and name",
+        "wallet": "This is where you can add a new wallet or switch between your wallets",
         "price": "This is where you can change your primary currency"
     },
     "newAddressFormat": {
         "title": "Address format",
-        "fragmentTitle": "New addresses type",
+        "fragmentTitle": "New address type",
         "learnMore": "More about new addresses",
         "shortDescription": "The address update will make the TON blockchain even more secure and stable. All assets sent to your old address will continue flowing to your wallet.",
         "description_0_0": "Recently, TON ",
@@ -1490,7 +1490,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "serviceFee": "Service fee",
         "poweredBy": "Powered by",
         "continue": "Continue",
-        "sendToDeposit": "Send {{currency}} to deposit your account",
+        "sendToDeposit": "Send {{currency}} to the deposit address",
         "waitingTransfer": "Waiting for transfer...",
         "amount": "Amount",
         "address": "Address",
@@ -1534,7 +1534,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "w5": {
         "banner": {
             "title": "Add wallet W5",
-            "description": "Transfer USDT without gas"
+            "description": "Gasless USDT transfers"
         },
         "update": {
             "title": "Update wallet to W5",
@@ -1546,7 +1546,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "description_3": "V4 and W5 wallets have the same seed phrase. You can always switch versions by selecting the desired address at the top of the main screen.",
             "switch_button": "Switch to W5"
         },
-        "gaslessInfo": "GRAM isn't required to pay gas fee when sending this token. The fee will be deducted directly from your token balance."
+        "gaslessInfo": "GRAM isn't required to pay the gas fee when sending this token. The fee will be deducted directly from your token balance."
     },
     "browser": {
         "suggestions": {
@@ -1590,7 +1590,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "swap": {
         "title": "DeDust.io — AMM DEX on The Open Network",
-        "description": "You are about to use a Dedust.io service operated by an independent party not affiliated with Tonhub\nYou must agree to the Terms of Use and Privacy Policy to continue",
+        "description": "You are about to use a DeDust.io service operated by an independent party not affiliated with Tonhub\nYou must agree to the Terms of Use and Privacy Policy to continue",
         "termsAndPrivacy": "I have read and agree to the ",
         "dontShowTitle": "Don't show it again for DeDust.io"
     },
@@ -1598,9 +1598,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "title": "Check your backup",
         "description": "Enable verification when opening a wallet. This will help keep your bank card details safe.",
         "alert": "Write down 24 secret words in the Security section of your wallet settings. This will help you regain access if you lose your phone or forget your pin code.",
-        "confirmDescription": "I wrote down my wallet 24 secret words and saved them in a safe place",
+        "confirmDescription": "I wrote down my wallet's 24 secret words and saved them in a safe place",
         "action": "Enable",
-        "settingsDescription": "Authentication request is required as the app displays banking products. Sensitive data will be hidden until you turn the authentication on"
+        "settingsDescription": "An authentication request is required as the app displays banking products. Sensitive data will be hidden until you turn the authentication on"
     },
     "update": {
         "callToAction": "Update Tonhub",
@@ -1609,9 +1609,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "forceSupport": "Contact support"
     },
     "savings": {
-        "ton": "GRAM saving account",
-        "usdt": "USDT saving account",
-        "general": "{{symbol}} saving account",
+        "ton": "GRAM savings account",
+        "usdt": "USDT savings account",
+        "general": "{{symbol}} savings account",
     },
     "spending": {
         "ton": "GRAM spending account",
@@ -1662,7 +1662,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         }
     },
     "walletRequests": {
-        "title": "Wants to send you funds, confirm that this is your address",
+        "title": "Someone wants to send you funds. Confirm that this is your address",
         "description": "If the owner of this address uses Tonhub, you can request them to verify that this is the correct address and belongs to them",
         "request": "Request confirmation",
         "confirmed": "Address confirmed!",
@@ -1697,7 +1697,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         },
         "banner": {
             "title": "Intelligent Finance",
-            "description": "Smarter ways to understand your spendings"
+            "description": "Smarter ways to understand your spending"
         },
         "tx": {
             "transaction": "{{type}} Transaction",

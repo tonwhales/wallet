@@ -74,7 +74,7 @@ export const CurrencyFragment = fragment(() => {
                                         },
                                         animatedStyle
                                     ]}>
-                                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
                                         <Text style={{
                                             fontWeight: '600',
                                             fontSize: 17,
@@ -85,7 +85,7 @@ export const CurrencyFragment = fragment(() => {
                                         <Text style={{
                                             color: theme.textSecondary,
                                             fontWeight: '400',
-                                            marginLeft: 12, fontSize: 15,
+                                            marginLeft: 12, fontSize: 15, flexShrink: 1,
                                             textAlign: 'left'
                                         }}>
                                             {t(`currency.${code}`)}

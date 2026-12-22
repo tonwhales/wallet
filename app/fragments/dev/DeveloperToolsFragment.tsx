@@ -184,7 +184,7 @@ export const DeveloperToolsFragment = fragment(() => {
 
     return (
         <View style={{ flexGrow: 1, paddingTop: 32 }}>
-            <ScreenHeader style={{ paddingHorizontal: 16 }} onBackPressed={navigation.goBack} title={t('settings.developerTools')} />
+            <ScreenHeader fitTitle style={{ paddingHorizontal: 16 }} onBackPressed={navigation.goBack} title={t('settings.developerTools')} />
             <KeyboardAvoidingView
                 style={{
                     flex: 1,
@@ -211,31 +211,31 @@ export const DeveloperToolsFragment = fragment(() => {
                         flexShrink: 1,
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton title={t('devTools.copySeed')} onPress={onExportSeedAlert} />
+                            <ItemButton multiline title={t('devTools.copySeed')} onPress={onExportSeedAlert} />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton title={t('devTools.copySolanaKey')} onPress={onExportSolanaPKAlert} />
+                            <ItemButton multiline title={t('devTools.copySolanaKey')} onPress={onExportSolanaPKAlert} />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton dangerZone title={t('devTools.clearCache')} onPress={resetCache} />
+                            <ItemButton multiline dangerZone title={t('devTools.clearCache')} onPress={resetCache} />
                         </View>
 
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton title={t('devTools.storageStatus')} onPress={() => navigation.navigate('DeveloperToolsStorage')} />
+                            <ItemButton multiline title={t('devTools.storageStatus')} onPress={() => navigation.navigate('DeveloperToolsStorage')} />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
+                            <ItemButton multiline
                                 title={t('devTools.logs.title')}
                                 onPress={() => navigation.navigate('DeveloperToolsErrorLogs')}
                             />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton title={t('devTools.switchNetwork')} onPress={switchNetworkAlert} hint={isTestnet ? 'Testnet' : 'Mainnet'} />
+                            <ItemButton multiline title={t('devTools.switchNetwork')} onPress={switchNetworkAlert} hint={isTestnet ? 'Testnet' : 'Mainnet'} />
                         </View>
                         <DevFlagsSection />
                         {Platform.OS === 'android' && (
                             <View style={{ marginHorizontal: 16, width: '100%' }}>
-                                <ItemButton title={t('devTools.screenProtector')} onPress={() => setScreenProtector(value => !value)} hint={isScreenProtectorEnabled ? t('devTools.enabled') : t('devTools.disabled')} />
+                                <ItemButton multiline title={t('devTools.screenProtector')} onPress={() => setScreenProtector(value => !value)} hint={isScreenProtectorEnabled ? t('devTools.enabled') : t('devTools.disabled')} />
                             </View>
                         )}
                     </View>
@@ -247,7 +247,7 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center'
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
+                            <ItemButton multiline
                                 title={t('devTools.refetchCards')}
                                 onPress={() => {
                                     accounts.refetch();
@@ -255,7 +255,7 @@ export const DeveloperToolsFragment = fragment(() => {
                             />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
+                            <ItemButton multiline marqueeHint
                                 title={t('devTools.refetchStatus')}
                                 hint={holdersStatus.data?.state}
                                 onPress={() => {
@@ -272,7 +272,7 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center'
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
+                            <ItemButton multiline
                                 title={t('devTools.devWebView')}
                                 onPress={() => {
                                     navigation.navigate('DevDAppWebView');
@@ -288,7 +288,7 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center'
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
+                            <ItemButton multiline
                                 title={t('devTools.exportWallets')}
                                 onPress={() => {
                                     navigation.navigate('PGPExport');
@@ -296,7 +296,7 @@ export const DeveloperToolsFragment = fragment(() => {
                             />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
+                            <ItemButton multiline
                                 title={t('devTools.importWallets')}
                                 onPress={() => {
                                     navigation.navigate('PGPImport');
@@ -312,7 +312,7 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center'
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
+                            <ItemButton multiline
                                 title={t('devTools.openLedgerSignData')}
                                 onPress={() => {
                                     navigation.navigate('LedgerSignData');
@@ -339,7 +339,7 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center',
                         padding: 4
                     }}>
-                        <ItemButton
+                        <ItemButton multiline
                             title={"DOGS"}
                             onPress={() => {
                                 setDogsInvShown(false);
@@ -356,8 +356,8 @@ export const DeveloperToolsFragment = fragment(() => {
                             alignItems: 'center',
                             padding: 4
                         }}>
-                            <ItemButton title={t('devTools.holdersChat')} onPress={() => navigation.navigate('HoldersAIChat')} />
-                            <ItemButton title={t('devTools.holdersChat')} onPress={() => {
+                            <ItemButton multiline title={t('devTools.holdersChat')} onPress={() => navigation.navigate('HoldersAIChat')} />
+                            <ItemButton multiline title={t('devTools.holdersChat')} onPress={() => {
                                 navigation.navigate('HoldersAIChat', { initMessage: { type: 'message', message: t('devTools.greeting') } })
                             }} />
                         </View>

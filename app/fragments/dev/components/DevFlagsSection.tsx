@@ -45,13 +45,13 @@ export const DevFlagsSection = React.memo(() => {
     return (
         <>
             <View style={itemStyle}>
-                <ItemButton title={t('devTools.flags.endpoint')} onPress={onChangeEndpoint} hint={whalesConnectEndpoint} />
+                <ItemButton multiline marqueeHint title={t('devTools.flags.endpoint')} onPress={onChangeEndpoint} hint={whalesConnectEndpoint} />
             </View>
             {keys.map((key) => {
                 const value = String(resolveFlagValue(key, snapshot, now));
                 return (
                     <View key={key} style={itemStyle}>
-                        <ItemButton
+                        <ItemButton multiline
                             title={t('devTools.flags.flag', { key })}
                             hint={snapshot ? value : t('devTools.flags.defaultValue', { value })}
                         />

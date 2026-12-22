@@ -1,6 +1,6 @@
 import { getNumberFormatSettings } from "react-native-localize";
 
-export const PrimaryCurrency: { [key: string]: string } = {
+export const PrimaryCurrency = {
   Usd: 'USD',
   Eur: 'EUR',
   Rub: 'RUB',
@@ -11,7 +11,7 @@ export const PrimaryCurrency: { [key: string]: string } = {
   Idr: 'IDR',
   Inr: 'INR',
   Jpy: 'JPY',
-}
+} as const;
 
 export const CurrencySymbols: { [key: string]: { symbol: string, end?: boolean, label: string } } = {
   [PrimaryCurrency.Usd]: { symbol: '$', end: true, label: 'U.S. Dollar' },

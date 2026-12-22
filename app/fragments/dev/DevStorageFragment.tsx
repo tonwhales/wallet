@@ -38,10 +38,10 @@ export const DevStorageFragment = fragment(() => {
         (async () => {
             try {
                 await getApplicationKey();
-                setValue('ok');
+                setValue(t('common.ok'));
             } catch (e) {
                 console.warn(e);
-                setValue('error');
+                setValue(t('common.error'));
             }
         })();
     }, []);
@@ -70,13 +70,13 @@ export const DevStorageFragment = fragment(() => {
                     alignItems: 'center',
                 }}>
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"Storage Kind"} hint={kind} />
+                        <Item title={t('devTools.storage.kind')} hint={kind} />
                     </View>
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"Storage Ref"} hint={ref} />
+                        <Item title={t('devTools.storage.ref')} hint={ref} />
                     </View>
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"Storage Key"} hint={value} />
+                        <Item title={t('devTools.storage.key')} hint={value} />
                     </View>
 
                 </ItemGroup>
@@ -90,16 +90,16 @@ export const DevStorageFragment = fragment(() => {
                     flexShrink: 1,
                 }}>
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"Biometrics state"} hint={keysStorageState.biometricsState ?? 'Not set'} />
+                        <Item title={t('devTools.storage.biometrics')} hint={keysStorageState.biometricsState ?? t('devTools.storage.unset')} />
                     </View>
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"Passcode state"} hint={keysStorageState.passcodeState ?? 'Not set'} />
+                        <Item title={t('devTools.storage.passcode')} hint={keysStorageState.passcodeState ?? t('devTools.storage.unset')} />
                     </View>
 
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
                         <ItemButton
                             leftIcon={require('../../../assets/ic_backup.png')}
-                            title={"Check keys storage status again"}
+                            title={t('devTools.storage.check')}
                             onPress={() => {
                                 const stored = loadStorageState();
                                 setKeysStorageState(stored);
@@ -108,7 +108,7 @@ export const DevStorageFragment = fragment(() => {
                     </View>
                 </ItemGroup>
                 <View style={{ marginHorizontal: 16, marginBottom: 16, width: '100%' }}>
-                    <Text style={[Typography.semiBold15_20, { color: theme.textPrimary }]} >Web View Local Storage</Text>
+                    <Text style={[Typography.semiBold15_20, { color: theme.textPrimary }]} >{t('devTools.storage.local')}</Text>
                 </View>
                 <ItemGroup style={{
                     marginBottom: 16,
@@ -120,21 +120,21 @@ export const DevStorageFragment = fragment(() => {
                 }}>
                     {localStorageStatus.lastChecked === 0 && (
                         <View style={{ marginHorizontal: 16, marginBottom: 16, width: '100%' }}>
-                            <Text style={[Typography.semiBold15_20, { color: theme.textPrimary, marginLeft: 16 }]} >Open Holders account first to check status</Text>
+                            <Text style={[Typography.semiBold15_20, { color: theme.textPrimary, marginLeft: 16 }]} >{t('devTools.storage.openHolders')}</Text>
                         </View>
                     )}
 
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"LocalStorage object"} hint={localStorageStatus.isObjectAvailable ? 'Available' : 'Not available'} />
+                        <Item title={t('devTools.storage.object')} hint={localStorageStatus.isObjectAvailable ? t('devTools.available') : t('devTools.unavailable')} />
                     </View>
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"LocalStorage Read/Write"} hint={localStorageStatus.isAvailable ? 'Available' : 'Not available'} />
+                        <Item title={t('devTools.storage.readWrite')} hint={localStorageStatus.isAvailable ? t('devTools.available') : t('devTools.unavailable')} />
                     </View>
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"LocalStorage size"} hint={localStorageStatus.totalSizeBytes?.toString() ?? 'Not set'} />
+                        <Item title={t('devTools.storage.size')} hint={localStorageStatus.totalSizeBytes?.toString() ?? t('devTools.storage.unset')} />
                     </View>
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <Item title={"Keys amount"} hint={localStorageStatus.keys.length?.toString() ?? 'No keys'} />
+                        <Item title={t('devTools.storage.count')} hint={localStorageStatus.keys.length?.toString() ?? t('devTools.storage.noKeys')} />
                     </View>
                     <TouchableOpacity onPress={onCopy} style={{ marginHorizontal: 16, width: '100%' }}>
                         <Text style={{ marginHorizontal: 16, fontSize: 10, color: theme.textSecondary }}>

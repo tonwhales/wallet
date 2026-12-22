@@ -302,7 +302,7 @@ export const SettingsFragment = fragment(() => {
                         alignItems: 'center',
                     }}>
                         <ItemButton
-                            title={'Dev Tools'}
+                            title={t('settings.developerTools')}
                             onPress={() => navigation.navigate('DeveloperTools')}
                         />
                     </View>
@@ -375,7 +375,7 @@ export const SettingsFragment = fragment(() => {
                     <Text
                         style={[{ color: theme.textSecondary, alignSelf: 'center' }, Typography.regular13_18]}
                     >
-                        Version {Application.nativeApplicationVersion} {network.isTestnet ? `(${Application.nativeBuildVersion})` : ''}
+                        {t('settings.version', { version: Application.nativeApplicationVersion ?? '' })} {network.isTestnet ? `(${Application.nativeBuildVersion})` : ''}
                     </Text>
                 </Pressable>
             </ScrollView>

@@ -57,7 +57,7 @@ export const BinanceBuyFragment = fragment(() => {
                 <Text style={{
                     color: theme.textPrimary
                 }}>
-                    {'Binance Pay service availible only on testnet'}
+                    {t('common.testnetOnly', { service: 'Binance Pay' })}
                 </Text>
             </View>
         );

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { t } from '../../i18n/t';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,7 +48,7 @@ export const DevErrorLogsFragment = fragment(() => {
         const logs = getErrorLogs();
         if (logs.length === 0) {
             toaster.show({
-                message: 'No errors to send',
+                message: t('devTools.logs.empty'),
                 type: 'default',
                 duration: ToastDuration.SHORT
             });
@@ -91,23 +92,23 @@ export const DevErrorLogsFragment = fragment(() => {
         refreshLogs();
 
         toaster.show({
-            message: `Sent: ${successCount}, Failed: ${failCount}`,
+            message: t('devTools.logs.result', { sent: successCount, failed: failCount }),
             type: failCount > 0 ? 'error' : 'default',
             duration: ToastDuration.SHORT
         });
     }, [refreshLogs, toaster]);
 
     const handleClearAll = useCallback(() => {
-        Alert.alert('Clear All Errors', 'Are you sure you want to delete all stored errors?', [
-            { text: 'Cancel', style: 'cancel' },
+        Alert.alert(t('devTools.logs.clear'), t('devTools.logs.confirmClear'), [
+            { text: t('common.cancel'), style: 'cancel' },
             {
-                text: 'Clear All',
+                text: t('devTools.logs.clear'),
                 style: 'destructive',
                 onPress: () => {
                     clearAllErrorLogs();
                     refreshLogs();
                     toaster.show({
-                        message: 'All errors cleared',
+                        message: t('devTools.logs.cleared'),
                         type: 'default',
                         duration: ToastDuration.SHORT
                     });
@@ -121,7 +122,7 @@ export const DevErrorLogsFragment = fragment(() => {
             <ScreenHeader
                 style={{ paddingHorizontal: 16 }}
                 onBackPressed={navigation.goBack}
-                title="Error Logs"
+                title={t('devTools.logs.title')}
             />
             <ScrollView
                 style={{ flexGrow: 1, paddingHorizontal: 16 }}
@@ -140,7 +141,7 @@ export const DevErrorLogsFragment = fragment(() => {
                             {errorLogs.length}
                         </Text>
                         <Text style={[Typography.regular15_20, { color: theme.textSecondary }]}>
-                            Stored Errors
+                            {t('devTools.logs.stored')}
                         </Text>
                     </View>
                 </ItemGroup>
@@ -149,14 +150,14 @@ export const DevErrorLogsFragment = fragment(() => {
                     <RoundButton
                         title={
                             isSending
-                                ? `Sending... (${sendProgress.sent}/${sendProgress.total})`
-                                : 'Send All Errors'
+                                ? t('devTools.logs.sending', { sent: sendProgress.sent, total: sendProgress.total })
+                                : t('devTools.logs.sendAll')
                         }
                         disabled={isSending || errorLogs.length === 0}
                         action={handleSendAll}
                     />
                     <RoundButton
-                        title="Clear All Errors"
+                        title={t('devTools.logs.clear')}
                         display="secondary"
                         disabled={isSending || errorLogs.length === 0}
                         onPress={handleClearAll}
@@ -171,7 +172,7 @@ export const DevErrorLogsFragment = fragment(() => {
                     }}
                 >
                     <View style={{ marginHorizontal: 16, width: '100%' }}>
-                        <ItemButton title="Refresh" onPress={refreshLogs} />
+                        <ItemButton title={t('devTools.logs.refresh')} onPress={refreshLogs} />
                     </View>
                 </ItemGroup>
 
@@ -190,7 +191,7 @@ export const DevErrorLogsFragment = fragment(() => {
                                 { color: theme.textPrimary, marginBottom: 12 }
                             ]}
                         >
-                            Recent Errors
+                            {t('devTools.logs.recent')}
                         </Text>
                         {errorLogs.slice(-5).reverse().map((log) => (
                             <View
@@ -206,7 +207,7 @@ export const DevErrorLogsFragment = fragment(() => {
                                     style={[Typography.regular13_18, { color: theme.textSecondary }]}
                                     numberOfLines={1}
                                 >
-                                    {new Date(log.timestamp).toLocaleString()}
+                                    {new Date(log.timestamp).toLocaleString(t('lang'))}
                                 </Text>
                                 <Text
                                     style={[Typography.regular15_20, { color: theme.textPrimary }]}

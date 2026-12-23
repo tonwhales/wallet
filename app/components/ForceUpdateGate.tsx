@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BackHandler, Linking, Platform, Text, View } from "react-native";
 import Modal from "react-native-modal";
 import Intercom, { Space } from "@intercom/intercom-react-native";
@@ -44,6 +44,13 @@ export const ForceUpdateGate = memo((
     });
     const isBlocked = !!url;
 
+    // The lock screen is a route too: dismissing it with the others would leave the wallet
+    // open without a PIN once the block is lifted. Wait until the user has passed it
+    const isLockScreenOpen = useSyncExternalStore(
+        useCallback((onChange) => navRef.addListener('state', onChange), [navRef]),
+        () => navRef.isReady() && navRef.getRootState().routes.some((route) => route.name === 'AppAuth')
+    );
+
     // Presented separately from `isBlocked` so natively presented screens can be
     // dismissed first — see DISMISS_ANIMATION_MS
     const [isPresented, setPresented] = useState(false);
@@ -51,6 +58,9 @@ export const ForceUpdateGate = memo((
     useEffect(() => {
         if (!isBlocked) {
             setPresented(false);
+            return;
+        }
+        if (isPresented || isLockScreenOpen) {
             return;
         }
 
@@ -64,7 +74,7 @@ export const ForceUpdateGate = memo((
 
         const timer = setTimeout(() => setPresented(true), DISMISS_ANIMATION_MS);
         return () => clearTimeout(timer);
-    }, [isBlocked, navRef]);
+    }, [isBlocked, isPresented, isLockScreenOpen, navRef]);
 
     const trackedRef = useRef(false);
     useEffect(() => {

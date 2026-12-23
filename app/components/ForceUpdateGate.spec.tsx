@@ -333,4 +333,35 @@ describe('ForceUpdateGate: navigation', () => {
         await app.advance(SECOND);
         expect(app.dialogVisible()).toBe(true);
     });
+
+    // Popping the lock screen would leave the wallet open without a PIN once the block is lifted
+    it('does not dismiss the lock screen, and blocks once it is passed', async () => {
+        respond(config(undefined));
+        const app = await start();
+        await app.navigate('Transfer');
+        await app.navigate('AppAuth');
+        respond(config('2.5.46'));
+        await app.advance(2 * MINUTE + SECOND);
+        expect(app.route()).toBe('AppAuth');
+        expect(app.dialogVisible()).toBe(false);
+
+        await app.goBack();
+        await app.advance(SECOND);
+        expect(app.route()).toBe('Home');
+        expect(app.dialogVisible()).toBe(true);
+    });
+
+    it('leaves a lock screen that opens under the dialog in place', async () => {
+        respond(config('2.5.46'));
+        const app = await start();
+        await app.navigate('AppAuth');
+        await app.advance(2 * MINUTE + SECOND);
+        expect(app.dialogVisible()).toBe(true);
+        expect(app.route()).toBe('AppAuth');
+
+        respond(config(undefined));
+        await app.advance(2 * MINUTE + LATENCY);
+        expect(app.dialogVisible()).toBe(false);
+        expect(app.route()).toBe('AppAuth');
+    });
 });

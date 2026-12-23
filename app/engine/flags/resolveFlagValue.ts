@@ -21,6 +21,12 @@ export function resolveFlagValue<K extends FlagKey>(
     return typeof value === typeof fallback ? (value as FlagValueOf<K>) : fallback;
 }
 
+// The server picks how often to poll, but a value is only trusted for FLAGS_MAX_AGE_MS. Polling
+// more rarely than that would drop flags to their defaults while the server is perfectly healthy
+export function flagsRefetchInterval(ttlSeconds: number): number {
+    return Math.min(ttlSeconds * 1000, FLAGS_MAX_AGE_MS / 2);
+}
+
 export function msUntilFlagsExpire(updatedAt: number, now: number): number {
     return updatedAt + FLAGS_MAX_AGE_MS - now + 1;
 }

@@ -205,6 +205,18 @@ describe('useFlag: how long a value is trusted', () => {
         expect((await start()).value()).toBe(false);
     });
 
+    // A poll rarer than the maximum age used to switch the flag off for most of every ttl
+    it('does not drop a flag of a healthy server that sends a long ttl', async () => {
+        respond(response(true, 24 * 60 * 60));
+        const app = await start();
+        app.seen.length = 0;
+        for (let minute = 0; minute < 5 * 60; minute++) {
+            await app.advance(MINUTE);
+        }
+        expect(app.seen).not.toContain(false);
+        expect(mockRequest.mock.calls.length).toBeGreaterThan(5);
+    });
+
     // The clock ran ahead when the flags were saved and was corrected before the relaunch
     it('does not trust flags saved with a future date', async () => {
         jest.setSystemTime(START + 24 * HOUR);

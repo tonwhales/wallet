@@ -8,7 +8,7 @@ import { useNetwork } from '../network';
 import { useSelectedAccount } from '../appstate';
 import { useSolanaSelectedAccount } from '../solana/useSolanaSelectedAccount';
 import { fetchFlags } from '../../api/fetchFlags';
-import { FlagsSnapshot, msUntilFlagsExpire } from '../../flags/resolveFlagValue';
+import { FlagsSnapshot, flagsRefetchInterval, msUntilFlagsExpire } from '../../flags/resolveFlagValue';
 
 const DEFAULT_TTL_SECONDS = 60;
 const STALE_TIME_MS = 30 * 1000;
@@ -35,7 +35,7 @@ export function useFlagsSnapshot(): FlagsSnapshot | null {
         refetchOnMount: true,
         refetchOnWindowFocus: true,
         staleTime: STALE_TIME_MS,
-        refetchInterval: (data) => (data?.ttl ?? DEFAULT_TTL_SECONDS) * 1000
+        refetchInterval: (data) => flagsRefetchInterval(data?.ttl ?? DEFAULT_TTL_SECONDS)
     });
 
     const { data, dataUpdatedAt } = query;

@@ -5,6 +5,7 @@ import Intercom, { Space } from "@intercom/intercom-react-native";
 import { NavigationContainerRefWithCurrent, StackActions } from "@react-navigation/native";
 import { useNetwork, useTheme } from "../engine/hooks";
 import { useAppVersionsConfig } from "../engine/hooks/useAppVersionsConfig";
+import { SESSION_STARTED_AT } from "../engine/sessionStart";
 import { useIntercomLoginRetry, useSupportAuthState } from "../engine/hooks/support/useSupportAuth";
 import { forceUpdateState } from "../utils/newVersionUrl";
 import { t } from "../i18n/t";
@@ -34,12 +35,11 @@ export const ForceUpdateGate = memo((
     const toaster = useToaster();
 
     // Conditions live in forceUpdateState() so they can be tested — see newVersionUrl.spec.ts
-    const mountedAtRef = useRef(Date.now());
     const url = forceUpdateState({
         config: versions.data,
         isSuccess: versions.isSuccess,
         dataUpdatedAt: versions.dataUpdatedAt,
-        mountedAt: mountedAtRef.current,
+        mountedAt: SESSION_STARTED_AT,
         ready
     });
     const isBlocked = !!url;

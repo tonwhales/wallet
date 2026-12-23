@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Queries } from "../queries";
 import { useNetwork } from "./network";
 import { fetchAppVersionsConfig } from "../api/fetchAppVersionsConfig";
+import { SESSION_STARTED_AT } from "../sessionStart";
 
 export function useAppVersionsConfig() {
     const { isTestnet } = useNetwork();
@@ -9,7 +10,9 @@ export function useAppVersionsConfig() {
     return useQuery({
         queryKey: Queries.AppVersionsConfig(isTestnet ? 'testnet' : 'mainnet'),
         queryFn: async () => fetchAppVersionsConfig(isTestnet),
-        refetchOnMount: true,
+        // The persisted copy never blocks (see forceUpdateState), so until this session has its own
+        // response staleTime must not postpone the request: a quick relaunch would skip the gate
+        refetchOnMount: (query) => query.state.dataUpdatedAt <= SESSION_STARTED_AT ? 'always' : true,
         refetchOnWindowFocus: true,
         // Short staleTime: the hard update gate blocks the whole app based on this config,
         // so a launch must confirm it against the server instead of trusting the persisted

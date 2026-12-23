@@ -32,7 +32,7 @@ export type ForceUpdateState = {
     // react-query state of the versions request
     isSuccess: boolean,
     dataUpdatedAt: number,
-    // when the gate mounted — anything older than this came off disk, not the network
+    // when the session started — anything older than this came off disk, not the network
     mountedAt: number,
     // the app has finished starting up (splash gone)
     ready: boolean

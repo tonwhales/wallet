@@ -297,6 +297,15 @@ describe('ForceUpdateGate: when the requirement is removed', () => {
 });
 
 describe('ForceUpdateGate: restarts and networks', () => {
+    it('confirms the config on every launch, even right after the previous one', async () => {
+        respond(config('2.5.46'));
+        const first = await start();
+        await first.advance(5 * SECOND);
+        mockRequest.mockClear();
+        const second = await start();
+        expect(mockRequest).toHaveBeenCalledTimes(1);
+        expect(second.dialogVisible()).toBe(true);
+    });
 
     it('keeps mainnet and testnet requirements apart', async () => {
         mockRequest.mockImplementation((url: string) => new Promise((resolve) => setTimeout(

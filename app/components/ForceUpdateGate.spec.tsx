@@ -264,6 +264,36 @@ describe('ForceUpdateGate: when the requirement is removed', () => {
         await second.advance(5 * MINUTE);
         expect(second.dialogVisible()).toBe(false);
     });
+
+    // The clock ran ahead when the config was saved and was corrected before the relaunch
+    it('does not block an offline restart on a requirement saved with a future date', async () => {
+        jest.setSystemTime(START + 24 * HOUR);
+        respond(config('2.5.46'));
+        const first = await start();
+        await first.advance(5 * SECOND);
+        await first.close();
+
+        jest.setSystemTime(START);
+        goOffline();
+        const second = await start();
+        await second.advance(5 * MINUTE);
+        expect(second.dialogVisible()).toBe(false);
+    });
+
+    it('asks the server on a restart even when the persisted config was saved in the future', async () => {
+        jest.setSystemTime(START + 24 * HOUR);
+        respond(config('2.5.46'));
+        const first = await start();
+        await first.advance(5 * SECOND);
+        await first.close();
+
+        jest.setSystemTime(START);
+        respond(config(undefined));
+        mockRequest.mockClear();
+        const second = await start();
+        expect(mockRequest).toHaveBeenCalledTimes(1);
+        expect(second.dialogVisible()).toBe(false);
+    });
 });
 
 describe('ForceUpdateGate: restarts and networks', () => {

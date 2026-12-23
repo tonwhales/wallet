@@ -204,4 +204,18 @@ describe('useFlag: how long a value is trusted', () => {
         jest.setSystemTime(START + HOUR + MINUTE);
         expect((await start()).value()).toBe(false);
     });
+
+    // The clock ran ahead when the flags were saved and was corrected before the relaunch
+    it('does not trust flags saved with a future date', async () => {
+        jest.setSystemTime(START + 24 * HOUR);
+        respond(response(true));
+        const first = await start();
+        await first.advance(5 * SECOND);
+        await first.close();
+
+        jest.setSystemTime(START);
+        goOffline();
+        const second = await start();
+        expect(second.value()).toBe(false);
+    });
 });

@@ -1,5 +1,22 @@
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
 import { storageQuery } from '../storage/storage';
+import { SESSION_STARTED_AT } from './sessionStart';
+
+// Remote configs whose age decides whether they may block the app or switch a feature on
+const remoteConfigKeys = ['appVersionsConfig', 'flags'];
+
+// Anything restored from disk was saved before this session. A later date means the device clock
+// ran ahead at the time and has been corrected since: such a config would pass for a fresh server
+// response, and react-query would not even refetch it. Drop it and ask the server again
+function dropPostdatedConfigs(restored: any) {
+  const queries = restored?.clientState?.queries;
+  if (Array.isArray(queries)) {
+    restored.clientState.queries = queries.filter((query) => (
+      !remoteConfigKeys.includes(query?.queryKey?.[0]) || query.state.dataUpdatedAt < SESSION_STARTED_AT
+    ));
+  }
+  return restored;
+}
 
 const clientStorage = {
   setItem: (key: string, value: string) => {
@@ -29,7 +46,7 @@ export const clientPersister = createSyncStoragePersister({
       return value;
     });
 
-    return restored;
+    return dropPostdatedConfigs(restored);
   },
   retry: (e) => {
     console.error('Persist retry', e);

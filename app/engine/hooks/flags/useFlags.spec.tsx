@@ -230,4 +230,15 @@ describe('useFlag: how long a value is trusted', () => {
         const second = await start();
         expect(second.value()).toBe(false);
     });
+
+    it('still expires when the clock is moved back while the app is running', async () => {
+        respond(response(true));
+        const app = await start();
+        goOffline();
+        jest.setSystemTime(START - 10 * MINUTE);
+        await app.advance(HOUR);
+        expect(app.value()).toBe(true);
+        await app.advance(11 * MINUTE);
+        expect(app.value()).toBe(false);
+    });
 });

@@ -50,7 +50,8 @@ export function useFlagsSnapshot(): FlagsSnapshot | null {
         }
         const timer = setTimeout(expire, left);
         return () => clearTimeout(timer);
-    }, [data, dataUpdatedAt]);
+        // `expirations`: if the clock was moved back, the timer fires early and has to be set again
+    }, [data, dataUpdatedAt, expirations]);
 
     return useMemo(() => {
         if (!data || msUntilFlagsExpire(dataUpdatedAt, Date.now()) <= 0) {

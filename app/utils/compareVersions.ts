@@ -1,6 +1,12 @@
+// Only the numeric release version counts. The suffix is cut before splitting: the dot in
+// '2.5.46-rc.1' would otherwise add a part and place the prerelease above 2.5.46 itself
+function parseVersion(version: string) {
+    return version.split(/[-+]/)[0].split('.').map((v) => parseInt(v));
+}
+
 export function compareVersions(a: string, b: string) {
-    const partsA = a.split('.').map((v) => parseInt(v));
-    const partsB = b.split('.').map((v) => parseInt(v));
+    const partsA = parseVersion(a);
+    const partsB = parseVersion(b);
 
     if (partsA.some(isNaN) || partsB.some(isNaN)) {
         throw new Error('Invalid version');

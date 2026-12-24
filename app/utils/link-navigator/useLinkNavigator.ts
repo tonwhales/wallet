@@ -1,8 +1,8 @@
 import { useTypedNavigation } from '../useTypedNavigation';
-import { useClient4, useConfig, useConnectPendingRequests, useCurrentAddress, useSetAppState } from '../../engine/hooks';
+import { useClient4, useConfig, useCurrentAddress, useSetAppState } from '../../engine/hooks';
 import { useSelectedAccount } from '../../engine/hooks';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import { ToastDuration, useToaster } from '../../components/toast/ToastProvider';
 import { useGlobalLoader } from '../../components/useGlobalLoader';
 import { TonConnectAuthType } from '../../fragments/secure/dapps/TonConnectAuthenticateFragment';
@@ -44,13 +44,6 @@ export function useLinkNavigator(
     const netConfig = useConfig();
     const address = isLedger ? ledgerContext.addr!.address : selected?.addressString;
     const { tonAddress, solanaAddress } = useCurrentAddress()
-
-    const [, updatePendingReuests] = useConnectPendingRequests();
-    const pendingReqsUpdaterRef = useRef(updatePendingReuests);
-
-    useEffect(() => {
-        pendingReqsUpdaterRef.current = updatePendingReuests;
-    }, [updatePendingReuests]);
 
     const handler = useCallback(async (resolved: ResolvedUrl) => {
         const isTonTx =
@@ -172,7 +165,6 @@ export function useLinkNavigator(
                     toaster,
                     toastProps,
                     navigation,
-                    pendingReqsUpdaterRef,
                     updateAppState
                 });
                 break;

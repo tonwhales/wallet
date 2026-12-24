@@ -1,5 +1,5 @@
 import React, { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, BackHandler, Keyboard } from "react-native";
+import { Platform, BackHandler, Keyboard, Alert } from "react-native";
 import { useFocusEffect } from '@react-navigation/native';
 import { Cell } from '@ton/core';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -18,6 +18,8 @@ import { SolanaTransferHeader } from '../../../components/transfer/SolanaTransfe
 import { useSolanaSimpleTransfer } from '../../solana/simpleTransfer/hooks/useSolanaSimpleTransfer';
 import { isSolanaAddress } from '../../../utils/solana/address';
 import { isTonAddress } from '../../../utils/ton/address';
+import { useTypedNavigation } from '../../../utils/useTypedNavigation';
+import { isOwnerSelected, leaveWhenFocused, TransferCallback, TransferRequest, TransferRequestGuard, transferRequestKey } from '../transfer/transferRequest';
 
 export type TonTransferParams = {
     blockchain?: 'ton';
@@ -31,7 +33,8 @@ export type TonTransferParams = {
     asset?: SimpleTransferAsset | null,
     validUntil?: number,
     domain?: string,
-    callback?: ((ok: boolean, result: Cell | null) => void) | null,
+    request?: TransferRequest,
+    callback?: TransferCallback | null,
     back?: number,
     app?: {
         domain: string,
@@ -58,10 +61,31 @@ const SimpleTransferComponent = () => {
     const theme = useTheme();
     const params = useParams<SimpleTransferParams>();
     const network = useNetwork();
+    const navigation = useTypedNavigation();
+
+    // Answers the request of a page until the confirmation screen takes it over
+    const [guard] = useState(() => {
+        const { request, callback } = params as TonTransferParams;
+        if (!request) {
+            return undefined;
+        }
+        return new TransferRequestGuard({
+            isCurrentDocument: request.isCurrentDocument,
+            isOwner: () => isOwnerSelected(request),
+            answer: (ok, result, unknown) => callback?.(ok, result, unknown),
+            remove: () => { },
+            leave: (refused) => {
+                if (refused) {
+                    Alert.alert(t('products.transactionRequest.wrongFrom'));
+                }
+                leaveWhenFocused(navigation);
+            }
+        });
+    });
 
     const [addressType, setAddressType] = useState<'ton' | 'solana' | null>(() => {
         if (!params?.target) return null;
-        if (!isLedger && isSolanaAddress(params.target)) return 'solana';
+        if (!guard && !isLedger && isSolanaAddress(params.target)) return 'solana';
         if (isTonAddress(params.target)) return 'ton';
         return null;
     });
@@ -75,7 +99,8 @@ const SimpleTransferComponent = () => {
         : { blockchain: 'solana' };
 
     const tonTransfer = useSimpleTransfer({
-        params: tonParams
+        params: tonParams,
+        guard
     });
 
     const solanaTransfer = useSolanaSimpleTransfer({
@@ -105,6 +130,10 @@ const SimpleTransferComponent = () => {
 
     useEffect(() => {
         return () => {
+            if (guard) {
+                guard.close();
+                return;
+            }
             params?.callback?.(false, null);
         };
     }, [params?.callback]);
@@ -118,6 +147,10 @@ const SimpleTransferComponent = () => {
     const onInputSubmit = useCallback(() => setSelectedInput(null), [setSelectedInput]);
 
     const handleAddressStateChange = useCallback((state: AddressInputState) => {
+        if (guard && state.addressType === 'solana') {
+            Alert.alert(t('transfer.error.invalidAddress'));
+            return;
+        }
         if (state.addressType === 'solana' && !isLedger) {
             setAddressType('solana');
             solanaTransfer.setAddressInputState({
@@ -130,7 +163,7 @@ const SimpleTransferComponent = () => {
             tonTransfer.setAddressDomainInputState(state);
         }
 
-    }, [tonTransfer, solanaTransfer, isLedger]);
+    }, [tonTransfer, solanaTransfer, isLedger, guard]);
 
     const hasValidAddress = (addressType === 'ton' && tonTransfer.targetAddressValid) ||
         (addressType === 'solana' && solanaTransfer.targetAddressValid?.[0]);
@@ -338,4 +371,9 @@ const SimpleTransferComponent = () => {
 
 SimpleTransferComponent.displayName = 'SimpleTransfer';
 
-export const SimpleTransferFragment = fragment(SimpleTransferComponent);
+export const SimpleTransferFragment = fragment(() => {
+    const params = useParams<TonTransferParams>();
+
+    // React Navigation can reuse the route for another request.
+    return <SimpleTransferComponent key={transferRequestKey(params?.request)} />;
+});

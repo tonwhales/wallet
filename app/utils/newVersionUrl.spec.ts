@@ -59,18 +59,17 @@ describe('forceUpdateUrl', () => {
 });
 
 describe('forceUpdateState', () => {
-    const base = { config: config('2.5.46'), isSuccess: true, dataUpdatedAt: 2000, mountedAt: 1000, ready: true };
+    const base = { config: config('2.5.46'), isSuccess: true, isConfirmed: true, ready: true };
     beforeEach(() => { mockedVersion = '2.5.45'; mockedPlatform = 'ios'; });
 
     it('blocks when a fresh response says so', () => {
         expect(forceUpdateState(base)).toBe('store://ios');
     });
 
-    // The config react-query hydrates from disk predates the mount; blocking on it would
+    // The config react-query hydrates from disk is not a server response; blocking on it would
     // keep users locked out after `minimal` was already lifted on the server
     it('never blocks on the persisted config alone', () => {
-        expect(forceUpdateState({ ...base, dataUpdatedAt: 500 })).toBeNull();
-        expect(forceUpdateState({ ...base, dataUpdatedAt: 1000 })).toBeNull();
+        expect(forceUpdateState({ ...base, isConfirmed: false })).toBeNull();
     });
 
     // query-core also flags a failed fetch as "fetched after mount", leaving stale data

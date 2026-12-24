@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.tonhub</groupId>
+  <artifactId>wallet-teamcity-dsl</artifactId>
+  <version>1.0-SNAPSHOT</version>
+
+  <properties>
+    <teamcity.dsl.version>2026.3</teamcity.dsl.version>
+  </properties>
+
+  <repositories>
+    <repository>
+      <id>jetbrains</id>
+      <url>https://download.jetbrains.com/teamcity-repository</url>
+    </repository>
+    <repository>
+      <id>teamcity-plugins</id>
+      <url>https://teamcity.jetbrains.com/app/dsl-plugins-repository</url>
+    </repository>
+  </repositories>
+
+  <pluginRepositories>
+    <pluginRepository>
+      <id>jetbrains</id>
+      <url>https://download.jetbrains.com/teamcity-repository</url>
+    </pluginRepository>
+  </pluginRepositories>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.jetbrains.teamcity</groupId>
+      <artifactId>configs-dsl-kotlin-latest</artifactId>
+      <version>${teamcity.dsl.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.jetbrains.teamcity</groupId>
+      <artifactId>configs-dsl-kotlin-plugins-latest</artifactId>
+      <version>1.0-SNAPSHOT</version>
+      <type>pom</type>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.jetbrains.teamcity</groupId>
+        <artifactId>teamcity-configs-maven-plugin</artifactId>
+        <version>${teamcity.dsl.version}</version>
+        <configuration>
+          <format>kotlin</format>
+          <dstDir>${project.build.directory}/generated-configs</dstDir>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

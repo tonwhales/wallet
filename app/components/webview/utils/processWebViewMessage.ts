@@ -1,3 +1,4 @@
+import { dappNavigation } from './dappNavigation';
 import { intercomConfigured } from '../../../engine/hooks/support/intercomConfig';
 import { RefObject } from "react";
 import WebView, { WebViewMessageEvent } from "react-native-webview";
@@ -80,6 +81,7 @@ const userAttributesSchema = z.object({
 
 export type DAppWebViewAPIProps = {
     api: DAppWebViewAPI;
+    sourceUrl?: string;
     ref: RefObject<WebView>;
     navigation: TypedNavigation;
     dispatchMainButton: (action: MainButtonAction) => void;
@@ -101,7 +103,7 @@ export type DAppWebViewAPIProps = {
 export function processWebViewMessage(
     event: WebViewMessageEvent,
     {
-        api, ref, navigation, authContext, isTestnet, address, toaster,
+        api, sourceUrl, ref, navigation, authContext, isTestnet, address, toaster,
         dispatchMainButton, setLoaded, onEnroll, dispatchNavigationOptions, updateLocalStorageStatus, 
         safelyOpenUrl, onClose, setSubscribed, onSupport, onSupportWithMessage
     }: DAppWebViewAPIProps
@@ -353,9 +355,13 @@ export function processWebViewMessage(
                     }
                 })();
                 return true;
-            case DAppWebViewAPIMethod.navigate:
-                navigation.navigate(args?.routeName, args?.params);
+            case DAppWebViewAPIMethod.navigate: {
+                const target = dappNavigation(api.useDappClient, sourceUrl, nativeEvent.url, args);
+                if (target) {
+                    navigation.navigate(target.routeName, target.params);
+                }
                 return true;
+            }
             case DAppWebViewAPIMethod.aiChat:
                 navigation.navigate('HoldersAIChat', { userId: args?.userId });
                 return true;

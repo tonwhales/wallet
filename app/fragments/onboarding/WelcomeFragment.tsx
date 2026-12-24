@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { MixpanelEvent, trackEvent } from '../../analytics/mixpanel';
 import { CachedLinking } from '../../utils/CachedLinking';
 import { resolveUrl } from '../../utils/url/resolveUrl';
+import { getDogsInvShown } from '../../engine/holders/dogsUtils';
 
 export const WelcomeFragment = systemFragment(() => {
     const theme = useTheme();
@@ -30,7 +31,8 @@ export const WelcomeFragment = systemFragment(() => {
 
     useEffect(() => {
         const lastLink = CachedLinking.getLastLink();
-        if (lastLink) {
+        // The link stays for the wallet created next, while Continue returns here
+        if (lastLink && !getDogsInvShown()) {
             const resolved = resolveUrl(lastLink, isTestnet);
             if (resolved?.type === 'holders-invitation' && resolved.invitationId === 'dogs') {
                 navigation.navigate('DogsInvite');

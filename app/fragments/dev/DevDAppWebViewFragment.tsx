@@ -46,6 +46,9 @@ export const DevDAppWebViewFragment = fragment(() => {
     const [, currency] = usePrice();
     const [bounceableFormat,] = useBounceableWalletFormat();
 
+    // The page keeps the account it was opened with, also when it is loaded again
+    const [account] = useState(getCurrentAddress);
+
     const initExampleUrl = isTestnet ? 'https://test.tonhub.com/' : 'https://tonhub.com/';
 
     const [url, setUrl] = useState(initExampleUrl);
@@ -60,12 +63,11 @@ export const DevDAppWebViewFragment = fragment(() => {
 
     const endpoint = useMemo(() => {
         try {
-            const selected = getCurrentAddress();
             const pushNotifications = pushPemissions?.granted && pushPemissions?.status === 'granted';
 
             const source = new URL(url);
 
-            source.searchParams.set('address', encodeURIComponent(selected.addressString));
+            source.searchParams.set('address', encodeURIComponent(account.addressString));
             source.searchParams.set('utm_source', 'tonhub');
             source.searchParams.set('utm_content', 'extension');
             source.searchParams.set('ref', 'tonhub');
@@ -129,10 +131,10 @@ export const DevDAppWebViewFragment = fragment(() => {
     // ton-connect
     const { ref: webViewRef, isConnected, disconnect, ...tonConnectWebViewProps } = useDAppBridge(endpoint, navigation);
     // ton-x
-    const injectionEngine = useInjectEngine(domain, 'DevWebView', isTestnet, endpoint);
+    const injectionEngine = useInjectEngine(domain, 'DevWebView', isTestnet, endpoint, account.address);
     const injectionSource = injectSourceFromDomain(domain, isTestnet, safeArea);
     // tonhub-bridge
-    const bridgeEngine = useTonhubBridgeEngine(domain, 'DevWebView', isTestnet, endpoint);
+    const bridgeEngine = useTonhubBridgeEngine(domain, 'DevWebView', isTestnet, endpoint, account.address);
 
     const webViewProps: DAppWebViewProps = useMemo(() => {
         if (engine === 'ton-connect') {
@@ -172,8 +174,8 @@ export const DevDAppWebViewFragment = fragment(() => {
             const injectionSource = tonhubBridgeSource({
                 platform,
                 wallet: {
-                    address: getCurrentAddress().address.toString({ testOnly: isTestnet, bounceable: bounceableFormat }),
-                    publicKey: getCurrentAddress().publicKey.toString('base64'),
+                    address: account.address.toString({ testOnly: isTestnet, bounceable: bounceableFormat }),
+                    publicKey: account.publicKey.toString('base64'),
                 },
                 version: 1,
                 network: isTestnet ? 'testnet' : 'mainnet',

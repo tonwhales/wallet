@@ -68,7 +68,7 @@ export type SendTransactionRequest = SendTransactionRpcRequest & { from: string 
 export type SignTextPayload = { type: 'text', text: string }
 export type SignBinaryPayload = { type: 'binary', bytes: string }
 export type SignCellPayload = { type: 'cell', schema: string, cell: string }
-export type SignDataPayload = SignTextPayload | SignBinaryPayload | SignCellPayload
+export type SignDataPayload = (SignTextPayload | SignBinaryPayload | SignCellPayload) & { from?: string, network?: CHAIN }
 export type SignRpcRequest = { method: 'signData', params: [SignDataPayload], id: string }
 export type SignDataRequest = SignRpcRequest & { from: string }
 

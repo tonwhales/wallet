@@ -1,6 +1,5 @@
-import { useRoute } from '@react-navigation/native';
 import * as React from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 import { beginCell, Cell, safeSign } from '@ton/core';
 import { RoundButton } from '../../components/RoundButton';
 import { fragment } from '../../fragment';
@@ -9,37 +8,66 @@ import { WalletKeys } from '../../storage/walletKeys';
 import { useTypedNavigation } from '../../utils/useTypedNavigation';
 import { useKeysAuth } from '../../components/secure/AuthWalletKeys';
 import { useTheme } from '../../engine/hooks';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { StatusBar } from 'expo-status-bar';
+import { getCurrentAddress } from '../../storage/appState';
+import { useParams } from '../../utils/useParams';
+import { isOwnerSelected, leaveWhenFocused, TransferCallback, TransferRequest, TransferRequestGuard, transferRequestKey } from './transfer/transferRequest';
 
-// TODO: deprecated, remote ton-x is removed, remove this fragment too
+export type SignFragmentParams = {
+    textCell: Cell,
+    payloadCell: Cell,
+    text: string,
+    request: TransferRequest,
+    callback: TransferCallback,
+    name: string
+}
+
+// The injected ton-x client still uses this screen.
 export const SignFragment = fragment(() => {
+    const { request } = useParams<SignFragmentParams>();
+
+    // React Navigation can reuse the route for another request.
+    return <SignRequest key={transferRequestKey(request)} />;
+});
+
+const SignRequest = () => {
     const theme = useTheme();
     const authContext = useKeysAuth();
     const navigation = useTypedNavigation();
-    const params: {
-        textCell: Cell,
-        payloadCell: Cell,
-        text: string,
-        callback: ((ok: boolean, result: Cell | null) => void) | null,
-        name: string
-    } = useRoute().params as any;
-    useEffect(() => {
-        return () => {
-            if (params && params.callback) {
-                params.callback(false, null);
+    const params = useParams<SignFragmentParams>();
+    const [guard] = useState(() => new TransferRequestGuard({
+        isCurrentDocument: params.request.isCurrentDocument,
+        isOwner: () => isOwnerSelected(params.request),
+        answer: params.callback,
+        remove: () => { },
+        leave: (refused) => {
+            if (refused) {
+                Alert.alert(t('products.transactionRequest.wrongFrom'));
             }
+            leaveWhenFocused(navigation);
         }
-    }, []);
+    }));
+    useEffect(() => () => guard.close(), []);
     const approve = useCallback(async () => {
+        if (!guard.start()) {
+            return;
+        }
 
         // Read key
         let walletKeys: WalletKeys;
         try {
-            walletKeys = await authContext.authenticate({ cancelable: true });
+            walletKeys = await authContext.authenticate({ cancelable: true, selectedAccount: getCurrentAddress() });
         } catch (e) {
-            navigation.goBack();
+            if (!guard.closed) {
+                leaveWhenFocused(navigation);
+            }
+            return;
+        }
+
+        // The screen may be closed or another account selected by now
+        if (!guard.canSend()) {
             return;
         }
 
@@ -51,12 +79,10 @@ export const SignFragment = fragment(() => {
         const signed = safeSign(data, walletKeys.keyPair.secretKey);
 
         // Callback
-        if (params.callback) {
-            params.callback(true, beginCell().storeBuffer(signed).endCell());
-        }
+        guard.answer(true, beginCell().storeBuffer(signed).endCell());
 
         // Go back
-        navigation.goBack();
+        leaveWhenFocused(navigation);
     }, []);
 
     return (
@@ -76,4 +102,4 @@ export const SignFragment = fragment(() => {
             </View>
         </>
     );
-});
+};

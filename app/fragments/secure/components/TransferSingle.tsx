@@ -56,7 +56,7 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
     const { getAddressFormat } = useAddressFormatsHistory();
     const profile = useHoldersProfile(selected!.address.toString({ testOnly: isTestnet })).data;
 
-    let { restricted, target, jettonTarget, text, order, fees, metadata, callback, onSetUseGasless } = props;
+    let { restricted, target, jettonTarget, text, order, fees, metadata, callback, guard, onSetUseGasless } = props;
 
     const [walletSettings] = useWalletSettings(selected?.address);
     const [failed, setFailed] = useState(false);
@@ -163,6 +163,10 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
     }, []);
 
     const onGaslessSendFailed = useCallback((reason?: GaslessSendError | string) => {
+        if (guard?.closed) {
+            Alert.alert(t('transfer.error.gaslessFailed'));
+            return;
+        }
         setFailed(true);
 
         let message;
@@ -200,7 +204,7 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
     }, [onSetUseGasless]);
 
     // Confirmation
-    const doSend = useCallback(async () => {
+    const send = useCallback(async () => {
         // Load contract
         const acc = getCurrentAddress();
         const contract = await contractFromPublicKey(acc.publicKey, walletVersion, isTestnet);
@@ -317,16 +321,29 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
             bounce = false;
         }
 
+        if (guard && !guard.canSend(contract.address.equals(acc.address) && !!selected?.address.equals(acc.address))) {
+            return;
+        }
+
         // Read key
         let walletKeys: WalletKeys;
         try {
-            walletKeys = await authContext.authenticate({ cancelable: true });
+            walletKeys = await authContext.authenticate({ cancelable: true, selectedAccount: guard ? acc : undefined });
         } catch (e) {
+            return;
+        }
+
+        if (guard && !guard.canSend(acc.publicKey.equals(walletKeys.keyPair.publicKey))) {
             return;
         }
 
         let lastBlock = await getLastBlock();
         let seqno = await backoff('transfer-seqno', async () => fetchSeqno(client, lastBlock, selected!.address));
+
+        // The screen may be closed or another account selected by now
+        if (guard && !guard.canSend()) {
+            return;
+        }
 
         // External message
         let msg: Cell;
@@ -368,13 +385,28 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
                 )
                 .endCell();
 
+            // An attempt that failed without an answer may still have been accepted
+            let uncertain = false;
+            if (guard && !guard.dispatch()) {
+                return;
+            }
+
             try {
                 const gaslessTransferRes = await failableTransferBackoff('gasless', () => fetchGaslessSend({
                     wallet_public_key: walletKeys.keyPair.publicKey.toString('hex'),
                     boc: msg.toBoc({ idx: false }).toString('hex')
-                }, isTestnet));
+                }, isTestnet).catch((error) => {
+                    uncertain = true;
+                    throw error;
+                }));
 
                 if (!gaslessTransferRes.ok) {
+                    if (uncertain && guard) {
+                        guard.answer(false, null);
+                        Alert.alert(t('transfer.error.statusUnknown'));
+                        return;
+                    }
+                    guard?.notAccepted();
                     onGaslessSendFailed(gaslessTransferRes.error);
                     return;
                 }
@@ -398,6 +430,11 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
                     warn('Failed to execute callback');
                 }
             } catch (error) {
+                if (guard) {
+                    guard.answer(false, null);
+                    Alert.alert(t('transfer.error.statusUnknown'));
+                    return;
+                }
                 onGaslessSendFailed((error as Error)?.message);
                 return;
             }
@@ -451,7 +488,19 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
             msg = beginCell().store(storeMessage(extMessage)).endCell();
 
             // Sending transaction
-            await failableTransferBackoff('transfer', () => client.sendMessage(msg.toBoc({ idx: false })));
+            if (guard && !guard.dispatch()) {
+                return;
+            }
+            try {
+                await failableTransferBackoff('transfer', () => client.sendMessage(msg.toBoc({ idx: false })));
+            } catch (error) {
+                if (guard) {
+                    guard.answer(false, null);
+                    Alert.alert(t('transfer.error.statusUnknown'));
+                    return;
+                }
+                throw error;
+            }
 
             // Notify callback
             if (callback) {
@@ -541,6 +590,11 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
             hash: msg.hash()
         });
 
+        // The user has already left the screen
+        if (guard?.closed) {
+            return;
+        }
+
         if (props.source?.type === 'tonconnect' && !!props.source?.returnStrategy) {
             const returnStrategy = props.source?.returnStrategy;
 
@@ -564,6 +618,20 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
             navigation.popToTop();
         }
     }, [registerPending, jettonAmountString, jetton, fees]);
+
+    const doSend = useCallback(async () => {
+        if (!guard) {
+            return send();
+        }
+        if (!guard.start()) {
+            return;
+        }
+        try {
+            await send();
+        } finally {
+            guard.stop();
+        }
+    }, [send, guard]);
 
     const isGasless = fees.type === 'gasless' && fees.params.ok;
     const setUseGasless = isGasless ? onSetUseGasless : undefined;

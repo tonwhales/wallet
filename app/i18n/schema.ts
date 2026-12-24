@@ -242,6 +242,7 @@ export type LocalizationSchema = {
             memoRequired: string,
             holdersMemoRequired: string,
             memoChange: string,
+            statusUnknown: string,
             gaslessFailed: string,
             gaslessFailedMessage: string,
             gaslessFailedEstimate: string,

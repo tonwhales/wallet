@@ -240,6 +240,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "memoRequired": "Додайте мему/тег, щоб уникнути втрати коштів",
             "holdersMemoRequired": "Тег/MEMO",
             "memoChange": "Змініть мему/тег на \"{{memo}}\"",
+            "statusUnknown": "Статус переказу невідомий. Перед повторним надсиланням перевірте історію гаманця, щоб не сплатити двічі.",
             "gaslessFailed": "Не вдалося надіслати транзакцію",
             "gaslessFailedMessage": "Будь ласка, спробуйте ще раз або зверніться до підтримки",
             "gaslessFailedEstimate": "Не вдалося оцінити комісію, спробуйте пізніше або зверніться до підтримки",

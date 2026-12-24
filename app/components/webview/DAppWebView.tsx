@@ -74,6 +74,7 @@ export const DAppWebView = memo(forwardRef((props: DAppWebViewProps, ref: Forwar
         loader,
         onContentProcessDidTerminate,
     } = props;
+    useEffect(() => () => injectionEngine?.invalidateDocument(), [injectionEngine]);
     const safeArea = useSafeAreaInsets();
     const authContext = useKeysAuth();
     const theme = useTheme();
@@ -206,6 +207,7 @@ export const DAppWebView = memo(forwardRef((props: DAppWebViewProps, ref: Forwar
 
         const processed = processWebViewMessage(event, {
             api: props,
+            sourceUrl: (source as WebViewSourceUri)?.uri,
             ref: ref as RefObject<WebView>,
             navigation,
             dispatchMainButton,
@@ -236,11 +238,15 @@ export const DAppWebView = memo(forwardRef((props: DAppWebViewProps, ref: Forwar
             // Execute
             (async () => {
                 if (!!injectionEngine && !!ref) {
+                    const current = injectionEngine.documentGuard();
                     let res: { type: 'error', message: string } | { type: 'ok', data: any } = { type: 'error', message: 'Unknown error' };
                     try {
                         res = await injectionEngine.execute(data);
                     } catch {
                         warn('Failed to execute inject engine operation');
+                    }
+                    if (!current()) {
+                        return;
                     }
                     if (injectionEngine.name === 'tonhub-bridge') {
                         let data: (
@@ -290,11 +296,11 @@ export const DAppWebView = memo(forwardRef((props: DAppWebViewProps, ref: Forwar
             warn(`Failed to execute inject engine operation: ${error}`);
         }
     }, [
-        navigation, toaster, authContext, isTestnet,
+        navigation, toaster, authContext, isTestnet, source,
         useMainButton, useStatusBar, useToaster, useEmitter, useAuthApi, useWalletAPI, useDappClient, useSupportAPI,
         dispatchMainButton,
         dispatchNavigationOptions,
-        setLoaded, onMessage, onClose, onEnroll, safelyOpenUrl, updateLocalStorageStatus, markRefIdShown
+        injectionEngine, setLoaded, onMessage, onClose, onEnroll, safelyOpenUrl, updateLocalStorageStatus, markRefIdShown
     ]);
 
     const onHardwareBackPress = useCallback(() => {
@@ -381,11 +387,12 @@ export const DAppWebView = memo(forwardRef((props: DAppWebViewProps, ref: Forwar
     ]);
 
     const _onContentProcessDidTerminate = useCallback(() => {
+        injectionEngine?.invalidateDocument();
         // show custom loader (it will be dismissed with onLoadEnd)
         setLoaded(false);
         dispatchMainButton({ type: 'hide' });
         onContentProcessDidTerminate?.();
-    }, [onContentProcessDidTerminate]);
+    }, [injectionEngine, onContentProcessDidTerminate]);
 
     const onLoadEnd = useCallback(() => {
         if (props.useEmitter) {
@@ -452,6 +459,10 @@ export const DAppWebView = memo(forwardRef((props: DAppWebViewProps, ref: Forwar
                 //
                 // Overriding passed props
                 //
+                onLoadStart={(event) => {
+                    injectionEngine?.invalidateDocument();
+                    props.onLoadStart?.(event);
+                }}
                 onLoadProgress={(event) => {
                     if (Platform.OS === 'android' && event.nativeEvent.progress === 1) {
                         // Searching for supported query

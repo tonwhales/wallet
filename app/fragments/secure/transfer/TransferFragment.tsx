@@ -1,3 +1,4 @@
+import { remoteTransfer } from '../../../engine/tonconnect/transferHistory';
 import * as React from 'react';
 import { Platform, View, Alert, Linking, BackHandler } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,7 +6,7 @@ import { contractFromPublicKey } from '../../../engine/contractFromPublicKey';
 import { backoff, backoffFailaible } from '../../../utils/time';
 import { useTypedNavigation } from '../../../utils/useTypedNavigation';
 import { useRoute } from '@react-navigation/native';
-import { getCurrentAddress } from '../../../storage/appState';
+import { getCurrentAddress, getCurrentAddressNullable } from '../../../storage/appState';
 import { fetchConfig } from '../../../engine/api/fetchConfig';
 import { t } from '../../../i18n/t';
 import { fragment } from '../../../fragment';
@@ -43,6 +44,9 @@ import { updateTargetAmount } from '../../../utils/gasless/updateTargetAmount';
 import { MintlessJetton } from '../../../engine/api/fetchMintlessHints';
 import { useParams } from '../../../utils/useParams';
 import { clearLastReturnStrategy, ReturnStrategy } from '../../../engine/tonconnect';
+import { findRequestSigner } from '../../../engine/tonconnect/requestOwner';
+import { useRemovePendingRequest } from '../../../engine/hooks/dapps/useUpdatePendingRequests';
+import { isOwnerSelected, leaveWhenFocused, TransferCallback, TransferRequest, TransferRequestGuard, transferRequestKey } from './transferRequest';
 
 export type TransferRequestSource = { type: 'tonconnect', returnStrategy?: ReturnStrategy | null }
 
@@ -50,7 +54,8 @@ export type TransferFragmentParams = {
     source?: TransferRequestSource
     text: string | null,
     order: Order,
-    callback?: ((ok: boolean, result: Cell | null) => void) | null,
+    request?: TransferRequest,
+    callback?: TransferCallback | null,
     back?: number,
     useGasless?: boolean
 };
@@ -100,6 +105,7 @@ export type ConfirmLoadedPropsSingle = {
     metadata: ContractMetadata,
     restricted: boolean,
     callback: ((ok: boolean, result: Cell | null) => void) | null,
+    guard?: TransferRequestGuard,
     back?: number,
     useGasless: boolean,
     onSetUseGasless?: (useGasless: boolean) => void
@@ -120,6 +126,7 @@ export type ConfirmLoadedPropsBatch = {
     },
     fees: bigint,
     callback: ((ok: boolean, result: Cell | null) => void) | null,
+    guard?: TransferRequestGuard,
     back?: number,
     totalAmount: bigint
 };
@@ -153,6 +160,13 @@ const TransferLoaded = memo((props: ConfirmLoadedProps) => {
 });
 
 export const TransferFragment = fragment(() => {
+    const { request } = useParams<TransferFragmentParams>();
+
+    // React Navigation can reuse the route for another request.
+    return <TransferLoader key={transferRequestKey(request)} />;
+});
+
+const TransferLoader = memo(() => {
     const { isTestnet } = useNetwork();
     const theme = useTheme();
     const params: TransferFragmentParams = useParams();
@@ -169,7 +183,46 @@ export const TransferFragment = fragment(() => {
     const from = useMemo(() => getCurrentAddress(), []);
     const text = useMemo(() => params.text, []);
     const order = useMemo(() => params.order, []);
-    const callback = useMemo(() => params.callback, []);
+    const removePendingRequest = useRemovePendingRequest();
+    const [guard] = useState(() => {
+        const request = params.request;
+        if (!request) {
+            return undefined;
+        }
+        const { account, sessionPublicKey } = request.owner;
+        return new TransferRequestGuard({
+            isCurrentDocument: request.isCurrentDocument,
+            history: request.from && sessionPublicKey
+                ? remoteTransfer(account, request.from, sessionPublicKey, request.id)
+                : undefined,
+            // The screen shows the selected account, so it has to be the owner too
+            isOwner: () => {
+                const selected = getCurrentAddressNullable();
+                if (request.injectedPage) {
+                    return isOwnerSelected(request);
+                }
+                const signer = findRequestSigner(request.owner, request.from, request.appUrl);
+                return !!signer && !!selected && signer.address.equals(selected.address);
+            },
+            answer: (ok, result, unknown) => params.callback?.(ok, result, unknown),
+            remove: () => {
+                if (request.from) {
+                    removePendingRequest(request.owner.account, request);
+                }
+            },
+            leave: (refused, unavailable) => {
+                if (unavailable) {
+                    Alert.alert(t('common.somethingWentWrong'));
+                } else if (refused) {
+                    Alert.alert(t('products.transactionRequest.wrongFrom'));
+                }
+                leaveWhenFocused(navigation);
+            }
+        });
+    });
+    const callback = useMemo(() => guard
+        ? (ok: boolean, result: Cell | null) => guard.answer(ok, result)
+        : params.callback, []);
 
     const [useGasless, setUseGasless] = useState(params.useGasless ?? false);
 
@@ -213,7 +266,9 @@ export const TransferFragment = fragment(() => {
             finished.current = true;
             backHandler.remove();
 
-            if (params && params.callback) {
+            if (guard) {
+                guard.close();
+            } else if (params && params.callback) {
                 params.callback(false, null);
             }
         }
@@ -661,6 +716,7 @@ export const TransferFragment = fragment(() => {
                     fees,
                     metadata,
                     callback: callback ? callback : null,
+                    guard,
                     back: params.back,
                     useGasless,
                     onSetUseGasless,
@@ -743,8 +799,8 @@ export const TransferFragment = fragment(() => {
                         message: t('transfer.error.invalidTransactionMessage')
                     });
 
-                    if (params && params.callback) {
-                        params.callback(false, null);
+                    if (callback) {
+                        callback(false, null);
                     }
                     return;
                 }
@@ -784,6 +840,7 @@ export const TransferFragment = fragment(() => {
                 text,
                 fees,
                 callback: callback ? callback : null,
+                guard,
                 back: params.back,
                 totalAmount,
                 source: params.source

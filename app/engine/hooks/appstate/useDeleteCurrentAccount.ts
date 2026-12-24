@@ -7,6 +7,7 @@ import { useTypedNavigation } from "../../../utils/useTypedNavigation";
 import { queryClient } from "../../clients";
 import { clearDomainKeysState } from "../../state/domainKeys";
 import { deleteHoldersToken } from "../../../storage/holders";
+import { dropWalletLink } from "../../../utils/dropWalletLink";
 import { useNetwork } from "../network";
 import { useSetAppState } from "./useSetAppState";
 import { useSetBiometricsState } from './useSetBiometricsState';
@@ -54,6 +55,7 @@ export function useDeleteCurrentAccount() {
             navigation.navigateAndReplaceAll('Home');
         } else {
             // clear all storage including app key and go to welcome screen
+            dropWalletLink();
             storagePersistence.clearAll();
             storage.clearAll();
             if (Platform.OS === 'android') {

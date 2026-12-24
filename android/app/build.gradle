@@ -74,12 +74,13 @@ def reactNativeArchitectures() {
 def packageSlurper = new JsonSlurper()
 def packageJson = packageSlurper.parse file('../../package.json')
 def packageVersion = packageJson.version
-def versionCodeValue = Integer.parseInt(file('../../VERSION_CODE').text)
+def versionCodeValue = Integer.parseInt(System.getenv('ANDROID_VERSION_CODE') ?: file('../../VERSION_CODE').text.trim())
 
 // Read keys.json file for credentials
 def keysJson = packageSlurper.parse file('../../assets/keys.json')
 
 def username = System.properties['user.name']
+def ciStoreFile = System.getenv('ANDROID_UPLOAD_STORE_FILE')
 
 // React Native picks the first libc++ shared library, which may come from an
 // older prebuilt AAR. Package the runtime that compiled our C++ modules.
@@ -168,7 +169,12 @@ android {
             keyPassword 'android'
         }
         release {
-	    if (project.hasProperty('TONHUB_UPLOAD_STORE_FILE')) {
+            if (ciStoreFile) {
+                storeFile file(ciStoreFile)
+                storePassword System.getenv('ANDROID_UPLOAD_STORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_UPLOAD_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_UPLOAD_KEY_PASSWORD') ?: System.getenv('ANDROID_UPLOAD_STORE_PASSWORD')
+            } else if (project.hasProperty('TONHUB_UPLOAD_STORE_FILE')) {
                 def keystorePass = project.hasProperty('TONHUB_UPLOAD_STORE_PASSWORD') ? getPassword(username, TONHUB_UPLOAD_STORE_PASSWORD): null
                 storeFile file(TONHUB_UPLOAD_STORE_FILE)
                 storePassword keystorePass
@@ -182,7 +188,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            if (project.hasProperty('TONHUB_UPLOAD_STORE_FILE')) {
+            if (ciStoreFile || project.hasProperty('TONHUB_UPLOAD_STORE_FILE')) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled enableProguardInReleaseBuilds

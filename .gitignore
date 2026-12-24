@@ -83,3 +83,11 @@ android/app/nettest
 sentry.properties
 # Machine-specific node path for the RN build scripts — must not be committed
 ios/.xcode.env.local
+
+# Private Android build inputs and local Fastlane output
+/.teamcity-inputs/
+/.teamcity/target/
+/android/.tapandpay.*/
+/android/.bundle/
+/android/vendor/
+/android/fastlane/report.xml

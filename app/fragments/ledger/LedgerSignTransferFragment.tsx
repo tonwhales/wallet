@@ -39,11 +39,14 @@ import { WalletVersions } from '../../engine/types';
 import { resolveBounceableTag } from '../../utils/resolveBounceableTag';
 import { failableTransferBackoff } from '../secure/components/TransferSingle';
 import { useAddressFormatsHistory } from '../../engine/hooks';
+import { leaveWhenFocused, TransferCallback, TransferRequest, TransferRequestGuard, transferRequestKey } from '../secure/transfer/transferRequest';
+import { isAppConnected } from '../../engine/tonconnect/requestOwner';
 
 export type LedgerSignTransferParams = {
     order: LedgerOrder,
     text: string | null,
-    callback?: ((ok: boolean, result: Cell | null) => void) | null,
+    request?: TransferRequest,
+    callback?: TransferCallback | null,
 }
 
 type ConfirmLoadedProps = {
@@ -55,7 +58,8 @@ type ConfirmLoadedProps = {
     fees: bigint,
     metadata: ContractMetadata,
     addr: { acc: number, address: string, publicKey: Buffer },
-    callback?: ((ok: boolean, result: Cell | null) => void) | null
+    callback?: ((ok: boolean, result: Cell | null) => void) | null,
+    guard?: TransferRequestGuard
 };
 
 const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
@@ -67,7 +71,8 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
         fees,
         metadata,
         addr,
-        callback
+        callback,
+        guard
     } = props;
     const { isTestnet } = useNetwork();
     const client = useClient4(isTestnet);
@@ -132,7 +137,7 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
     }
 
     // Confirmation
-    const doSend = useCallback(async () => {
+    const send = useCallback(async () => {
         const value: bigint = order.amount;
         const address: Address = target.address;
 
@@ -197,6 +202,10 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
                 bounce = false;
             }
 
+            if (guard && !guard.canSend()) {
+                return;
+            }
+
             // Send sign request to Ledger
             let signed: Cell | null = null;
             try {
@@ -212,7 +221,17 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
                     payload: order.payload || undefined
                 });
             } catch (error) {
-                handleLedgerSignError({ navigation, callback, error, ledgerContext, type: order.payload?.type });
+                if (guard?.closed) {
+                    return;
+                }
+                // Unlocking the device can be retried on this same request.
+                const retry = guard && error instanceof Error && error.name === 'LockedDeviceError';
+                handleLedgerSignError({ navigation, callback: retry ? undefined : callback, error, ledgerContext, type: order.payload?.type });
+                return;
+            }
+
+            // The screen may be closed or another account selected while the device was asking
+            if (guard && !guard.canSend()) {
                 return;
             }
 
@@ -223,7 +242,17 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
                 init: accountSeqno === 0 ? source.init : null
             });
             const msg = beginCell().store(storeMessage(extMessage)).endCell();
-            await failableTransferBackoff('ledger-transfer', () => client.sendMessage(msg.toBoc({ idx: false })));
+            guard?.dispatch();
+            try {
+                await failableTransferBackoff('ledger-transfer', () => client.sendMessage(msg.toBoc({ idx: false })));
+            } catch (error) {
+                if (!guard) {
+                    throw error;
+                }
+                guard.answer(false, null);
+                Alert.alert(t('transfer.error.statusUnknown'));
+                return;
+            }
 
             // Resolve & reg pending transaction
             let transferPayload: LedgerTransferPayload | null = null;
@@ -260,7 +289,9 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
 
             if (!!callback) {
                 callback(true, signed);
-                navigation.goBack();
+                if (!guard?.closed) {
+                    navigation.goBack();
+                }
                 return;
             }
 
@@ -270,6 +301,9 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
             if (!!callback) {
                 callback(false, null);
             }
+            if (guard?.closed) {
+                return;
+            }
             Alert.alert(t('hardwareWallet.errors.transferFailed'), undefined, [{
                 text: t('common.back'),
                 onPress: () => {
@@ -278,6 +312,20 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
             }]);
         }
     }, []);
+
+    const doSend = useCallback(async () => {
+        if (!guard) {
+            return send();
+        }
+        if (!guard.start()) {
+            return;
+        }
+        try {
+            await send();
+        } finally {
+            guard.stop();
+        }
+    }, [send, guard]);
 
     return (
         <View style={{ flexGrow: 1 }}>
@@ -322,6 +370,13 @@ const Skeleton = memo(() => {
 });
 
 export const LedgerSignTransferFragment = fragment(() => {
+    const { request } = useParams<LedgerSignTransferParams>();
+
+    // React Navigation can reuse the route for another request.
+    return <LedgerTransferLoader key={transferRequestKey(request)} />;
+});
+
+const LedgerTransferLoader = memo(() => {
     const params = useParams<LedgerSignTransferParams>();
     const theme = useTheme();
     const { isTestnet } = useNetwork();
@@ -337,13 +392,44 @@ export const LedgerSignTransferFragment = fragment(() => {
     const order = useMemo(() => params.order, []);
     const text = useMemo(() => params.text, []);
 
+    // The Ledger account selected now, and the one the loaded transfer will be signed with
+    const selectedAddress = useRef<string | undefined>(undefined);
+    selectedAddress.current = ledgerContext?.addr?.address;
+    const signerAddress = useRef<string | undefined>(undefined);
+    const [guard] = useState(() => {
+        const request = params.request;
+        if (!request) {
+            return undefined;
+        }
+        const owner = Address.parse(request.owner.account);
+        const isOwnerAddress = (address?: string) => !!address && Address.parse(address).equals(owner);
+        return new TransferRequestGuard({
+            isOwner: () => isOwnerAddress(selectedAddress.current)
+                && isOwnerAddress(signerAddress.current)
+                && isAppConnected(request.owner.account, request.appUrl),
+            answer: (ok, result, unknown) => params.callback?.(ok, result, unknown),
+            remove: () => { },
+            leave: (refused) => {
+                if (refused) {
+                    Alert.alert(t('products.transactionRequest.wrongFrom'));
+                }
+                leaveWhenFocused(navigation);
+            }
+        });
+    });
+    const callback = useMemo(() => guard
+        ? (ok: boolean, result: Cell | null) => guard.answer(ok, result)
+        : params.callback, []);
+
     // Fetch all required parameters
     const [loadedProps, setLoadedProps] = useState<ConfirmLoadedProps | null>(null);
     const netConfig = useConfig();
 
     useEffect(() => {
         return () => {
-            if (params && params.callback) {
+            if (guard) {
+                guard.close();
+            } else if (params && params.callback) {
                 params.callback(false, null);
             }
         }
@@ -352,8 +438,8 @@ export const LedgerSignTransferFragment = fragment(() => {
     useEffect(() => {
         if (!ledgerContext || !ledgerContext.ledgerConnection || !ledgerContext.tonTransport || !ledgerContext.addr) {
             ledgerContext.onShowLedgerConnectionError(() => {
-                if (params && params.callback) {
-                    params.callback(false, null);
+                if (callback) {
+                    callback(false, null);
                 }
                 navigation.goBack();
             })
@@ -373,8 +459,8 @@ export const LedgerSignTransferFragment = fragment(() => {
         backoff('transfer', async () => {
 
             if (!from) {
-                if (params && params.callback) {
-                    params.callback(false, null);
+                if (callback) {
+                    callback(false, null);
                 }
                 return;
             }
@@ -463,6 +549,7 @@ export const LedgerSignTransferFragment = fragment(() => {
                 const fees = estimateFees(netConfig!, inMsg, [beginCell().store(storeMessageRelaxed(intMessage)).endCell()], [state!.account.storageStat]);
 
                 // Set state
+                signerAddress.current = ledgerContext.addr!.address;
                 setLoadedProps({
                     restricted,
                     target: {
@@ -479,7 +566,8 @@ export const LedgerSignTransferFragment = fragment(() => {
                     metadata,
                     addr: ledgerContext.addr!,
                     text,
-                    callback: params.callback
+                    callback,
+                    guard
                 });
             }
         });

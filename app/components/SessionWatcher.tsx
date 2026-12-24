@@ -22,7 +22,7 @@ export function shouldLockApp() {
 
 export const SessionWatcher = (({ navRef }: { navRef: NavigationContainerRefWithCurrent<any> }) => {
     const [locked] = useLockAppWithAuthState();
-    const lastStateRef = useRef<string | null>(null);
+    const backgrounded = useRef(false);
     const { setBlur } = useAppBlur();
     const { tonAddress } = useCurrentAddress();
 
@@ -34,7 +34,10 @@ export const SessionWatcher = (({ navRef }: { navRef: NavigationContainerRefWith
 
         const checkAndNavigate = () => {
             const shouldLock = shouldLockApp();
-            if (shouldLock && !!tonAddress) {
+            const alreadyLocked = navRef.isReady() && navRef.getRootState().routes.some(
+                route => route.name === 'AppAuth' || route.name === 'AppStartAuth'
+            );
+            if (shouldLock && !!tonAddress && !alreadyLocked) {
                 navRef.navigate('AppAuth');
             } else {
                 setBlur(false);
@@ -43,28 +46,21 @@ export const SessionWatcher = (({ navRef }: { navRef: NavigationContainerRefWith
 
         const subscription = AppState.addEventListener('change', (newState) => {
 
-            if (Platform.OS === 'ios') { // ios goes to inactive on biometric auth
-                if (newState === 'background') {
-                    setBlur(true);
-                } else if (newState === 'inactive') {
-                    setBlur(true);
-                } else if (newState === 'active' && lastStateRef.current === 'background') {
-                    checkAndNavigate();
-                } else {
-                    setBlur(false);
-                }
-            } else {
-                if (newState === 'background') {
-                    setBlur(true);
-                } else if (newState === 'active' && lastStateRef.current === 'background') {
+            // On iOS, inactive can mean a biometric prompt or the middle of a
+            // background -> inactive -> active transition. Only active consumes the lock check.
+            if (newState === 'background') {
+                backgrounded.current = true;
+                setBlur(true);
+            } else if (newState === 'inactive' && Platform.OS === 'ios') {
+                setBlur(true);
+            } else if (newState === 'active') {
+                if (backgrounded.current) {
+                    backgrounded.current = false;
                     checkAndNavigate();
                 } else {
                     setBlur(false);
                 }
             }
-
-            // update last state
-            lastStateRef.current = newState;
         });
 
         return () => {

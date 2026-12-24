@@ -36,6 +36,7 @@ import { SolanaTokenWalletFragmentProps } from '../fragments/wallet/SolanaTokenW
 import { SolanaTransactionPreviewParams } from '../fragments/solana/transaction/SolanaTransactionPreviewFragment';
 import { PendingSolanaTransactionPreviewParams } from '../fragments/solana/transaction/PendingSolanaTransactionPreviewFragment';
 import { LiquidUSDeStakingTransferParams } from '../fragments/staking/LiquidUSDeStakingTransferFragment';
+import type { SignFragmentParams } from '../fragments/secure/SignFragment';
 import { TonConnectSignProps } from '../fragments/secure/dapps/TonConnectSignFragment';
 import { ChangellyListFragmentParams } from '../fragments/integrations/ChangellyListFragment';
 import { ChangellyCalculationFragmentParams } from '../fragments/integrations/ChangellyCalculationFragment';
@@ -161,13 +162,7 @@ export class TypedNavigation {
         action('SimpleTransfer', { ...tx, blockchain: options?.fromHomeScreen ? undefined : 'ton' });
     }
 
-    navigateSign(tx: {
-        textCell: Cell,
-        payloadCell: Cell,
-        text: string,
-        name: string,
-        callback: ((ok: boolean, result: Cell | null) => void) | null,
-    }) {
+    navigateSign(tx: SignFragmentParams) {
         this.navigate('Sign', tx);
     }
 

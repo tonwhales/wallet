@@ -3,13 +3,16 @@ import { extensionKey } from "./useAddExtension";
 import { sendTonConnectResponse } from "../../api/sendTonConnectResponse";
 import { useRemoveConnectApp } from "./useRemoveConnectApp";
 import { ConnectedAppConnectionRemote, TonConnectBridgeType } from '../../tonconnect/types';
-import { useAppConnections, useConnectApp, useConnectPendingRequests } from "..";
+import { useAppConnections, useConnectApp, useSelectedAccount } from "..";
+import { useUpdatePendingRequests } from "./useUpdatePendingRequests";
 
 export function useDisconnectApp(address?: string) {
     const getConnectApp = useConnectApp(address);
     const getConnections = useAppConnections(address);
     const removeConnectedApp = useRemoveConnectApp(address);
-    const [, update] = useConnectPendingRequests();
+    const selectedAccount = useSelectedAccount();
+    const account = address ?? selectedAccount?.addressString;
+    const updatePendingRequests = useUpdatePendingRequests();
 
     return (endpoint: string, eventId: number | string) => {
         const app = getConnectApp(endpoint);
@@ -25,7 +28,7 @@ export function useDisconnectApp(address?: string) {
             return;
         }
 
-        const connections = getConnections(extensionKey(endpoint));
+        const connections = getConnections(extensionKey(app.url));
         const remoteConnections = (connections ?? []).filter(
             (connection) => connection.type === TonConnectBridgeType.Remote,
         ) as ConnectedAppConnectionRemote[];
@@ -37,20 +40,14 @@ export function useDisconnectApp(address?: string) {
             sendTonConnectResponse({ response: event, sessionCrypto, clientSessionId: connection.clientSessionId });
         });
 
-        // remove all requests
-        update((prev) => {
-            const temp = [...prev];
-
-            remoteConnections.forEach((connection) => {
-                const index = temp.findIndex((item) => item.from === connection.clientSessionId);
-                if (index !== -1) {
-                    temp.splice(index, 1);
-                }
+        // remove all requests of these sessions from the account they belong to
+        if (account) {
+            const isRemoved = (from: string) => remoteConnections.some((connection) => connection.clientSessionId === from);
+            updatePendingRequests(account, (prev) => {
+                return prev.some((item) => isRemoved(item.from)) ? prev.filter((item) => !isRemoved(item.from)) : prev;
             });
+        }
 
-            return temp
-        });
-
-        removeConnectedApp(endpoint);
+        removeConnectedApp(app.url);
     }
 }

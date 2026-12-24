@@ -7,7 +7,7 @@ import { TonConnectAuthResult, TonConnectAuthType } from '../../../fragments/sec
 import { useSaveAppConnection } from './useSaveAppConnection';
 import { useAutoConnect } from './useAutoConnect';
 import { useRemoveInjectedConnection } from './useRemoveInjectedConnection';
-import { Cell, fromNano, toNano } from '@ton/core';
+import { Address, Cell, fromNano, toNano } from '@ton/core';
 import { extractDomain } from '../../utils/extractDomain';
 import { useDisconnectApp } from './useDisconnect';
 import { ConnectEventError, SignDataPayload, SignRawTxParams, TonConnectBridgeType, TonConnectInjectedBridge } from '../../tonconnect/types';
@@ -20,6 +20,7 @@ import { useToaster } from '../../../components/toast/ToastProvider';
 import { useNetwork } from '..';
 import { checkProtocolVersionCapability, checkTonconnectSignRequest, checkTonconnectTxRequest, CURRENT_PROTOCOL_VERSION, verifyConnectRequest } from '../../tonconnect';
 import { saveErrorLog } from '../../../storage';
+import { findRequestSigner, isAppConnected } from '../../tonconnect/requestOwner';
 
 type SolanaInjectedBridge = {
     sendSolanaTransaction: (transaction: string) => Promise<void>;
@@ -186,24 +187,53 @@ export function useDAppBridge(endpoint: string, navigation: TypedNavigation, add
                         });
                     }
 
+                    const owner = { account };
+                    const rejectUnknownAccount = () => callback({
+                        error: {
+                            code: SEND_TRANSACTION_ERROR_CODES.UNKNOWN_APP_ERROR,
+                            message: 'Unknown account',
+                        },
+                        id: request.id.toString(),
+                    });
+                    // The page may have been connected to another account before a switch
+                    const isOtherAccount = () => {
+                        const tonAddress = connectEvent?.event === 'connect'
+                            ? connectEvent.payload.items.find((item) => item.name === 'ton_addr')
+                            : undefined;
+                        return !!tonAddress && 'address' in tonAddress
+                            && !Address.parse(tonAddress.address).equals(Address.parse(account));
+                    };
+
                     switch (request.method) {
                         case 'sendTransaction':
                             try {
                                 const params = JSON.parse(request.params[0]) as SignRawTxParams;
 
-                                if (isLedger) {
-                                    handleLedgerRequest(request.id.toString(), params, callback, extractDomain(endpoint));
-                                    return;
-                                }
+                                const transferRequest = { owner, from: '', id: request.id.toString(), appUrl: app.url };
 
-                                const isValidRequest = checkTonconnectTxRequest(request.id.toString(), params, callback, isTestnet, toaster);
+                                const isValidRequest = checkTonconnectTxRequest(request.id.toString(), params, callback, isTestnet, toaster, account);
 
                                 if (!isValidRequest) {
                                     return;
                                 }
 
+                                if (isLedger) {
+                                    if (isOtherAccount() || !isAppConnected(account, app.url)) {
+                                        rejectUnknownAccount();
+                                        return;
+                                    }
+                                    handleLedgerRequest(request.id.toString(), params, callback, extractDomain(endpoint), transferRequest);
+                                    return;
+                                }
+
+                                if (isOtherAccount() || !findRequestSigner(owner, '', app.url)) {
+                                    rejectUnknownAccount();
+                                    return;
+                                }
+
                                 navigation.navigateTransfer({
                                     text: null,
+                                    request: transferRequest,
                                     order: {
                                         type: 'order',
                                         messages: params.messages.map((msg) => {
@@ -222,7 +252,7 @@ export function useDAppBridge(endpoint: string, navigation: TypedNavigation, add
                                         } : undefined,
                                         validUntil: params.valid_until
                                     },
-                                    callback: (ok, result) => {
+                                    callback: (ok, result, unknown) => {
                                         if (ok) {
                                             callback({
                                                 result: result?.toBoc({ idx: false }).toString('base64') ?? '',
@@ -231,8 +261,8 @@ export function useDAppBridge(endpoint: string, navigation: TypedNavigation, add
                                         } else {
                                             callback({
                                                 error: {
-                                                    code: SEND_TRANSACTION_ERROR_CODES.USER_REJECTS_ERROR,
-                                                    message: 'User rejected',
+                                                    code: unknown ? SEND_TRANSACTION_ERROR_CODES.UNKNOWN_ERROR : SEND_TRANSACTION_ERROR_CODES.USER_REJECTS_ERROR,
+                                                    message: unknown ? 'Transaction status is unknown' : 'User rejected',
                                                 },
                                                 id: request.id.toString(),
                                             });
@@ -267,6 +297,12 @@ export function useDAppBridge(endpoint: string, navigation: TypedNavigation, add
                                     return;
                                 }
 
+                                // A Ledger has no keys in the app
+                                if (isLedger || isOtherAccount() || !findRequestSigner(owner, '', app.url)) {
+                                    rejectUnknownAccount();
+                                    return;
+                                }
+
                                 navigation.navigateTonConnectSign({
                                     data: {
                                         request: {
@@ -277,6 +313,7 @@ export function useDAppBridge(endpoint: string, navigation: TypedNavigation, add
                                         },
                                         sessionCrypto: new SessionCrypto(),
                                         app: app,
+                                        owner,
                                     },
                                     callback
                                 });
@@ -372,7 +409,7 @@ export function useDAppBridge(endpoint: string, navigation: TypedNavigation, add
                 });
             }
         };
-    }, [cleanEndpoint, app, requestId, saveAppConnection, autoConnect, removeInjectedConnection, handleLedgerRequest]);
+    }, [cleanEndpoint, app, account, connectEvent, isLedger, requestId, saveAppConnection, autoConnect, removeInjectedConnection, handleLedgerRequest]);
 
     const [ref, injectedJavaScriptBeforeContentLoaded, onMessage, sendEvent] =
         useWebViewBridge<TonConnectInjectedBridge, WalletEvent>(bridgeObject);

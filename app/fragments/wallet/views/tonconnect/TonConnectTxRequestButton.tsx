@@ -49,10 +49,11 @@ export const TonConnectTxRequestButton = memo((props: TonConnectTxRequestButtonP
             // Callback to report the result of the transaction
             const resultCallback = async (
                 ok: boolean,
-                result: Cell | null
+                result: Cell | null,
+                unknown?: boolean
             ) => {
                 try {
-                    await connectCallback(ok, result, prepared.request, prepared.sessionCrypto);
+                    await connectCallback(ok, result, prepared.request, prepared.sessionCrypto, unknown);
                 } catch (error) {
                     toaster.show({
                         message: !ok
@@ -73,13 +74,14 @@ export const TonConnectTxRequestButton = memo((props: TonConnectTxRequestButtonP
                 order: {
                     type: 'order',
                     messages: prepared.messages,
-                    app: (prepared.app && prepared.app) ? {
+                    app: {
                         title: prepared.app.name,
                         domain: extractDomain(prepared.app.url),
                         url: prepared.app.url,
-                    } : undefined,
+                    },
                     validUntil: prepared.validUntil
                 },
+                request: { owner: prepared.owner, from: request.from, id: request.id, appUrl: prepared.app.url },
                 callback: resultCallback
             });
         }

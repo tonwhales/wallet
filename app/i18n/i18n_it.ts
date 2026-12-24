@@ -240,6 +240,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "memoRequired": "Aggiungi un memo/tag per evitare di perdere fondi",
             "holdersMemoRequired": "Tag/MEMO",
             "memoChange": "Cambia memo/tag in \"{{memo}}\"",
+            "statusUnknown": "Stato del trasferimento sconosciuto. Controlla la cronologia del portafoglio prima di riprovare per evitare di pagare due volte.",
             "gaslessFailed": "Invio della transazione fallito",
             "gaslessFailedMessage": "Riprova o contatta il supporto",
             "gaslessFailedEstimate": "Stima delle commissioni fallita, riprova più tardi o contatta il supporto",

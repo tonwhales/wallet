@@ -6,6 +6,8 @@ import { queryClient } from "../../clients";
 import { useSetAppState, useSetBiometricsState, useSetPasscodeState } from "../appstate";
 import { useClearHolders } from "../holders";
 import { useNetwork } from "../network";
+import { useLockAppWithAuthState } from "../settings/useLockAppWithAuthState";
+import { dropWalletLink } from "../../../utils/dropWalletLink";
 
 export function useLogoutAndReset() {
     const { isTestnet } = useNetwork();
@@ -13,6 +15,7 @@ export function useLogoutAndReset() {
     const setAppState = useSetAppState();
     const setBiometricsState = useSetBiometricsState();
     const setPasscodeState = useSetPasscodeState();
+    const [, setLockAppWithAuth] = useLockAppWithAuthState();
 
     return (full?: boolean) => {
         const appState = getAppState();
@@ -22,6 +25,7 @@ export function useLogoutAndReset() {
         mixpanelFlush(isTestnet);
 
         if (full) {
+            dropWalletLink();
             storage.clearAll();
             sharedStoragePersistence.clearAll();
             storagePersistence.clearAll();
@@ -30,6 +34,8 @@ export function useLogoutAndReset() {
             setAppState({ addresses: [], selected: -1 }, isTestnet);
             setBiometricsState(BiometricsState.NotSet);
             setPasscodeState(PasscodeState.NotSet);
+            // Its stored value is erased above, the one in memory is not
+            setLockAppWithAuth(false);
             return;
         }
 
@@ -38,6 +44,7 @@ export function useLogoutAndReset() {
 
             clearHolders(selected.address.toString({ testOnly: isTestnet }));
 
+            dropWalletLink();
             storage.clearAll();
             sharedStoragePersistence.clearAll();
             storagePersistence.clearAll();
@@ -45,6 +52,8 @@ export function useLogoutAndReset() {
             setAppState({ addresses: [], selected: -1 }, isTestnet);
             setBiometricsState(BiometricsState.NotSet);
             setPasscodeState(PasscodeState.NotSet);
+            // Its stored value is erased above, the one in memory is not
+            setLockAppWithAuth(false);
             return;
         }
 

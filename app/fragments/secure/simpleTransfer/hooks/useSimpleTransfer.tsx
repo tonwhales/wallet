@@ -25,6 +25,8 @@ import { Alert, Keyboard, Platform } from 'react-native';
 import { contractFromPublicKey } from '../../../../engine/contractFromPublicKey';
 import { useExtraCurrency } from '../../../../engine/hooks/jettons/useExtraCurrency';
 import { TonTransferParams } from '../SimpleTransferFragment';
+import { TransferRequestGuard } from '../../transfer/transferRequest';
+import { StackActions } from '@react-navigation/native';
 import { useLedgerTransport } from '../../../ledger/components/TransportContext';
 import { useAddressFormatsHistory } from '../../../../engine/hooks';
 import { useQRCodeHandler } from '../../../../engine/hooks/qrcode/useQRCodeHandler';
@@ -49,6 +51,7 @@ export type SimpleTransferAsset = {
 
 type Options = {
     params: TonTransferParams;
+    guard?: TransferRequestGuard;
 }
 
 export enum SelectedInput {
@@ -57,7 +60,7 @@ export enum SelectedInput {
     COMMENT = 2,
 }
 
-export const useSimpleTransfer = ({ params }: Options) => {
+export const useSimpleTransfer = ({ params, guard }: Options) => {
     const navigation = useTypedNavigation();
     const network = useNetwork();
     const isLedger = useIsLedgerRoute();
@@ -408,9 +411,10 @@ export const useSimpleTransfer = ({ params }: Options) => {
         validAmount,
         walletVersion,
         callback: params?.callback,
+        request: params?.request,
     });
 
-    const doSend = useCallback(async () => {
+    const openTransfer = useCallback(async () => {
         if (!doSendData.current) return;
 
         const {
@@ -427,6 +431,7 @@ export const useSimpleTransfer = ({ params }: Options) => {
             validAmount,
             walletVersion,
             callback,
+            request,
         } = doSendData.current;
 
         if (validAmount === null || validAmount < 0n) {
@@ -485,6 +490,9 @@ export const useSimpleTransfer = ({ params }: Options) => {
             if (!allowSendingZero) return;
         }
 
+        // The screen may be closed or another account selected by now
+        if (guard && !guard.canSend(!isLedger && !!request && !!callback)) return;
+
         setSelectedInput(null);
         // Dismiss keyboard for iOS
         if (Platform.OS === 'ios') Keyboard.dismiss();
@@ -492,6 +500,25 @@ export const useSimpleTransfer = ({ params }: Options) => {
 
         if (isLedger) {
             navigation.replace('LedgerSignTransfer', { text: null, order: order as LedgerOrder });
+            return;
+        }
+
+        if (guard) {
+            // The confirmation takes the place of this screen and answers from here on. If this one
+            // stayed under it, a transfer the page was told is rejected could be confirmed again.
+            // The target keeps a lock above this screen in its place
+            if (!guard.dispatch()) return;
+            navigation.base.dispatch({
+                ...StackActions.replace('Transfer', {
+                    text: commentString,
+                    order: order as Order,
+                    request,
+                    callback,
+                    back,
+                    useGasless: supportsGaslessTransfer
+                }),
+                target: navigation.base.getState().key
+            });
             return;
         }
 
@@ -503,6 +530,20 @@ export const useSimpleTransfer = ({ params }: Options) => {
             back: back ? back + 1 : undefined,
             useGasless: supportsGaslessTransfer
         });
+    }, []);
+
+    const doSend = useCallback(async () => {
+        if (!guard) {
+            return openTransfer();
+        }
+        if (!guard.start()) {
+            return;
+        }
+        try {
+            await openTransfer();
+        } finally {
+            guard.stop();
+        }
     }, []);
 
     const isTargetLedger = useMemo(() => {

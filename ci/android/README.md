@@ -22,7 +22,7 @@ The default configuration targets on-demand Linux x86-64 Docker agents with more
 | Android release | `env.ANDROID_UPLOAD_KEY_ALIAS` | Alias in that keystore |
 | Android release | `env.ANDROID_UPLOAD_CERT_SHA256` | SHA-256 displayed for the **Upload key certificate** in Play Console |
 | Android release | `env.PLAY_SERVICE_ACCOUNT_JSON` | Service account credentials with the Google Play Developer API enabled and **Release apps to testing tracks** granted for this app |
-| Android release | `env.ANDROID_PLAY_VERSION_FLOOR` | Highest version code already uploaded in Play Console for the app being released. Use the higher value if publishing both flavors from this configuration |
+| Android candidate and release | `env.ANDROID_PLAY_VERSION_FLOOR` | Highest version code already uploaded in Play Console for the app being released. Use the higher value if publishing both flavors from this configuration |
 
 ## Public repository
 
@@ -34,7 +34,7 @@ The candidate and release configurations' integration parameters populate `asset
 
 ## Verify the pipeline before adding Play credentials
 
-**Android: develop unsigned candidate** runs automatically for the exact `develop` branch after these settings are installed. It publishes only `app-netmain-candidate.aab`. Provide the app integration values at build configuration scope. Keep upload credentials and Play permissions out of this project’s inherited parameters. The VCS trigger does not authorize distribution.
+**Android: develop unsigned candidate** runs automatically for the exact `develop` branch after these settings are installed. Set the build counter above both `VERSION_CODE` and the highest uploaded Play code before enabling this job. It publishes only `app-netmain-candidate.aab`. Provide the app integration values at build configuration scope. Keep upload credentials and Play permissions out of this project’s inherited parameters. The VCS trigger does not authorize distribution.
 
 **Android: release rehearsal** runs manually. It builds the same `netmain` release variant with the checked-in integration placeholders and generates a one-time keystore inside the job. Download `app-netmain-rehearsal.aab` from the build artifacts and check the signing fingerprint in the build log.
 

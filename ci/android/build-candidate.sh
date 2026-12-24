@@ -13,6 +13,14 @@ if [[ -n "${ANDROID_UPLOAD_STORE_FILE:-}${ANDROID_UPLOAD_KEYSTORE_BASE64:-}${AND
 fi
 
 cd "$(dirname "$0")/../../android"
+repo_code="$(tr -d '[:space:]' < ../VERSION_CODE)"
+play_floor="${ANDROID_PLAY_VERSION_FLOOR:-0}"
+for floor in "$repo_code" "$play_floor"; do
+  if [[ ! "$floor" =~ ^(0|[1-9][0-9]{0,9})$ ]] || (( ANDROID_VERSION_CODE <= floor )); then
+    echo "Use a candidate code above VERSION_CODE and the highest uploaded Play code" >&2
+    exit 1
+  fi
+done
 ./gradlew --no-daemon bundleNetmainRelease "$@"
 dir=app/build/outputs/bundle/netmainRelease
 aab="$dir/app-netmain-release.aab"

@@ -178,6 +178,7 @@ val androidCandidate = BuildType({
 
     params {
         param("env.ANDROID_VERSION_CODE", "%build.counter%")
+        param("env.ANDROID_PLAY_VERSION_FLOOR", "")
     }
 
     vcs {

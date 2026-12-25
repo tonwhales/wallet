@@ -7,6 +7,7 @@ import { AddressContact } from "../../engine/hooks/contacts/useAddressBook";
 import { TypedNavigation } from "../../utils/useTypedNavigation";
 import { useClient4, useConfig, useTheme } from "../../engine/hooks";
 import { DNS_CATEGORY_WALLET, resolveDomain, validateDomain } from "../../utils/dns/dns";
+import { DirectionContext } from "../../i18n/direction";
 import { t } from "../../i18n/t";
 import { KnownWallet } from "../../secure/KnownWallets";
 import { ReAnimatedCircularProgress } from "../CircularProgress/ReAnimatedCircularProgress";
@@ -368,6 +369,8 @@ export const AddressDomainInput = memo(forwardRef(({
         inputAction
     }), [inputAction]);
 
+    const showAddress = !!textInput && (textInput === target || !!domain);
+    const isRTL = React.useContext(DirectionContext) === 'rtl';
     const valueNotEmptyShared = useSharedValue(0);
 
     const labelHeight = useSharedValue(0);
@@ -383,20 +386,24 @@ export const AddressDomainInput = memo(forwardRef(({
     };
 
     const labelAnimStyle = useAnimatedStyle(() => {
+        const pivotX = (isRTL ? -1 : 1) * labelWidth.value / 2;
+        const pivotY = labelHeight.value / 2 + 36;
         return {
             transform: [
-                { translateX: interpolate(valueNotEmptyShared.value, [0, 1], [0, -labelWidth.value / 2]) },
-                { translateY: interpolate(valueNotEmptyShared.value, [0, 1], [0, -labelHeight.value * 2]) },
+                { translateX: interpolate(valueNotEmptyShared.value, [0, 1], [0, -pivotX]) },
+                { translateY: interpolate(valueNotEmptyShared.value, [0, 1], [0, -pivotY]) },
                 { scale: interpolate(valueNotEmptyShared.value, [0, 1], [1, 0.8]) },
-                { translateX: interpolate(valueNotEmptyShared.value, [0, 1], [0, labelWidth.value / 2]) },
-                { translateY: interpolate(valueNotEmptyShared.value, [0, 1], [0, labelHeight.value * 2]) },
+                { translateX: interpolate(valueNotEmptyShared.value, [0, 1], [0, pivotX]) },
+                { translateY: interpolate(valueNotEmptyShared.value, [0, 1], [0, pivotY]) },
             ],
         }
     });
 
+    const fieldStyle = useAnimatedStyle(() => ({ minHeight: Math.max(26, labelHeight.value) }));
+
     const labelShiftStyle = useAnimatedStyle(() => {
         return {
-            height: interpolate(valueNotEmptyShared.value, [0, 1], [0, 14]),
+            height: interpolate(valueNotEmptyShared.value, [0, 1], [0, labelHeight.value * 0.8]),
         }
     });
 
@@ -466,22 +473,19 @@ export const AddressDomainInput = memo(forwardRef(({
     }, []);
 
     return (
-        <View
-            style={{
+        <Animated.View
+            style={[fieldStyle, {
                 position: 'relative',
                 flexDirection: 'row',
                 alignItems: 'center',
-                minHeight: 26,
-                flexShrink: 1
-            }}
+                flex: 1
+            }]}
         >
-            <View style={{
-                position: 'absolute', top: 0, right: 0, left: 0,
-                paddingHorizontal: 16, marginLeft: -16
+            <View pointerEvents="none" style={{
+                position: 'absolute', top: 0, start: 0, end: 56
             }}>
-                <Animated.View onLayout={handleLayout} style={[labelAnimStyle, { maxWidth: '85%' }]}>
+                <Animated.View onLayout={handleLayout} style={labelAnimStyle}>
                     <Text
-                        numberOfLines={1}
                         style={[
                             { color: theme.textSecondary },
                             Typography.regular17_24
@@ -493,11 +497,13 @@ export const AddressDomainInput = memo(forwardRef(({
             </View>
             <View style={{ width: '100%', flex: 1, flexShrink: 1 }}>
                 <Animated.View style={labelShiftStyle} />
-                <View style={{ justifyContent: 'center', gap: 4, paddingRight: 56 }}>
+                <View style={{ justifyContent: 'center', gap: 4, paddingEnd: 56 }}>
                     <TextInput
                         ref={animatedRef}
                         value={textInput}
                         style={[{
+                            writingDirection: showAddress ? 'ltr' : 'auto',
+                            direction: showAddress ? 'ltr' : 'inherit',
                             color: theme.textPrimary,
                             marginHorizontal: 0, marginVertical: 0,
                             paddingBottom: 0, paddingTop: 0, paddingVertical: 0, paddingLeft: 0, paddingRight: 0,
@@ -529,7 +535,8 @@ export const AddressDomainInput = memo(forwardRef(({
                                         flexShrink: 1,
                                         textAlignVertical: 'bottom',
                                         color: theme.textSecondary,
-                                        textAlign: 'left'
+                                        textAlign: 'left',
+                                        writingDirection: 'ltr', direction: 'ltr'
                                     },
                                     Typography.regular17_24
                                 ]}
@@ -541,7 +548,7 @@ export const AddressDomainInput = memo(forwardRef(({
                 </View>
             </View>
             <View style={{
-                position: 'absolute', top: 0, right: 0, bottom: 0,
+                position: 'absolute', top: 0, end: 0, bottom: 0,
                 justifyContent: 'center', alignItems: 'center'
             }}>
                 <RightActions
@@ -552,7 +559,7 @@ export const AddressDomainInput = memo(forwardRef(({
                     clear={clear}
                 />
             </View>
-        </View>
+        </Animated.View>
     );
 }));
 

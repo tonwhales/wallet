@@ -101,7 +101,9 @@ export const ProductsFragment = fragment(() => {
                             navigation.navigateStakingPools()
                         }}
                         reverse
-                        title={t('products.staking.title')}
+                        multiline
+                        fullWidthTitle
+                        title={t('products.staking.title').replace(' (', '\n(')}
                         subtitle={network.isTestnet ? t('products.staking.subtitle.devPromo') : t("products.staking.subtitle.join", { apy: apyWithFee ?? '8', tokenName: NATIVE_DISPLAY_SYMBOL })}
                         illustration={require('@assets/banners/banner-staking.webp')}
                         style={{ backgroundColor: theme.surfaceOnElevation }}

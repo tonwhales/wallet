@@ -78,6 +78,7 @@ export const SelectExchangeFragment = fragment(() => {
             })} />
 
             <ScreenHeader
+                fitTitle
                 title={t('common.exchanges')}
                 onBackPressed={navigation.goBack}
                 style={{ paddingHorizontal: 16 }}

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { Platform, View, Text } from "react-native";
+import { Platform, ScrollView, View, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RoundButton } from "../components/RoundButton";
 import { fragment } from "../fragment";
@@ -64,7 +64,7 @@ export const LogoutFragment = fragment(() => {
 
     return (
         <View style={{
-            flexGrow: 1,
+            flex: 1,
             paddingBottom: safeArea.bottom
         }}>
             <StatusBar style={Platform.select({
@@ -72,6 +72,7 @@ export const LogoutFragment = fragment(() => {
                 ios: 'light'
             })} />
             <ScreenHeader
+                fitTitle
                 title={t('settings.disconnectWallet')}
                 onBackPressed={navigation.goBack}
                 style={[
@@ -79,7 +80,10 @@ export const LogoutFragment = fragment(() => {
                     Platform.select({ android: { marginTop: safeArea.top } })
                 ]}
             />
-            <View style={{ paddingHorizontal: 16, flexGrow: 1, marginTop: 16 }}>
+            <ScrollView
+                style={{ flex: 1, marginTop: 16 }}
+                contentContainerStyle={{ paddingHorizontal: 16, flexGrow: 1 }}
+            >
                 <View style={{
                     backgroundColor: 'rgba(255, 65, 92, 0.10)',
                     borderRadius: 20, padding: 20,
@@ -117,6 +121,7 @@ export const LogoutFragment = fragment(() => {
                     />
                     <ItemButton
                         leftIcon={require('@assets/ic-backup.png')}
+                        multiline
                         title={t('settings.backupKeys')}
                         onPress={() => navigation.navigate('WalletBackupLogout', { back: true })}
                     />
@@ -124,13 +129,14 @@ export const LogoutFragment = fragment(() => {
                 <View style={{ flexGrow: 1 }} />
                 <View style={{ marginBottom: 16 }}>
                     <RoundButton
+                        multiline
                         title={t('settings.disconnectWalletWithName', { name: shortWalletName })}
                         onPress={showLogoutActSheet}
                         display={'default'}
                         style={{ marginBottom: 16 }}
                     />
                 </View>
-            </View>
+            </ScrollView>
         </View>
     );
 });

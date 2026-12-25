@@ -140,19 +140,20 @@ export const ScreenHeader = memo((
         })
     }, [options]);
 
-    const fitBackTitle = fitTitle && title && onBackPressed && !leftButton && !rightButton && !onClosePressed && !titleComponent;
+    const fitSingleTitle = fitTitle && title && !leftButton && !rightButton && !titleComponent
+        && !!onBackPressed !== !!onClosePressed;
     return (
         <View style={[{ width: '100%' }, style]}>
             <View style={{
                 flexDirection: 'row', alignItems: 'center',
-                ...(fitBackTitle ? { minHeight: 44 } : { height: 44 }),
+                ...(fitSingleTitle ? { minHeight: 44 } : { height: 44 }),
                 marginTop: 14
             }}>
                 <View style={{
-                    ...(fitBackTitle ? { flex: 1, paddingHorizontal: 40 } : { position: 'absolute' as const, top: 0, bottom: 0, left: 0, right: 0 }),
+                    ...(fitSingleTitle ? { flex: 1, paddingHorizontal: onClosePressed ? 56 : 40 } : { position: 'absolute' as const, top: 0, bottom: 0, left: 0, right: 0 }),
                     justifyContent: 'center', alignItems: 'center'
                 }}>
-                    {fitBackTitle ? (
+                    {fitSingleTitle ? (
                         <FittedTitle title={title} color={textColor ?? theme.textPrimary} style={titleStyle} />
                     ) : !!title && !titleComponent && (
                         <PerfText style={[{ color: textColor ?? theme.textPrimary, maxWidth: '60%' }, Typography.semiBold17_24, titleStyle]}
@@ -165,14 +166,14 @@ export const ScreenHeader = memo((
                     {titleComponent}
                 </View>
                 {!!onBackPressed && !leftButton && (
-                    <BackButton onPress={onBackPressed} style={fitBackTitle ? { position: 'absolute', start: 0 } : undefined} />
+                    <BackButton onPress={onBackPressed} style={fitSingleTitle ? { position: 'absolute', start: 0 } : undefined} />
                 )}
                 {!!onClosePressed && !rightButton && (
                     <>
-                        <View style={{ flexGrow: 1 }} />
+                        {!fitSingleTitle && <View style={{ flexGrow: 1 }} />}
                         <CloseButton
                             onPress={onClosePressed}
-                            style={[{ marginRight: 16 }, closeButtonStyle]}
+                            style={[{ marginEnd: 16 }, fitSingleTitle ? { position: 'absolute', end: 0 } : undefined, closeButtonStyle]}
                         />
                     </>
                 )}

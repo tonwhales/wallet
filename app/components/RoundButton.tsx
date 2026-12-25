@@ -17,6 +17,7 @@ export const RoundButton = memo((props: {
     size?: RoundButtonSize,
     display?: RoundButtonDisplay,
     title?: string,
+    multiline?: boolean,
     subtitle?: string,
     style?: StyleProp<ViewStyle>,
     disabled?: boolean,
@@ -72,7 +73,12 @@ export const RoundButton = memo((props: {
             onPress={doAction}
         >
             {(p) => (
-                <PerfView style={{ height: size.height - 2, alignItems: 'center', justifyContent: 'center', minWidth: 64, paddingHorizontal: 16, }}>
+                <PerfView style={{
+                    ...(props.multiline
+                        ? { minHeight: size.height - 2, paddingVertical: size === sizes.large ? 12 : 2 }
+                        : { height: size.height - 2 }),
+                    alignItems: 'center', justifyContent: 'center', minWidth: 64, paddingHorizontal: 16,
+                }}>
                     {doLoading && !props.loadingStatus && (
                         <PerfView style={{
                             position: 'absolute',
@@ -112,12 +118,13 @@ export const RoundButton = memo((props: {
                             />
                         )}
                         {!doLoading && props.icon && (<PerfView style={{ marginRight: 10 }}>{props.icon}</PerfView>)}
-                        <PerfView style={{ justifyContent: 'center', alignItems: 'center' }}>
+                        <PerfView style={{ justifyContent: 'center', alignItems: 'center', flexShrink: props.multiline ? 1 : undefined }}>
                             <Text
                                 style={[
                                     iOSUIKit.title3,
                                     {
                                         marginTop: size.pad,
+                                        textAlign: props.multiline ? 'center' : undefined,
                                         opacity: doLoading
                                             ? 0
                                             : props.disabled && !props.overrideDisabledDisplay
@@ -129,7 +136,7 @@ export const RoundButton = memo((props: {
                                         includeFontPadding: false
                                     }
                                 ]}
-                                numberOfLines={1}
+                                numberOfLines={props.multiline ? undefined : 1}
                                 ellipsizeMode='tail'
                             >
                                 {props.title}

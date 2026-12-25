@@ -86,6 +86,7 @@ export const LedgerSignDataFragment = fragment(() => {
         <View style={{ flexGrow: 1, alignItems: 'center' }}>
             <ScreenHeader
                 onClosePressed={navigation.goBack}
+                fitTitle
                 title={t('devTools.ledger.title')}
             />
             <ScrollView
@@ -98,7 +99,7 @@ export const LedgerSignDataFragment = fragment(() => {
             >
                 <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surfaceOnDark, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, flexShrink: 1 }}>
                     <Text
-                        style={[{ color: theme.textPrimary, flexShrink: 1, marginRight: 8 }, Typography.medium17_24]}
+                        style={[{ color: theme.textOnsurfaceOnDark, flexShrink: 1, marginRight: 8 }, Typography.medium17_24]}
                         ellipsizeMode='tail'
                         numberOfLines={1}
                     >
@@ -109,6 +110,7 @@ export const LedgerSignDataFragment = fragment(() => {
                 {!addr ? (
                     <RoundButton
                         display={'text'}
+                        multiline
                         title={t('hardwareWallet.actions.connect')}
                         onPress={ledgerContext.onShowLedgerConnectionError}
                     />

@@ -264,6 +264,7 @@ export const SettingsFragment = fragment(() => {
                     />
                     <ItemButton
                         leftIconComponent={<IcTelegram width={24} height={24} />}
+                        multiline
                         title={t('settings.telegram')}
                         onPress={() => openWithInApp('https://t.me/tonhub')}
                     />
@@ -288,6 +289,7 @@ export const SettingsFragment = fragment(() => {
                     />
                     <ItemButton
                         leftIconComponent={<IcPrivacy width={24} height={24} />}
+                        multiline
                         title={t('settings.privacyPolicy')}
                         onPress={() => navigation.navigate('Privacy')}
                     />

@@ -1,4 +1,5 @@
 import { StyleProp, Text, TextStyle } from "react-native";
+import { useLtrSpan } from "../i18n/direction";
 import { fromBnWithDecimals } from "../utils/withDecimals";
 import { getNumberFormatSettings } from "react-native-localize";
 
@@ -64,6 +65,7 @@ export function ValueComponent(props: {
     prefix?: string,
     forcePrecision?: boolean,
 }) {
+    const span = useLtrSpan();
     let t: string;
     const { decimalSeparator } = getNumberFormatSettings();
     t = fromBnWithDecimals(props.value, props.decimals);
@@ -84,12 +86,13 @@ export function ValueComponent(props: {
         }
         t = parts.join(' ');
         return (
-            <Text style={props.fontStyle}>{t}
+            <Text style={props.fontStyle}>{span.start}{t}
                 {props.suffix && (
                     <Text style={props.centFontStyle}>
                         {props.suffix}
                     </Text>
                 )}
+                {span.end}
             </Text>
         );
     }
@@ -132,17 +135,18 @@ export function ValueComponent(props: {
     // Check if the numerical value is less than the smallest representable value
     if (numericalValue > 0 && numericalValue < smallestRepresentableValue) {
         return (
-            <Text style={props.fontStyle}>
+            <Text style={props.fontStyle}>{span.start}
                 {`${props.prefix || ''}<0${decimalSeparator}`}
                 <Text style={[props.centFontStyle]}>
                     {`${'0'.repeat(precision - 1)}1${props.suffix || ''}`}
                 </Text>
+                {span.end}
             </Text>
         );
     }
 
     return (
-        <Text style={props.fontStyle}>
+        <Text style={props.fontStyle}>{span.start}
             <Text>
                 {`${props.prefix || ''}${r}`}
             </Text>
@@ -152,6 +156,7 @@ export function ValueComponent(props: {
                     precision // Show only the last decimal places
                 )}${props.suffix || ''}`}
             </Text>
+            {span.end}
         </Text>
     );
 }

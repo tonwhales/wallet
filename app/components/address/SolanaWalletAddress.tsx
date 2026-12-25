@@ -1,4 +1,5 @@
 import React, { memo, useCallback } from "react";
+import { useLtrSpan } from "../../i18n/direction";
 import { NativeSyntheticEvent, Platform, Pressable, StyleProp, Text, TextProps, TextStyle, View, ViewStyle } from "react-native";
 import ContextMenu, { ContextMenuAction, ContextMenuOnPressNativeEvent } from "react-native-context-menu-view";
 import { t } from "../../i18n/t";
@@ -34,6 +35,7 @@ export const SolanaWalletAddress = memo((props: {
     withCopyIcon?: boolean,
     addressNameType?: AddressNameType,
 }) => {
+    const span = useLtrSpan();
     const toaster = useToaster();
     const theme = useTheme();
     const { address, value, copyToastProps } = props;
@@ -135,7 +137,7 @@ export const SolanaWalletAddress = memo((props: {
                                 ellipsizeMode={'middle'}
                                 {...props.textProps}
                             >
-                                {ellipsiseAddress(address, typeof props.elipsise === 'boolean' ? undefined : props.elipsise)}
+                                {span.start}{ellipsiseAddress(address, typeof props.elipsise === 'boolean' ? undefined : props.elipsise)}{span.end}
                             </Text>
                         ) : (
                             <>
@@ -150,7 +152,7 @@ export const SolanaWalletAddress = memo((props: {
                                     {...props.textProps}
                                     numberOfLines={1}
                                 >
-                                    {address.slice(0, address.length / 2)}
+                                    {span.start}{address.slice(0, address.length / 2)}{span.end}
                                 </Text>
                                 <Text
                                     style={[
@@ -163,7 +165,7 @@ export const SolanaWalletAddress = memo((props: {
                                     {...props.textProps}
                                     numberOfLines={1}
                                 >
-                                    {address.slice(address.length / 2, address.length)}
+                                    {span.start}{address.slice(address.length / 2, address.length)}{span.end}
                                 </Text>
                             </>
                         )}
@@ -174,7 +176,7 @@ export const SolanaWalletAddress = memo((props: {
                     style={({ pressed }) => {
                         return [
                             props.style,
-                            { opacity: (pressed && props.copyOnPress) ? 0.5 : 1, flexDirection: 'row', alignItems: 'center' }
+                            { opacity: (pressed && props.copyOnPress) ? 0.5 : 1, direction: 'ltr', flexDirection: 'row', alignItems: 'center' }
                         ]
                     }}
                     onPress={props.copyOnPress ? onCopy : undefined}
@@ -194,7 +196,7 @@ export const SolanaWalletAddress = memo((props: {
                             ellipsizeMode={'middle'}
                             {...props.textProps}
                         >
-                            {ellipsiseAddress(address, typeof props.elipsise === 'boolean' ? undefined : props.elipsise)}
+                            {span.start}{ellipsiseAddress(address, typeof props.elipsise === 'boolean' ? undefined : props.elipsise)}{span.end}
                         </Text>
                     ) : (
                         <>
@@ -209,7 +211,7 @@ export const SolanaWalletAddress = memo((props: {
                                 {...props.textProps}
                                 numberOfLines={1}
                             >
-                                {address.slice(0, address.length / 2)}
+                                {span.start}{address.slice(0, address.length / 2)}{span.end}
                             </Text>
                             <Text
                                 style={[
@@ -226,7 +228,7 @@ export const SolanaWalletAddress = memo((props: {
                                 {...props.textProps}
                                 numberOfLines={1}
                             >
-                                {address.slice(address.length / 2, address.length)}
+                                {span.start}{address.slice(address.length / 2, address.length)}{span.end}
                             </Text>
                         </>
                     )}

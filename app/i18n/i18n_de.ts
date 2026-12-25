@@ -979,6 +979,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "confirm": {
         "logout": {
             "title": "Sind Sie sicher, dass Sie Ihre Geldbörse von dieser App trennen und alle Daten aus der App löschen möchten?",
+            "selectedWalletMessage": "Nur diese Wallet wird von diesem Gerät entfernt. Vergewissern Sie sich vorher, dass Sie ihre Wiederherstellungsphrase gesichert haben.",
             "message": "Diese Aktion führt dazu, dass alle Konten von diesem Gerät gelöscht werden. Stellen Sie sicher, dass Sie Ihre 24 geheimen Wörter gesichert haben, bevor Sie fortfahren."
         },
         "changeCurrency": "Primäre Währung auf {{currency}} wechseln"
@@ -1147,6 +1148,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "hasUSDTBalanceMessage": "Um das Konto zu löschen, senden Sie Ihre USDT bitte an ein anderes Wallet."
         },
         "confirm": {
+            "selectedWalletTitle": "Ausgewählte Wallet löschen?",
+            "selectedWalletMessage": "Nur diese Wallet wird aus der App gelöscht. Alle GRAM aus dieser Wallet werden an die angegebene Adresse übertragen.\nBitte überprüfen Sie die Empfängeradresse sorgfältig, bevor Sie fortfahren. Bei dieser Transaktion fallen übliche Blockchain-Gebühren an.",
             "title": "Sind Sie sicher, dass Sie Ihr Konto und alle Daten aus dieser Anwendung löschen möchten?",
             "message": "Diese Aktion löscht Ihr Konto und alle Daten aus dieser Anwendung und überträgt alle Ihre GRAM-Coins an die angegebene Wallet-Adresse.\nBitte überprüfen Sie die Empfängeradresse sorgfältig, bevor Sie fortfahren. Bei dieser Transaktion fallen übliche Blockchain-Gebühren an."
         },

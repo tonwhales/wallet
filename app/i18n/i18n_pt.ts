@@ -979,6 +979,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "confirm": {
         "logout": {
             "title": "Tem a certeza de que deseja desligar a carteira desta aplicação e eliminar todos os seus dados da aplicação?",
+            "selectedWalletMessage": "Apenas esta carteira será removida deste dispositivo. Antes de a desligar, confirme que guardou a frase de recuperação.",
             "message": "Esta ação eliminará todas as contas deste dispositivo. Antes de prosseguir, certifique-se de que fez uma cópia de segurança das suas 24 palavras secretas."
         },
         "changeCurrency": "Alterar moeda principal para {{currency}}"
@@ -1147,6 +1148,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "hasUSDTBalanceMessage": "Para eliminar a conta, envie os seus USDT para outra carteira."
         },
         "confirm": {
+            "selectedWalletTitle": "Eliminar a carteira selecionada?",
+            "selectedWalletMessage": "Apenas esta carteira será eliminada da aplicação. Todos os GRAM desta carteira serão transferidos para o endereço que indicou.\nPor favor, verifique cuidadosamente o endereço do destinatário antes de prosseguir. A taxa padrão da blockchain será cobrada por esta transação.",
             "title": "Tem a certeza de que deseja eliminar a sua conta e todos os dados desta aplicação?",
             "message": "Esta ação eliminará a sua conta e todos os dados desta aplicação e transferirá todas as suas moedas GRAM para o endereço da carteira especificado.\nPor favor, verifique cuidadosamente o endereço do destinatário antes de prosseguir. A taxa padrão da blockchain será cobrada por esta transação."
         },

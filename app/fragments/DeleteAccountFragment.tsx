@@ -18,7 +18,7 @@ import { fetchSeqno } from "../engine/api/fetchSeqno";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { ItemButton } from "../components/ItemButton";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { useAccountLite, useClient4, useNetwork, useSelectedAccount, useSupport, useTheme, useWalletName } from "../engine/hooks";
+import { useAccountLite, useAppState, useClient4, useNetwork, useSelectedAccount, useSupport, useTheme, useWalletName } from "../engine/hooks";
 import { beginCell, internal, storeMessage, external, Address, SendMode, toNano } from "@ton/core";
 import { getLastBlock } from "../engine/accountWatcher";
 import { useDeleteCurrentAccount } from "../engine/hooks/appstate/useDeleteCurrentAccount";
@@ -47,6 +47,7 @@ export const DeleteAccountFragment = fragment(() => {
     const navigation = useTypedNavigation();
     const authContext = useKeysAuth();
     const selected = useSelectedAccount();
+    const hasOtherWallets = useAppState().addresses.length > 1;
     const account = useAccountLite(selected?.address);
     const walletVersion = useWalletVersion();
     const specialJetton = useSpecialJetton(selected!.address);
@@ -233,13 +234,16 @@ export const DeleteAccountFragment = fragment(() => {
     }, [recipientString, account, onAccountDeleted]);
 
     const onContinue = useCallback(() => {
-        const options = [t('common.cancel'), t('deleteAccount.action')];
+        const options = [
+            t('common.cancel'),
+            hasOtherWallets ? t('settings.deleteWallet') : t('deleteAccount.action'),
+        ];
         const destructiveButtonIndex = 1;
         const cancelButtonIndex = 0;
 
         showActionSheetWithOptions({
-            title: t('deleteAccount.confirm.title'),
-            message: t('deleteAccount.confirm.message'),
+            title: hasOtherWallets ? t('deleteAccount.confirm.selectedWalletTitle') : t('deleteAccount.confirm.title'),
+            message: hasOtherWallets ? t('deleteAccount.confirm.selectedWalletMessage') : t('deleteAccount.confirm.message'),
             options,
             destructiveButtonIndex,
             cancelButtonIndex,
@@ -255,7 +259,7 @@ export const DeleteAccountFragment = fragment(() => {
                     break;
             }
         });
-    }, [onDeleteAccount]);
+    }, [hasOtherWallets, showActionSheetWithOptions, onDeleteAccount]);
 
     return (
         <View style={{

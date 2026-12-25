@@ -979,6 +979,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "confirm": {
         "logout": {
             "title": "Êtes-vous sûr de vouloir déconnecter votre portefeuille de cette application et supprimer toutes vos données ?",
+            "selectedWalletMessage": "Seul ce portefeuille sera retiré de cet appareil. Avant de le déconnecter, vérifiez que vous avez sauvegardé sa phrase de récupération.",
             "message": "Cette action supprimera tous les comptes de cet appareil. Assurez-vous d'avoir sauvegardé vos 24 mots secrets avant de continuer."
         },
         "changeCurrency": "Changer la devise principale en {{currency}}"
@@ -1147,6 +1148,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "hasUSDTBalanceMessage": "Pour supprimer le compte, envoyez vos USDT vers un autre portefeuille."
         },
         "confirm": {
+            "selectedWalletTitle": "Supprimer le portefeuille sélectionné ?",
+            "selectedWalletMessage": "Seul ce portefeuille sera supprimé de l’application. Tous les GRAM de ce portefeuille seront transférés à l’adresse indiquée.\nVérifiez bien l'adresse de réception. Des frais de blockchain standard seront appliqués.",
             "title": "Êtes-vous sûr de vouloir supprimer votre compte et toutes les données de cette application ?",
             "message": "Cette action supprimera votre compte et toutes les données de l'application et transférera tous vos coins GRAM vers l'adresse spécifiée.\nVérifiez bien l'adresse de réception. Des frais de blockchain standard seront appliqués."
         },

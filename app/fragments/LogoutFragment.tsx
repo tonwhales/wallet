@@ -8,7 +8,7 @@ import { useTypedNavigation } from "../utils/useTypedNavigation";
 import { useActionSheet } from "@expo/react-native-action-sheet";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { ItemButton } from "../components/ItemButton";
-import { useSupport, useTheme, useWalletName } from "../engine/hooks";
+import { useAppState, useSupport, useTheme, useWalletName } from "../engine/hooks";
 import { useDeleteCurrentAccount } from "../engine/hooks/appstate/useDeleteCurrentAccount";
 import { StatusBar } from "expo-status-bar";
 
@@ -20,6 +20,7 @@ export const LogoutFragment = fragment(() => {
     const safeArea = useSafeAreaInsets();
     const navigation = useTypedNavigation();
     const { shortWalletName } = useWalletName();
+    const hasOtherWallets = useAppState().addresses.length > 1;
     const { onSupport } = useSupport();
     const { showActionSheetWithOptions } = useActionSheet();
     const onAccountDeleted = useDeleteCurrentAccount();
@@ -30,15 +31,20 @@ export const LogoutFragment = fragment(() => {
         if (isShown) {
             return;
         }
-        const options = [t('common.cancel'), t('deleteAccount.logOutAndDelete')];
+        const options = [
+            t('common.cancel'),
+            hasOtherWallets ? t('settings.disconnectWallet') : t('deleteAccount.logOutAndDelete'),
+        ];
         const destructiveButtonIndex = 1;
         const cancelButtonIndex = 0;
 
         setIsShown(true);
 
         showActionSheetWithOptions({
-            title: t('confirm.logout.title'),
-            message: t('confirm.logout.message'),
+            title: hasOtherWallets
+                ? t('settings.disconnectWalletWithName', { name: shortWalletName })
+                : t('confirm.logout.title'),
+            message: hasOtherWallets ? t('confirm.logout.selectedWalletMessage') : t('confirm.logout.message'),
             options,
             destructiveButtonIndex,
             cancelButtonIndex,
@@ -54,7 +60,7 @@ export const LogoutFragment = fragment(() => {
             }
             setIsShown(false);
         });
-    }, [isShown, onAccountDeleted]);
+    }, [isShown, hasOtherWallets, shortWalletName, showActionSheetWithOptions, onAccountDeleted]);
 
     return (
         <View style={{

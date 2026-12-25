@@ -981,6 +981,7 @@ export type LocalizationSchema = {
     confirm: {
         logout: {
             title: string,
+            selectedWalletMessage: string,
             message: string
         },
         changeCurrency: string
@@ -1149,6 +1150,8 @@ export type LocalizationSchema = {
             hasUSDTBalanceMessage: string
         },
         confirm: {
+            selectedWalletTitle: string,
+            selectedWalletMessage: string,
             title: string,
             message: string
         },

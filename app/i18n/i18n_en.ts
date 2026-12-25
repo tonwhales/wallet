@@ -979,6 +979,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "confirm": {
         "logout": {
             "title": "Are you sure you want to disconnect your wallet from this app and delete all your data from the app?",
+            "selectedWalletMessage": "Only this wallet will be removed from this device. Make sure you’ve backed up its recovery phrase first.",
             "message": "This action will result in deleting all accounts from this device. Make sure you have backed up your 24 secret words before proceeding."
         },
         "changeCurrency": "Change primary currency to {{currency}}"
@@ -1147,6 +1148,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "hasUSDTBalanceMessage": "In order to delete the account, please send your USDT to another wallet."
         },
         "confirm": {
+            "selectedWalletTitle": "Delete the selected wallet?",
+            "selectedWalletMessage": "Only this wallet will be deleted from the app. All GRAM in this wallet will be transferred to the address you specified.\nCheck the recipient address carefully before proceeding. A standard network fee applies.",
             "title": "Are you sure you want to delete your account and all data from this application?",
             "message": "This action will delete your account and all data from this application and transfer all your GRAM coins to the wallet address you specified.\nPlease check the recipient address carefully before proceeding. A standard blockchain fee is charged for this transaction."
         },

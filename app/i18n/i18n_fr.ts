@@ -69,7 +69,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "checkInternetConnection": "Vérifiez votre connexion internet",
         "reload": "Recharger",
         "errorOccurred": "Une erreur s'est produite : {{error}}",
-        "recent": "Récent",
+        "recent": "Adresses récentes",
         "ok": "OK",
         "attention": "Attention",
         "save": "Enregistrer",
@@ -92,7 +92,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "operation": "Opération",
         "description": "Description",
         "openSettings": "Ouvrir les paramètres",
-        "exchanges": "Échanges",
+        "exchanges": "Plateformes d’échange",
         "directDepositAddress": "Adresse de dépôt direct",
         "goBackTo": "Retour à {{name}}",
         "viewIn": "Afficher dans {{name}}",
@@ -112,13 +112,13 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "settings": {
         "version": "Version {{version}}",
         "title": "Plus",
-        "backupKeys": "Sauvegarder les clés",
+        "backupKeys": "Sauvegarder le portefeuille",
         "holdersAccounts": "Comptes de dépenses",
         "migrateOldWallets": "Migrer les anciens portefeuilles",
         "termsOfService": "Conditions d'utilisation",
         "privacyPolicy": "Politique de confidentialité",
         "developerTools": "Outils de développement",
-        "spamFilter": "Filtre SPAM",
+        "spamFilter": "Filtre antispam",
         "primaryCurrency": "Devise principale",
         "experimental": "Expérimental",
         "support": {
@@ -215,7 +215,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         },
         "holdersJettonWarning": "Transférez uniquement {{symbol}} à cette adresse, si vous envoyez un autre jeton, vous le perdrez.",
         "assets": "Jetons et comptes",
-        "fromExchange": "Dépôt depuis un échange",
+        "fromExchange": "Depuis une plateforme d’échange",
         "fromAnotherWallet": "Dépôt depuis un autre portefeuille",
         "otherCoins": "Autres jetons",
         "deposit": "Déposer sur"
@@ -241,7 +241,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "invalidTransaction": "Transaction invalide",
             "invalidTransactionMessage": "Veuillez vérifier les détails de la transaction",
             "memoRequired": "Ajoutez un mémo/tag pour éviter la perte de fonds",
-            "holdersMemoRequired": "Tag/MEMO",
+            "holdersMemoRequired": "Commentaire/MEMO",
             "memoChange": "Modifier le mémo/tag en \"{{memo}}\"",
             "gaslessFailed": "Échec de l'envoi de la transaction",
             "gaslessFailedMessage": "Veuillez réessayer ou contacter le support",
@@ -251,7 +251,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "gaslessCooldownWait": "Je vais attendre",
             "gaslessCooldownPayTon": "Payer le gaz en GRAM",
             "gaslessNotEnoughFunds": "Fonds insuffisants",
-            "gaslessNotEnoughFundsMessage": "Le montant du transfert sans gaz et les frais sont supérieurs à votre solde, essayez d'envoyer un montant plus petit ou contactez le support",
+            "gaslessNotEnoughFundsMessage": "Le montant du transfert sans gaz, frais compris, dépasse votre solde. Essayez d’envoyer un montant plus petit ou contactez le support",
             "gaslessTryLater": "Réessayez plus tard",
             "gaslessTryLaterMessage": "Vous pouvez réessayer plus tard ou contacter le support",
             "gaslessNotEnoughCoins": "{{fee}} de frais requis pour envoyer, il manque {{missing}}",
@@ -260,7 +260,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "ledgerErrorConnectionTitle": "Ledger n'est pas connecté",
             "ledgerErrorConnectionMessage": "Veuillez connecter Ledger et réessayer",
             "notEnoughGasTitle": "GRAM insuffisant pour couvrir les frais de gaz",
-            "notEnoughGasMessage": "Veuillez recharger votre portefeuille avec GRAM (au moins {{diff}} GRAM de plus est nécessaire) et réessayer"
+            "notEnoughGasMessage": "Veuillez recharger votre portefeuille en GRAM (il faut au moins {{diff}} GRAM de plus) et réessayer"
         },
         "changeJetton": "Basculer en {{symbol}}",
         "sendAll": "Max",
@@ -312,13 +312,13 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "insufficientTokenFunds": "Fonds de jetons insuffisants",
                 "rateLimited": "Nous rencontrons une forte demande, veuillez réessayer plus tard ou contacter le support",
                 "signingFailed": "Erreur de signature de la transaction",
-                "insufficientFundsForRentTitle": "Montant de la transaction inférieur au minimum",
-                "insufficientFundsForRent": "Fonds SOL insuffisants pour envoyer à: {{address}}, besoin de {{amount}} de plus",
+                "insufficientFundsForRentTitle": "Solde inférieur au minimum",
+                "insufficientFundsForRent": "Fonds SOL insuffisants pour un envoi à {{address}}. Solde minimum estimé : {{amount}}",
                 "blockhashExpired": "La transaction a expiré, veuillez réessayer",
                 "accountNotFound": "Compte du destinataire introuvable",
                 "accountNotInitialized": "Le compte du destinataire n'a pas encore été activé sur le réseau",
                 "insufficientFundsForFee": "Fonds SOL insuffisants pour les frais de transaction",
-                "customProgramError": "Erreur du programme (code: {{code}})",
+                "customProgramError": "Erreur du programme (code : {{code}})",
                 "transactionTooLarge": "La transaction est trop volumineuse",
                 "duplicateTransaction": "Cette transaction a déjà été traitée",
                 "simulationFailed": "La simulation de la transaction a échoué",
@@ -348,7 +348,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "name": "Applications connectées",
         "yourWallet": "Votre portefeuille",
         "revoke": {
-            "title": "Êtes-vous sûr de vouloir révoquer cette application ?",
+            "title": "Êtes-vous sûr de vouloir révoquer l’accès de cette application ?",
             "message": "Cela détruira le lien entre votre portefeuille et l'application, mais vous pourrez toujours essayer de vous reconnecter.",
             "action": "Révoquer"
         },
@@ -363,7 +363,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "moreWallets": "Plus de portefeuilles ({{count}})",
             "connectionSecureDescription": "Aucun fonds ne sera transféré à l'application et aucun accès à vos coins ne sera accordé",
             "invalidManifest": "Erreur de manifeste de l'application",
-            "invalidManifestDescription": "Cette application a échoué à se connecter à votre portefeuille. Veuillez contacter leur équipe de support.",
+            "invalidManifestDescription": "Cette application n’a pas réussi à se connecter à votre portefeuille. Veuillez contacter son équipe de support.",
             "authorized": "{{name}} est connecté avec succès à votre portefeuille"
         },
         "consent": "En cliquant sur Continuer, vous acceptez nos"
@@ -416,7 +416,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "successAuth": "Connecté"
         },
         "savings": "Épargne",
-        "accounts": "Tokens",
+        "accounts": "Jetons",
         "services": "Extensions",
         "oldWallets": {
             "title": "Anciens portefeuilles",
@@ -433,7 +433,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "expired": "Demande expirée",
             "invalidRequest": "Demande invalide",
             "failedToReport": "La transaction est envoyée mais n'a pas pu être signalée à l'application",
-            "failedToReportCanceled": "La transaction est annulée mais n'a pas pu être signalée à l'application"
+            "failedToReportCanceled": "Tonhub n’a pas pu communiquer le résultat à l’application."
         },
         "signatureRequest": {
             "title": "Signature demandée",
@@ -442,8 +442,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "staking": {
             "stakedUsde": "USDe en staking",
             "earnings": "Revenus",
-            "title": "Gram (ex-TON) Staking",
-            "usdeTitle": "USDe Staking",
+            "title": "Staking de Gram (ex‑TON)",
+            "usdeTitle": "Staking d’USDe",
             "balance": "Solde staking",
             "subtitle": {
                 "join": "Gagnez jusqu'à {{apy}}% avec {{tokenName}}",
@@ -482,11 +482,11 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "lockupsDescription": "Permet aux détenteurs de gros lockups en TON de gagner un revenu supplémentaire",
                 "tonkeeper": "Tonkeeper",
                 "tonkeeperDescription": "Portefeuille mobile convivial sur TON",
-                "liquid": "Staking Liquide",
+                "liquid": "Staking liquide",
                 "liquidDescription": "Envoyez du GRAM en staking et recevez à la place des wsTON",
                 "rateTitle": "Taux de change",
-                "liquidUsde": "Staking USDe Liquide",
-                "liquidUsdeDescription": "Envoyer USDe à staking et recevoir des tsUSDe à la place",
+                "liquidUsde": "Staking liquide d’USDe",
+                "liquidUsdeDescription": "Envoyer des USDe en staking et recevoir des tsUSDe à la place",
                 "ethenaPoints": "Obtenir plus de récompenses",
                 "ethenaPointsDescription": "Complétez la vérification pour augmenter vos récompenses de staking",
             },
@@ -503,7 +503,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "confirmWithdrawReady": "Retirer maintenant",
                 "restrictedTitle": "Ce Pool de Staking est restreint",
                 "restrictedMessage": "Vos fonds ne participeront pas au staking si votre adresse de portefeuille n'est pas sur la liste autorisée, mais resteront au solde du pool en attente de retrait",
-                "notEnoughCoinsFee": "Vous n'avez pas assez de GRAM sur le solde de votre portefeuille pour payer les frais. Veuillez noter que les {{amount}} GRAM de frais doivent être sur le solde principal, et non sur le solde de staking",
+                "notEnoughCoinsFee": "Vous n’avez pas assez de GRAM dans votre portefeuille pour payer les frais. Votre solde principal, et non votre solde de staking, doit être supérieur à {{amount}} GRAM.",
                 "notEnoughCoins": "Vous n'avez pas assez de fonds sur le solde de votre portefeuille pour recharger le solde de staking",
                 "ledgerSignText": "Staking : {{action}}"
             },
@@ -526,9 +526,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "moreAbout": "En savoir plus sur Ton Whales Staking Pool",
                 "earn": "Gagnez jusqu'à",
                 "onYourTons": "sur vos GRAM",
-                "apy": "13.3%",
+                "apy": "13,3 %",
                 "yearly": "Rendement annuel",
-                "cycle": "Recevez vos récompenses de staking toutes les 36h",
+                "cycle": "Recevez vos récompenses de staking toutes les 36 h",
                 "ownership": "Les GRAM stakés restent à vous",
                 "withdraw": "Retirez et rechargez à tout moment",
                 "successTitle": "{{amount}} GRAM stakés",
@@ -564,7 +564,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             },
             "unstakeLiquidUsde": {
                 "title": "Retirez vos tsUSDe",
-                "message": "Vous pouvez retirer les fonds directement après la fin du cycle ou échanger instantanément tsUSDe contre USDe sur "
+                "message": "Vous pouvez retirer les fonds directement après la fin de la période de blocage (7 jours après la première demande de retrait) ou échanger instantanément tsUSDe contre USDe sur "
             },
             "learnMore": "Info",
             "moreInfo": "Plus d'infos",
@@ -581,20 +581,20 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "goToTopUp": "Aller à la Recharge"
             },
             "info": {
-                "rate": "jusqu'à 13.3%",
+                "rate": "jusqu’à 13,3 %",
                 "rateTitle": "Rendement Annuel",
                 "frequency": "Toutes les 36 heures",
                 "frequencyTitle": "Fréquence des Récompenses",
                 "minDeposit": "Dépôt minimal",
-                "poolFee": "3.3%",
+                "poolFee": "3,3 %",
                 "poolFeeTitle": "Frais du Pool",
                 "depositFee": "Frais de Dépôt",
                 "withdrawFee": "Frais de Retrait",
                 "withdrawRequestFee": "Frais de Demande de Retrait",
                 "withdrawCompleteFee": "Frais de Finalisation du Retrait",
-                "depositFeeDescription": "Montant GRAM qui sera déduit du dépôt pour couvrir les frais d'action de dépôt; le montant inutilisé vous sera retourné",
-                "withdrawFeeDescription": "Montant du transfert GRAM nécessaire pour couvrir les frais d'action de retrait; le montant inutilisé vous sera retourné",
-                "withdrawCompleteDescription": "Montant du transfert GRAM nécessaire pour couvrir les frais de finalisation du retrait; le montant inutilisé vous sera retourné",
+                "depositFeeDescription": "Frais de dépôt de GRAM. Le montant inutilisé sera reversé sur votre portefeuille.",
+                "withdrawFeeDescription": "Montant en GRAM à transférer pour couvrir les frais d’action liés au retrait. Le montant inutilisé sera recrédité sur le solde de votre portefeuille.",
+                "withdrawCompleteDescription": "Montant en GRAM à transférer pour couvrir les frais d’action liés à la finalisation du retrait. Le montant inutilisé sera recrédité sur le solde de votre portefeuille.",
                 "blockchainFee": "Frais de blockchain",
                 "cooldownTitle": "Période Simplifiée",
                 "cooldownActive": "Active",
@@ -665,7 +665,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             },
             "card": {
                 "card": "Carte",
-                "cards": "Cartes des détenteurs",
+                "cards": "Cartes Holders",
                 "title": "Carte Tonhub {{cardNumber}}",
                 "defaultSubtitle": "Payez partout avec USDT ou GRAM par carte",
                 "defaultTitle": "Carte Tonhub",
@@ -688,7 +688,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                         "contract_closed": "Contrat fermé",
                         "card_block": "Carte bloquée",
                         "card_freeze": "Carte gelée",
-                        "card_unfreeze": "Carte dégélée",
+                        "card_unfreeze": "Carte dégelée",
                         "card_paid": "Émission de la carte bancaire"
                     },
                     "category": {
@@ -701,7 +701,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                     "status": {
                         "charge_failed": {
                             "limit": {
-                                "onetime": "Échoué (dépasse la limite ponctuelle)",
+                                "onetime": "Échec (limite par transaction dépassée)",
                                 "daily": "Échoué (dépasse la limite quotidienne)",
                                 "monthly": "Échoué (dépasse la limite mensuelle)"
                             },
@@ -716,11 +716,11 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "message": "Cette action annulera toutes vos modifications"
             },
             "enroll": {
-                "poweredBy": "Basé sur TON, propulsé par ZenPay",
+                "poweredBy": "Basé sur TON, propulsé par Holders",
                 "description_1": "Vous seul contrôlez le smart-contract",
                 "description_2": "Personne d'autre que vous n'a accès à vos fonds",
                 "description_3": "Vous possédez vraiment votre argent",
-                "moreInfo": "Plus d'infos sur ZenPay Card",
+                "moreInfo": "Plus d'infos sur Holders",
                 "buttonSub": "KYC et émission de la carte en ~5 min",
                 "failed": {
                     "title": "Échec de l'autorisation",
@@ -908,22 +908,22 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "legal": {
         "title": "Mentions légales",
-        "subtitle": "J'ai lu et j'accepte ",
+        "subtitle": "J’ai lu et j’accepte les documents suivants :",
         "create": "Créer une sauvegarde",
-        "createSubtitle": "Conservez votre clé privée en lieu sûr et ne la partagez avec personne. C'est le seul moyen d'accéder à votre portefeuille si l'appareil est perdu.",
+        "createSubtitle": "Conservez votre phrase de récupération en lieu sûr et ne la partagez avec personne. C'est le seul moyen d'accéder à votre portefeuille si l'appareil est perdu.",
         "privacyPolicy": "Politique de confidentialité",
         "termsOfService": "Conditions d'utilisation"
     },
     "create": {
-        "addNew": "Ajouter un nouveau portefeuille",
+        "addNew": "Créer un nouveau portefeuille",
         "inProgress": "Création...",
-        "backupTitle": "Votre clé de sauvegarde",
+        "backupTitle": "Votre phrase de récupération",
         "backupSubtitle": "Notez ces 24 mots dans le même ordre et conservez-les dans un endroit secret",
-        "okSaved": "OK, je l'ai enregistré",
+        "okSaved": "OK, je l'ai enregistrée",
         "copy": "Copier dans le presse-papiers"
     },
     "import": {
-        "title": "Saisissez la clé de sauvegarde",
+        "title": "Saisissez la phrase de récupération",
         "subtitle": "Veuillez restaurer l'accès à votre portefeuille en entrant les 24 mots secrets que vous avez notés lors de sa création",
         "fullSeedPlaceholder": "Entrez 24 mots secrets",
         "fullSeedPaste": "Ou collez la phrase de récupération complète avec chaque mot séparé par un espace"
@@ -931,9 +931,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "secure": {
         "title": "Protégez votre portefeuille",
         "titleUnprotected": "Votre appareil n'est pas protégé",
-        "subtitle": "Nous utilisons la biométrie pour authentifier les transactions et nous assurer que seul vous pouvez transférer vos coins.",
+        "subtitle": "Vous pouvez utiliser la biométrie pour mieux vous assurer que vous seul autorisez les transferts.",
         "subtitleUnprotected": "Il est fortement recommandé d'activer un code d'accès sur votre appareil pour protéger vos actifs.",
-        "subtitleNoBiometrics": "Il est fortement recommandé d'activer la biométrie sur votre appareil pour protéger vos actifs. Nous utilisons la biométrie pour sécuriser les transactions.",
+        "subtitleNoBiometrics": "Il est fortement recommandé d'activer la biométrie sur votre appareil pour protéger vos actifs. Vous pouvez utiliser la biométrie pour mieux vous assurer que vous seul autorisez les transferts.",
         "messageNoBiometrics": "Il est fortement recommandé d'activer la biométrie sur votre appareil pour protéger vos actifs.",
         "protectFaceID": "Activer Face ID",
         "protectTouchID": "Activer Touch ID",
@@ -947,13 +947,13 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "onLaterMessage": "Vous pourrez configurer la protection plus tard dans les paramètres",
         "onLaterButton": "Configurer plus tard",
         "onBiometricsError": "Erreur lors de l'authentification biométrique",
-        "lockAppWithAuth": "Authentifier lors de l'ouverture de l'application",
+        "lockAppWithAuth": "S'authentifier lors de l'ouverture de l'application",
         "methodPasscode": "code d'accès",
         "passcodeSetupDescription": "Le code PIN aide à protéger votre portefeuille contre tout accès non autorisé"
     },
     "backup": {
         "title": "Votre phrase de récupération",
-        "subtitle": "Notez ces 24 mots dans l'ordre indiqué ci-dessous et conservez-les dans un endroit sûr."
+        "subtitle": "Notez ces 24 mots dans l'ordre indiqué ci-dessous et conservez-les dans un endroit secret et sûr."
     },
     "backupIntro": {
         "title": "Sauvegardez votre portefeuille",
@@ -972,7 +972,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         },
         "title": "Oups",
         "invalidNumber": "Ce n'est pas un nombre valide. Vérifiez votre saisie et réessayez.",
-        "codeTooManyAttempts": "Vous avez trop essayé, réessayez dans 15 minutes.",
+        "codeTooManyAttempts": "Vous avez fait trop de tentatives. Réessayez dans 15 minutes.",
         "codeInvalid": "Code invalide. Vérifiez et réessayez.",
         "unknown": "Erreur inconnue. Pouvez-vous essayer de redémarrer ?"
     },
@@ -992,7 +992,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "title": "Acheter GRAM avec carte de crédit (USD, EUR et RUB)",
         "description": "Vous serez redirigé vers Neocrypto. Les services de paiement sont fournis par Neocrypto, qui est une plateforme distincte appartenant à un tiers.\n\nVeuillez lire et accepter les Conditions d'utilisation de Neocrypto avant de les utiliser.",
         "doNotShow": "Ne plus afficher pour Neocrypto",
-        "termsAndPrivacy": "J'ai lu et j'accepte ",
+        "termsAndPrivacy": "J'ai lu et j'accepte les documents suivants : ",
         "confirm": {
             "title": "Êtes-vous sûr de vouloir fermer ce formulaire ?",
             "message": "Cette action annulera toutes vos modifications"
@@ -1048,14 +1048,14 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "spamFilter": {
         "minAmount": "Montant MIN GRAM",
-        "dontShowComments": "Ne pas afficher les commentaires des transactions SPAM",
-        "minAmountDescription": "Les transactions avec un montant inférieur à {{amount}} GRAM seront automatiquement marquées comme SPAM",
-        "applyConfig": "Appliquer les paramètres du filtre SPAM",
-        "denyList": "Liste bloquée manuellement",
+        "dontShowComments": "Ne pas afficher les commentaires des transactions spam",
+        "minAmountDescription": "Les transactions avec un montant inférieur à {{amount}} GRAM seront automatiquement marquées comme spam",
+        "applyConfig": "Appliquer les paramètres sélectionnés du filtre antispam",
+        "denyList": "Filtre antispam manuel",
         "denyListEmpty": "Aucune adresse bloquée",
         "unblockConfirm": "Débloquer l'adresse",
         "blockConfirm": "Marquer l'adresse comme spam",
-        "description": "Vous pouvez facilement ajouter une adresse à la liste bloquée en cliquant sur une transaction ou une adresse et en sélectionnant « Marquer l'adresse comme spam »."
+        "description": "Vous pouvez facilement ajouter une adresse à la liste des adresses bloquées manuellement en cliquant sur une transaction ou une adresse et en sélectionnant « Marquer l'adresse comme spam » dans le menu contextuel."
     },
     "security": {
         "title": "Sécurité",
@@ -1072,11 +1072,11 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "enterNew": "Créer un code PIN",
             "confirmNew": "Confirmer le nouveau code PIN",
             "enterCurrent": "Entrez votre code PIN",
-            "enterPrevious": "Entrez l'ancien code PIN",
-            "enterNewDescription": "La configuration d'un mot de passe ajoute une couche de sécurité supplémentaire",
+            "enterPrevious": "Entrez le code PIN actuel",
+            "enterNewDescription": "La configuration d'un code PIN ajoute une couche de sécurité supplémentaire lors de l'utilisation de l'application",
             "changeLength": "Utiliser un code PIN de {{length}} chiffres",
             "forgotPasscode": "Code PIN oublié ?",
-            "logoutAndReset": "Se déconnecter et réinitialiser le code PIN"
+            "logoutAndReset": "Se déconnecter et effacer toutes les données locales du portefeuille"
         },
         "auth": {
             "biometricsPermissionCheck": {
@@ -1102,9 +1102,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "message": "Veuillez réessayer plus tard, ou verrouillez et déverrouillez votre appareil avec son code d'accès pour réactiver la biométrie"
             },
             "biometricsCorrupted": {
-                "title": "Biométrie corrompue et aucun code PIN défini",
-                "message": "Votre portefeuille n'est plus disponible. Pour restaurer votre portefeuille, appuyez sur « Restaurer » (vous serez déconnecté) et saisissez vos 24 mots secrets",
-                "messageLogout": "Votre portefeuille n'est plus disponible. Pour le restaurer, appuyez sur « Déconnexion » (votre portefeuille actuel sera supprimé) et ajoutez votre portefeuille à nouveau",
+                "title": "Biométrie indisponible et aucun code PIN défini",
+                "message": "Avant d'appuyer sur « Restaurer », vérifiez que vous avez vos 24 mots secrets. En appuyant sur « Restaurer », vous serez déconnecté et les données locales du portefeuille seront effacées. Utilisez ces mots pour restaurer votre portefeuille.",
+                "messageLogout": "En appuyant sur « Déconnexion », vous supprimerez tous les portefeuilles de cet appareil. Assurez-vous d’abord de pouvoir les restaurer.",
                 "logout": "Déconnexion",
                 "restore": "Restaurer"
             },
@@ -1137,14 +1137,14 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "deleteAccount": {
         "title": "Êtes-vous sûr de vouloir supprimer le compte ?",
         "action": "Supprimer le compte et toutes les données",
-        "logOutAndDelete": "Se déconnecter et tout supprimer",
-        "description": "Cette action supprimera toutes les données et le portefeuille sélectionné de cet appareil et votre compte blockchain.\nVous devez transférer tous vos coins GRAM vers un autre portefeuille. Avant de continuer, assurez-vous d'avoir suffisamment de GRAM (plus de {{amount}}) pour finaliser la transaction.",
+        "logOutAndDelete": "Se déconnecter et supprimer toutes les données",
+        "description": "Cette action supprimera toutes les données et le portefeuille sélectionné de cet appareil et votre compte blockchain.\nVous devez transférer tous vos coins GRAM vers un autre portefeuille. Avant de continuer, assurez-vous d'avoir plus de {{amount}} GRAM sur votre compte pour finaliser la transaction.",
         "complete": "Suppression de compte terminée",
         "error": {
-            "hasNfts": "Vous possédez des NFT dans votre portefeuille. Pour le supprimer, envoyez-les vers un autre portefeuille.",
+            "hasNfts": "Vous possédez des NFT dans votre portefeuille. Pour supprimer le compte, envoyez-les vers un autre portefeuille.",
             "fetchingNfts": "Impossible de vérifier s'il y a des NFT. Assurez-vous qu'il n'y en a pas avant de supprimer le compte.",
-            "hasUSDTBalanceTitle": "Vous avez du solde USDT dans votre portefeuille",
-            "hasUSDTBalanceMessage": "Pour supprimer le compte, envoyez-le vers un autre portefeuille."
+            "hasUSDTBalanceTitle": "Vous avez un solde en USDT dans votre portefeuille",
+            "hasUSDTBalanceMessage": "Pour supprimer le compte, envoyez vos USDT vers un autre portefeuille."
         },
         "confirm": {
             "title": "Êtes-vous sûr de vouloir supprimer votre compte et toutes les données de cette application ?",
@@ -1155,7 +1155,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "logout": {
         "title": "Êtes-vous sûr de vouloir vous déconnecter de {{name}} ?",
-        "logoutDescription": "L'accès au portefeuille sera désactivé. Avez-vous sauvegardé votre clé privée ?"
+        "logoutDescription": "L'accès au portefeuille sera désactivé. Avez-vous sauvegardé votre phrase de récupération ?"
     },
     "contacts": {
         "title": "Contacts",
@@ -1177,7 +1177,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         },
         "delete": "Supprimer le contact",
         "empty": "Pas encore de contacts",
-        "description": "Vous pouvez ajouter une adresse à vos contacts en maintenant une transaction ou une adresse enfoncée ou en utilisant le bouton « Ajouter » ou la liste des contacts récents ci-dessous",
+        "description": "Vous pouvez ajouter une adresse à vos contacts en appuyant longuement sur une transaction ou une adresse, en utilisant le bouton « Ajouter un contact » lorsqu'il est disponible ou en sélectionnant une adresse dans les transactions récentes ci-dessous.",
         "contactAddress": "Adresse du contact",
         "search": "Nom ou adresse de portefeuille",
         "new": "Nouveau contact"
@@ -1197,7 +1197,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "txActions": {
         "addressShare": "Partager l'adresse",
         "addressContact": "Ajouter l'adresse aux contacts",
-        "addressContactEdit": "Modifier le contact de l'adresse",
+        "addressContactEdit": "Modifier le contact",
         "addressMarkSpam": "Marquer l'adresse comme spam",
         "viewInExplorer": "Voir dans l'explorateur",
         "txShare": "Partager la transaction",
@@ -1239,7 +1239,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "connectBluetooth": "Connecter Ledger via Bluetooth",
             "scanBluetooth": "Scanner de nouveau",
             "confirmOnLedger": "Valider sur Ledger",
-            "sending": "Transaction en cours",
+            "sending": "En attente d'une transaction",
             "sent": "Transaction envoyée",
             "mainAddress": "Adresse principale",
             "givePermissions": "Donner les autorisations"
@@ -1251,7 +1251,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "errors": {
             "bleTitle": "Erreur Bluetooth",
             "noDevice": "Aucun appareil trouvé",
-            "appNotOpen": "L'application Ton n'est pas ouverte sur Ledger",
+            "appNotOpen": "L'application TON n'est pas ouverte sur Ledger",
             "openApp": "Veuillez ouvrir l'application TON sur votre Ledger",
             "turnOnBluetooth": "Veuillez activer le Bluetooth et réessayer",
             "lostConnection": "Connexion perdue avec Ledger",
@@ -1296,7 +1296,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "logs": {
             "empty": "Aucune erreur à envoyer",
             "result": "Envoyés : {{sent}}, échecs : {{failed}}",
-            "confirmClear": "Supprimer toutes les erreurs enregistrées ?",
+            "confirmClear": "Êtes-vous sûr de vouloir supprimer toutes les erreurs enregistrées ?",
             "clear": "Effacer toutes les erreurs",
             "cleared": "Toutes les erreurs ont été effacées",
             "title": "Journal des erreurs",
@@ -1405,9 +1405,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "switchNetworkAlertTitle": "Passage au réseau {{network}}",
         "switchNetworkAlertMessage": "Êtes-vous sûr de vouloir changer de réseau ?",
         "switchNetworkAlertAction": "Changer",
-        "copySeed": "Copier la phrase secrète de 24 mots",
-        "copySeedAlertTitle": "Copie de la phrase secrète de 24 mots dans le presse-papiers",
-        "copySeedAlertMessage": "ATTENTION ! Copier la phrase secrète de 24 mots dans le presse-papiers n'est pas sécurisé. Continuez à vos risques et périls.",
+        "copySeed": "Copier la phrase de récupération",
+        "copySeedAlertTitle": "Copie de la phrase de récupération de 24 mots dans le presse-papiers",
+        "copySeedAlertMessage": "ATTENTION ! Copier la phrase de récupération de 24 mots dans le presse-papiers n'est pas sécurisé. Continuez à vos risques et périls.",
         "copySeedAlertAction": "Copier",
         "holdersOfflineApp": "Holders Offline App"
     },
@@ -1441,12 +1441,12 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "screenCapture": {
         "title": "Super capture d'écran, mais ce n'est pas sûr",
-        "description": "Les copies numériques non chiffrées de votre phrase secrète NE sont PAS recommandées. Cela inclut les copies sauvegardées sur un ordinateur, en ligne ou sous forme de captures d'écran",
+        "description": "Les copies numériques non chiffrées de votre phrase de récupération NE sont PAS recommandées. Cela inclut les copies sauvegardées sur un ordinateur, en ligne ou sous forme de captures d'écran",
         "action": "OK, j'en assume le risque"
     },
     "onboarding": {
         "avatar": "C'est ici que vous pouvez changer l'avatar et le nom de vos portefeuilles",
-        "wallet": "C'est ici que vous pouvez ajouter ou basculer entre vos portefeuilles",
+        "wallet": "C'est ici que vous pouvez ajouter un nouveau portefeuille ou passer d'un portefeuille à l'autre",
         "price": "C'est ici que vous pouvez changer votre devise principale"
     },
     "newAddressFormat": {
@@ -1458,7 +1458,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "description_0_link": "a annoncé cette mise à jour",
         "description_0_1": " pour les adresses et a demandé à tous les portefeuilles de la prendre en charge.",
         "title_1": "Pourquoi ?",
-        "description_1": "La mise à jour permet de distinguer plus facilement les adresses de portefeuilles et de contrats, évitant ainsi les erreurs lors de l'envoi de transactions.",
+        "description_1": "La mise à jour permet aux développeurs de distinguer les adresses de portefeuilles des adresses de contrats et d'éviter les erreurs lors de l'envoi de transactions.",
         "title_2": "Que devez-vous faire ?",
         "description_2": "Appuyez sur le bouton de l'écran précédent et autorisez-nous à afficher toutes les adresses dans le nouveau format. Vous pourrez revenir à l'ancien format dans vos réglages.",
         "title_3": "Qu'advient-il de l'ancienne adresse ?",
@@ -1472,25 +1472,25 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "changelly": {
         "title": "Changelly est un échange de cryptomonnaies instantané et non-custodial",
-        "description": "Vous êtes sur le point d'utiliser un service Changelly exploité par une partie indépendante non affiliée à Tonhub\nVous devez accepter les Conditions d'utilisation et la Politique de confidentialité pour continuer",
+        "description": "Vous êtes sur le point d'utiliser un service Changelly exploité par une partie indépendante non affiliée à Tonhub.\nVous devez accepter les Conditions d'utilisation et la Politique de confidentialité pour continuer",
         "dontShowTitle": "Ne plus afficher pour Changelly",
         "bannerTitle": "Dépôts USDC",
         "bannerDescription": "Tron, Solana, Ethereum, Polygon disponibles !",
         "tonhubBannerTitle": "Changelly dans Tonhub !",
         "tonhubBannerDescription": "Dépôt depuis d'autres blockchains",
-        "minimumAmount": "Quantité minimale: {{amount}}",
-        "maximumAmount": "Quantité maximale: {{amount}}",
+        "minimumAmount": "Quantité minimale : {{amount}}",
+        "maximumAmount": "Quantité maximale : {{amount}}",
     },
     "order": {
         "enterAmount": "Entrez le montant du transfert",
-        "give": "Donnez",
-        "get": "Recevez",
+        "give": "Vous envoyez",
+        "get": "Vous recevez",
         "exchangeRate": "Taux de change",
         "networkServiceFee": "Frais de réseau et de service",
         "serviceFee": "Frais de service",
         "poweredBy": "Alimenté par",
         "continue": "Continuer",
-        "sendToDeposit": "Envoyez {{currency}} pour déposer sur votre compte",
+        "sendToDeposit": "Envoyez {{currency}} à l'adresse de dépôt",
         "waitingTransfer": "En attente de transfert...",
         "amount": "Montant",
         "address": "Adresse",
@@ -1501,7 +1501,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "closeOrder": "Fermer la commande",
         "deposit": "Dépôt",
         "waitingForTransfer": "En attente de transfert",
-        "chooseCrypto": "Choisir crypto",
+        "chooseCrypto": "Choisir une crypto",
         "chooseAsset": "Choisissez l'actif que vous voulez recevoir :",
         "orderCloseTitle": "Êtes-vous sûr de vouloir fermer cette commande ?",
         "orderCloseDescription": "Une fois la commande fermée, tous les fonds déjà envoyés à l'adresse fournie seront définitivement perdus et ne pourront pas être récupérés.\n\nSi vous rencontrez des problèmes ou avez des questions, veuillez contacter notre équipe de support.",
@@ -1538,14 +1538,14 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "update": {
             "title": "Mettre à jour le portefeuille vers W5",
             "subtitle_1": "Transferts USDT sans gaz",
-            "description_1": "Vous n'avez plus besoin de GRAM pour envoyer des USDT. Les frais sont déduits de votre solde en tokens.",
+            "description_1": "Vous n'avez plus besoin de GRAM pour envoyer des USDT. Les frais peuvent être prélevés sur votre solde en tokens.",
             "subtitle_2": "Économisez sur les frais",
-            "description_2": "W5 permet d'augmenter considérablement le nombre d'opérations dans une seule transaction et de faire des économies sur les frais.",
-            "subtitle_3": "Votre phrase secrète reste inchangée",
-            "description_3": "Les portefeuilles V4 et W5 partagent la même phrase secrète. Vous pouvez toujours basculer entre les versions en sélectionnant l'adresse souhaitée en haut de l'écran principal.",
+            "description_2": "W5 permet de multiplier par 60 le nombre d’opérations dans une seule transaction et de réduire considérablement les frais.",
+            "subtitle_3": "Votre phrase de récupération reste inchangée",
+            "description_3": "Les portefeuilles V4 et W5 partagent la même phrase de récupération. Vous pouvez toujours basculer entre les versions en sélectionnant l'adresse souhaitée en haut de l'écran principal.",
             "switch_button": "Passer à W5"
         },
-        "gaslessInfo": "GRAM n'est pas nécessaire pour les frais de gaz en envoyant ce token : ils sont déduits directement de votre solde en tokens."
+        "gaslessInfo": "Vous n'avez pas besoin de GRAM pour payer les frais de gaz lors de l'envoi de ce token : ils seront déduits directement de votre solde en tokens."
     },
     "browser": {
         "suggestions": {
@@ -1558,7 +1558,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "listings": {
             "categories": {
                 "other": "Autre",
-                "exchange": "Échanges",
+                "exchange": "Plateformes d’échange",
                 "defi": "DeFi",
                 "nft": "NFT",
                 "games": "Jeux",
@@ -1589,8 +1589,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "swap": {
         "title": "DeDust.io — AMM DEX sur The Open Network",
-        "description": "Vous êtes sur le point d'utiliser un service Dedust.io opéré par un tiers indépendant, non affilié à Tonhub.\nVous devez accepter les Conditions d'utilisation et la Politique de confidentialité pour continuer.",
-        "termsAndPrivacy": "J'ai lu et j'accepte ",
+        "description": "Vous êtes sur le point d'utiliser un service DeDust.io opéré par un tiers indépendant, non affilié à Tonhub.\nVous devez accepter les Conditions d'utilisation et la Politique de confidentialité pour continuer.",
+        "termsAndPrivacy": "J'ai lu et j'accepte les documents suivants : ",
         "dontShowTitle": "Ne plus afficher pour DeDust.io"
     },
     "mandatoryAuth": {
@@ -1661,8 +1661,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         }
     },
     "walletRequests": {
-        "title": "Veux vous envoyer des fonds, confirmez que c'est votre adresse",
-        "description": "Si le propriétaire de cette adresse utilise Tonhub, vous pouvez leur demander de vérifier que cette adresse est correcte et lui appartient",
+        "title": "Quelqu'un veut vous envoyer des fonds. Confirmez qu'il s'agit bien de votre adresse.",
+        "description": "Si le propriétaire de cette adresse utilise Tonhub, vous pouvez lui demander de vérifier que cette adresse est correcte et lui appartient",
         "request": "Demander la confirmation",
         "confirmed": "Adresse confirmée !",
         "declined": "Demande refusée",
@@ -1701,7 +1701,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "tx": {
             "transaction": "Transaction {{type}}",
             "categories": {
-                "any": "N'importe quel",
+                "any": "Toutes les catégories",
                 "culture": "Culture",
                 "entertainment": "Divertissement",
                 "finance": "Finance",
@@ -1720,7 +1720,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "general": "Général",
                 "purchase_reversal": "Remboursements",
                 "deposit": "Dépôt",
-                "other": "Autre"
+                "other": "Système"
             }
         }
     }

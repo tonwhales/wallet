@@ -132,11 +132,10 @@ export const SettingsFragment = fragment(() => {
                 <SelectedWallet onLightBackground ledgerName={isLedger ? ledgerContext.ledgerName : undefined} />
             </View>
             <ScrollView
-                contentContainerStyle={{ flexGrow: 1 }}
+                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16 }}
                 style={{
                     flexGrow: 1,
                     backgroundColor: theme.backgroundPrimary,
-                    paddingHorizontal: 16,
                     flexBasis: 0,
                 }}
                 contentInset={{ bottom: bottomBarHeight, top: 0.1 }}

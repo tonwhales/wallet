@@ -6,6 +6,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useAnimatedPressedInOut } from '../utils/useAnimatedPressedInOut';
 import { useTheme } from '../engine/hooks';
+import { DirectionContext } from '../i18n/direction';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { PerfView } from './basic/PerfView';
 
@@ -70,6 +71,7 @@ export const ItemButton = memo((props: {
     leftIconComponent?: any,
 }) => {
     const theme = useTheme();
+    const rtl = React.useContext(DirectionContext) === 'rtl';
     const { onPressIn, onPressOut, animatedStyle } = useAnimatedPressedInOut();
 
     const [loading, setLoading] = useState(false);
@@ -168,7 +170,7 @@ export const ItemButton = memo((props: {
                         style={{
                             height: 16, width: 16,
                             marginRight: 20,
-                            transform: [{ rotate: '-90deg' }]
+                            transform: [{ rotate: rtl ? '90deg' : '-90deg' }]
                         }}
                     />
                 )}

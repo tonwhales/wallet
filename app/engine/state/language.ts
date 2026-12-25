@@ -1,36 +1,33 @@
-import { atom } from "recoil";
-import { storagePersistence } from "../../storage/storage";
+import { atom } from 'recoil';
+import { storagePersistence } from '../../storage/storage';
 import i18n from 'i18next';
-import { getLocales } from "react-native-localize";
+import { getLocales } from 'react-native-localize';
+import { preferredLanguage, savedLanguage } from '../../i18n/locale';
+import type { SupportedLanguages } from '../../i18n/resources';
 
 export const langKey = 'languageState';
 
-function getLanguageState() {
+export function getLanguageState() {
     const stored = storagePersistence.getString(langKey);
-    if (!stored) {
-        return getLocales()[0].languageCode;
+    const language = savedLanguage(stored);
+    if (language && language !== stored) {
+        storeLanguage(language);
     }
-    
-    return stored;
+    return language ?? preferredLanguage(getLocales());
 }
 
-function storeLanguageState(state: string) {
-    storagePersistence.set(langKey, state);
+export function storeLanguage(language: SupportedLanguages) {
+    storagePersistence.set(langKey, language);
 }
 
 export const languageState = atom({
     key: 'language',
     default: getLanguageState(),
     effects: [({ onSet, setSelf }) => {
-        onSet((newValue) => {
-            storeLanguageState(newValue);
-            i18n.changeLanguage(newValue);
+        setSelf(getLanguageState());
+        onSet((language) => {
+            storeLanguage(language);
+            i18n.changeLanguage(language);
         });
-
-        const stored = getLanguageState();
-
-        if (stored) {
-            setSelf(stored);
-        }
     }]
 });

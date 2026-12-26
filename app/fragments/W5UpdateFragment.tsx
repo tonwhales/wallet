@@ -1,4 +1,4 @@
-import { Platform, View, Text, StyleSheet } from "react-native";
+import { Platform, View, Text, ScrollView, StyleSheet } from "react-native";
 import { fragment } from "../fragment";
 import { useNetwork, useTheme } from "../engine/hooks";
 import { useSelectedAccount, useSetAppState } from "../engine/hooks/appstate";
@@ -56,8 +56,8 @@ export const W5UpdateFragment = fragment(() => {
 
     return (
         <View style={{
-            flexGrow: 1,
-            paddingBottom: safeArea.bottom
+            flex: 1,
+            paddingBottom: Platform.OS === 'android' ? safeArea.bottom + 16 : undefined
         }}>
             <StatusBar style={Platform.select({
                 android: theme.style === 'dark' ? 'light' : 'dark',
@@ -67,7 +67,7 @@ export const W5UpdateFragment = fragment(() => {
                 onClosePressed={navigation.goBack}
                 style={Platform.select({ android: { marginTop: safeArea.top } })}
             />
-            <View style={{ paddingHorizontal: 16 }}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
                 <W5Icon width={196} height={108} style={styles.w5Icon} />
 
                 <Text style={[{ color: theme.textPrimary, textAlign: 'center', marginBottom: 12, }, Typography.semiBold27_32]}>
@@ -109,11 +109,10 @@ export const W5UpdateFragment = fragment(() => {
                         </Text>
                     </View>
                 </View>
-            </View>
-            <View style={{ flexGrow: 1 }} />
-            <View style={{ padding: 16 }}>
+            </ScrollView>
+            <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
                 <RoundButton
-                    style={{ marginBottom: 16 }}
+                    multiline
                     title={t('w5.update.switch_button')}
                     action={addW5Wallet}
                 />
@@ -141,7 +140,6 @@ const styles = StyleSheet.create({
     },
     w5Icon: {
         alignSelf: 'center',
-        marginBottom: 24,
-        marginTop: -2
+        marginBottom: 24
     }
 })

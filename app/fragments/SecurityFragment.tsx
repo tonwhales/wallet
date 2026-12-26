@@ -151,6 +151,7 @@ export const SecurityFragment = fragment(() => {
                 }}>
                     <ItemButton
                         leftIcon={require('@assets/ic-backup.png')}
+                        multiline
                         title={t('settings.backupKeys')}
                         onPress={() => navigation.navigate('WalletBackup', { back: true })}
                     />

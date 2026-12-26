@@ -14,18 +14,19 @@ export const notificationTypeFormatter = (event: CardNotification) => {
     if (event.type === 'crypto_account_withdraw') {
         return t('products.holders.card.notifications.type.card_withdraw');
     }
-    return t(`products.holders.card.notifications.type.${event.type as
-        | 'card_ready'
-        | 'deposit'
-        | 'charge'
-        | 'charge_failed'
-        | 'card_withdraw'
-        | 'contract_closed'
-        | 'card_block'
-        | 'card_freeze'
-        | 'card_unfreeze'
-        | 'card_paid'
-        }`);
+    switch (event.type) {
+        case 'card_ready':
+        case 'deposit':
+        case 'card_withdraw':
+        case 'contract_closed':
+        case 'card_block':
+        case 'card_freeze':
+        case 'card_unfreeze':
+        case 'card_paid':
+            return t(`products.holders.card.notifications.type.${event.type}`);
+        default:
+            return t('products.holders.card.notifications.category.other');
+    }
 };
 
 export const notificationCategoryFormatter = (event: CardNotification) => {

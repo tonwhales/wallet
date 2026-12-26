@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Platform, Pressable, Text, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AndroidToolbar } from "../../components/topbar/AndroidToolbar";
 import { RoundButton } from "../../components/RoundButton";
@@ -32,30 +32,33 @@ export const WalletUpgradeFragment = systemFragment(() => {
     }, []);
     return (
         <View style={{
-            flexGrow: 1,
+            flex: 1,
             alignSelf: 'stretch', alignItems: 'center',
             backgroundColor: theme.surfaceOnBg,
             paddingTop: Platform.OS === 'android' ? safeArea.top : 0,
             paddingBottom: Platform.OS === 'ios' ? (safeArea.bottom ?? 0) + 16 : 0,
         }}>
             <AndroidToolbar pageTitle={t('secure.upgradeTitle')} />
-            <View style={{ flexGrow: 1 }} />
-            <FragmentMediaContent
-                animation={require('../../../assets/animations/lock.json')}
-                title={t('secure.upgradeTitle')}
+            <ScrollView
+                style={{ flex: 1, width: '100%' }}
+                contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}
             >
-                <Text style={{
-                    textAlign: 'center',
-                    color: theme.textThird,
-                    fontSize: 16,
-                    marginTop: 14,
-                }}>
-                    {t('secure.upgradeMessage')}
-                </Text>
-            </FragmentMediaContent >
-            <View style={{ flexGrow: 1 }} />
-            <View style={{ height: 128, marginHorizontal: 16, marginTop: 16, marginBottom: safeArea.bottom, alignSelf: 'stretch' }}>
-                <RoundButton title={t('secure.allowUpgrade')} action={onUpgrade} />
+                <FragmentMediaContent
+                    animation={require('../../../assets/animations/lock.json')}
+                    title={t('secure.upgradeTitle')}
+                >
+                    <Text style={{
+                        textAlign: 'center',
+                        color: theme.textThird,
+                        fontSize: 16,
+                        marginTop: 14,
+                    }}>
+                        {t('secure.upgradeMessage')}
+                    </Text>
+                </FragmentMediaContent>
+            </ScrollView>
+            <View style={{ marginHorizontal: 16, marginTop: 16, marginBottom: safeArea.bottom, alignSelf: 'stretch' }}>
+                <RoundButton multiline title={t('secure.allowUpgrade')} action={onUpgrade} />
                 <Pressable
                     onPress={onBackup}
                     style={({ pressed }) => {
@@ -69,6 +72,7 @@ export const WalletUpgradeFragment = systemFragment(() => {
                     }}
                 >
                     <Text style={{
+                        textAlign: 'center',
                         fontSize: 17,
                         fontWeight: '600',
                         color: theme.accent

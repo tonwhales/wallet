@@ -132,11 +132,10 @@ export const SettingsFragment = fragment(() => {
                 <SelectedWallet onLightBackground ledgerName={isLedger ? ledgerContext.ledgerName : undefined} />
             </View>
             <ScrollView
-                contentContainerStyle={{ flexGrow: 1 }}
+                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16 }}
                 style={{
                     flexGrow: 1,
                     backgroundColor: theme.backgroundPrimary,
-                    paddingHorizontal: 16,
                     flexBasis: 0,
                 }}
                 contentInset={{ bottom: bottomBarHeight, top: 0.1 }}
@@ -264,6 +263,7 @@ export const SettingsFragment = fragment(() => {
                     />
                     <ItemButton
                         leftIconComponent={<IcTelegram width={24} height={24} />}
+                        multiline
                         title={t('settings.telegram')}
                         onPress={() => openWithInApp('https://t.me/tonhub')}
                     />
@@ -288,6 +288,7 @@ export const SettingsFragment = fragment(() => {
                     />
                     <ItemButton
                         leftIconComponent={<IcPrivacy width={24} height={24} />}
+                        multiline
                         title={t('settings.privacyPolicy')}
                         onPress={() => navigation.navigate('Privacy')}
                     />
@@ -302,7 +303,7 @@ export const SettingsFragment = fragment(() => {
                         alignItems: 'center',
                     }}>
                         <ItemButton
-                            title={'Dev Tools'}
+                            title={t('settings.developerTools')}
                             onPress={() => navigation.navigate('DeveloperTools')}
                         />
                     </View>
@@ -375,7 +376,7 @@ export const SettingsFragment = fragment(() => {
                     <Text
                         style={[{ color: theme.textSecondary, alignSelf: 'center' }, Typography.regular13_18]}
                     >
-                        Version {Application.nativeApplicationVersion} {network.isTestnet ? `(${Application.nativeBuildVersion})` : ''}
+                        {t('settings.version', { version: Application.nativeApplicationVersion ?? '' })} {network.isTestnet ? `(${Application.nativeBuildVersion})` : ''}
                     </Text>
                 </Pressable>
             </ScrollView>

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 import { t } from "../../../i18n/t";
 import { useDisplayableJettons, useNetwork, useSolanaSavingsBalance, useSolanaTokens, useTheme } from "../../../engine/hooks";
@@ -59,7 +59,8 @@ export const SavingsProduct = memo(({ address, isLedger, pubKey }: { address: Ad
         forceBalance: true
     }
 
-    const renderItem = useCallback((item: SavingsItem) => {
+    const [rowHeights, setRowHeights] = useState<Record<string, number>>({});
+    const renderProduct = useCallback((item: SavingsItem) => {
         switch (item?.type) {
             case 'jetton':
                 return (
@@ -135,6 +136,31 @@ export const SavingsProduct = memo(({ address, isLedger, pubKey }: { address: Ad
         return baseItems;
     }, [isLedger, solanaTokens, savingsItems]);
 
+    // CollapsibleCards animates to each item's explicit height, not its content height.
+    const cards = items.map(item => {
+        if (item.type === AssetType.Jetton) {
+            return item;
+        }
+        const rowKey = item.type === AssetType.SolanaToken ? item.address : item.type;
+        return { ...item, height: rowHeights[rowKey], rowKey };
+    });
+
+    const renderItem = (item: typeof cards[number]) => {
+        if (!item || item.type === AssetType.Jetton) {
+            return renderProduct(item);
+        }
+        return (
+            <View onLayout={({ nativeEvent }) => {
+                const height = nativeEvent.layout.height;
+                if (height >= ASSET_ITEM_HEIGHT && height !== (item.height ?? ASSET_ITEM_HEIGHT)) {
+                    setRowHeights(prev => ({ ...prev, [item.rowKey]: height }));
+                }
+            }}>
+                {renderProduct(item)}
+            </View>
+        );
+    };
+
     const renderFace = useCallback(() => {
         return (
             <View style={[
@@ -200,7 +226,7 @@ export const SavingsProduct = memo(({ address, isLedger, pubKey }: { address: Ad
         <View style={{ marginVertical: 16 }}>
             <CollapsibleCards
                 title={t('products.savings')}
-                items={items}
+                items={cards}
                 renderItem={renderItem}
                 renderFace={renderFace}
                 itemHeight={ASSET_ITEM_HEIGHT}

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { t } from '../../../i18n/t';
 import { Alert, Platform, View } from 'react-native';
 import { ItemButton } from '../../../components/ItemButton';
 import { whalesConnectEndpoint } from '../../../engine/clients';
@@ -10,31 +11,29 @@ import { storage } from '../../../storage/storage';
 
 const itemStyle = { marginHorizontal: 16, width: '100%' } as const;
 
-const RESTART_NOTE = 'Restart the app to apply the change.';
-
 function saveEndpoint(value: string | undefined) {
     if (value) {
         storage.set(whalesConnectOverrideKey, value);
     } else {
         storage.delete(whalesConnectOverrideKey);
     }
-    Alert.alert('Whales Connect endpoint', RESTART_NOTE);
+    Alert.alert(t('devTools.flags.endpoint'), t('devTools.flags.restart'));
 }
 
 function onChangeEndpoint() {
     if (Platform.OS === 'ios') {
         Alert.prompt(
-            'Whales Connect endpoint',
-            `Default: ${WHALES_CONNECT_DEFAULT_ENDPOINT}. Empty value resets to the default.`,
+            t('devTools.flags.endpoint'),
+            t('devTools.flags.prompt', { endpoint: WHALES_CONNECT_DEFAULT_ENDPOINT }),
             (value) => saveEndpoint(value.trim() || undefined),
             'plain-text',
             whalesConnectEndpoint
         );
         return;
     }
-    Alert.alert('Whales Connect endpoint', `Reset to ${WHALES_CONNECT_DEFAULT_ENDPOINT}?`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Reset', onPress: () => saveEndpoint(undefined) }
+    Alert.alert(t('devTools.flags.endpoint'), t('devTools.flags.resetTo', { endpoint: WHALES_CONNECT_DEFAULT_ENDPOINT }), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('devTools.flags.reset'), onPress: () => saveEndpoint(undefined) }
     ]);
 }
 
@@ -46,16 +45,19 @@ export const DevFlagsSection = React.memo(() => {
     return (
         <>
             <View style={itemStyle}>
-                <ItemButton title={'Whales Connect endpoint'} onPress={onChangeEndpoint} hint={whalesConnectEndpoint} />
+                <ItemButton multiline marqueeHint title={t('devTools.flags.endpoint')} onPress={onChangeEndpoint} hint={whalesConnectEndpoint} />
             </View>
-            {keys.map((key) => (
-                <View key={key} style={itemStyle}>
-                    <ItemButton
-                        title={`Flag: ${key}`}
-                        hint={`${String(resolveFlagValue(key, snapshot, now))}${snapshot ? '' : ' (default)'}`}
-                    />
-                </View>
-            ))}
+            {keys.map((key) => {
+                const value = String(resolveFlagValue(key, snapshot, now));
+                return (
+                    <View key={key} style={itemStyle}>
+                        <ItemButton multiline
+                            title={t('devTools.flags.flag', { key })}
+                            hint={snapshot ? value : t('devTools.flags.defaultValue', { value })}
+                        />
+                    </View>
+                );
+            })}
         </>
     );
 });

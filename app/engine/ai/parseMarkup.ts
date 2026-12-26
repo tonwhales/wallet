@@ -11,7 +11,7 @@ import {
     ChipsElement,
     LoaderElement,
     EventCategory,
-    EventMerchantCategory,
+    merchantCategories,
 } from './markup-types';
 
 export function parseAIMarkup(message: string): ParsedAIMessage {
@@ -125,6 +125,7 @@ function createNavElement(attributes: Record<string, string>): NavElement {
  * Создает элемент транзакции
  */
 function createTxElement(attributes: Record<string, string>): TxElement {
+    const merchantCategory = attributes.merchantCategory?.toLowerCase();
     let date = undefined;
 
     if (attributes.date) {
@@ -151,7 +152,7 @@ function createTxElement(attributes: Record<string, string>): TxElement {
             merchant: attributes.merchant,
             merchantLogo: attributes.merchantLogo,
             merchantCountry: attributes.merchantCountry,
-            merchantCategory: attributes.merchantCategory?.toLowerCase() as EventMerchantCategory | undefined,
+            merchantCategory: merchantCategories.find(category => category === merchantCategory),
             date,
         },
     };
@@ -402,4 +403,3 @@ export function parseAIMarkupWithOrder(message: string): ParsedAIMessageWithOrde
         hasMarkup,
     };
 }
-

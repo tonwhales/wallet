@@ -12,7 +12,7 @@ function RequestView({ address }: Props) {
     const { sendRequest, status } = useAddressConfirmationRequest(address);
     const theme = useTheme();
 
-    let title = 'Request confirmation';
+    let title = t('walletRequests.request');
     let buttonDisplay: RoundButtonDisplay = 'pro';
 
     switch (status) {

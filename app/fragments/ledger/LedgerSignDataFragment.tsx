@@ -1,5 +1,6 @@
 import { Address, Cell } from "@ton/core";
 import { fragment } from "../../fragment";
+import { t } from "../../i18n/t";
 import { useLedgerTransport } from "./components/TransportContext";
 import { View, Text, Alert, Pressable } from "react-native";
 import { HeaderSyncStatus } from "../wallet/views/HeaderSyncStatus";
@@ -26,8 +27,7 @@ export const LedgerSignDataFragment = fragment(() => {
     const { isTestnet } = useNetwork();
     const address = ledgerContext?.addr?.address ? Address.parse(ledgerContext.addr?.address) : null;
     const addr = (address && !!ledgerContext.tonTransport) ? address.toString({ testOnly: isTestnet }) : undefined;
-    const status = `${addr ? addr.slice(0, 6) + '...' + addr.slice(-6) : 'Not connected'}`;
-    const showConnect = status === 'Not connected';
+    const status = addr ? addr.slice(0, 6) + '...' + addr.slice(-6) : t('devTools.ledger.notConnected');
     const path = ledgerContext.addr ? pathFromAccountNumber(ledgerContext.addr.acc, isTestnet) : null;
 
     const [data, setData] = useState('');
@@ -74,7 +74,7 @@ export const LedgerSignDataFragment = fragment(() => {
             setRes(res);
         } catch (error) {
             Alert.alert(
-                'Error',
+                t('common.error'),
                 (error as Error)?.message
             );
         } finally {
@@ -86,7 +86,8 @@ export const LedgerSignDataFragment = fragment(() => {
         <View style={{ flexGrow: 1, alignItems: 'center' }}>
             <ScreenHeader
                 onClosePressed={navigation.goBack}
-                title={'Ledger Sign app-data'}
+                fitTitle
+                title={t('devTools.ledger.title')}
             />
             <ScrollView
                 style={{ flexBasis: 0, width: '100%' }}
@@ -98,7 +99,7 @@ export const LedgerSignDataFragment = fragment(() => {
             >
                 <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surfaceOnDark, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, flexShrink: 1 }}>
                     <Text
-                        style={[{ color: theme.textPrimary, flexShrink: 1, marginRight: 8 }, Typography.medium17_24]}
+                        style={[{ color: theme.textOnsurfaceOnDark, flexShrink: 1, marginRight: 8 }, Typography.medium17_24]}
                         ellipsizeMode='tail'
                         numberOfLines={1}
                     >
@@ -106,10 +107,11 @@ export const LedgerSignDataFragment = fragment(() => {
                     </Text>
                     <HeaderSyncStatus isLedger={true} />
                 </View>
-                {showConnect ? (
+                {!addr ? (
                     <RoundButton
                         display={'text'}
-                        title="Connect ledger"
+                        multiline
+                        title={t('hardwareWallet.actions.connect')}
                         onPress={ledgerContext.onShowLedgerConnectionError}
                     />
                 ) : (
@@ -123,7 +125,7 @@ export const LedgerSignDataFragment = fragment(() => {
                             <ATextInput
                                 value={data}
                                 onValueChange={(newValue) => setData(newValue.trimStart().trimEnd())}
-                                label={'Base64 data Cell'}
+                                label={t('devTools.ledger.dataCell')}
                                 style={{ paddingHorizontal: 16 }}
                                 blurOnSubmit={true}
                                 editable={true}
@@ -136,7 +138,7 @@ export const LedgerSignDataFragment = fragment(() => {
                             <ATextInput
                                 value={domain}
                                 onValueChange={(newValue) => setDomain(newValue.trimStart().trimEnd())}
-                                label={'Domain'}
+                                label={t('common.domain')}
                                 style={{ paddingHorizontal: 16 }}
                                 blurOnSubmit={true}
                                 editable={true}
@@ -148,7 +150,7 @@ export const LedgerSignDataFragment = fragment(() => {
                             <ATextInput
                                 value={extString}
                                 onValueChange={(newValue) => setExt(newValue.trimStart().trimEnd())}
-                                label={'Base64 ext Cell'}
+                                label={t('devTools.ledger.extCell')}
                                 style={{ paddingHorizontal: 16 }}
                                 blurOnSubmit={true}
                                 editable={true}
@@ -160,7 +162,7 @@ export const LedgerSignDataFragment = fragment(() => {
                             <ItemDivider />
                             <View style={{ paddingHorizontal: 16 }}>
                                 <RoundButton
-                                    title="Request"
+                                    title={t('devTools.ledger.request')}
                                     disabled={!data || !address}
                                     action={onSign}
                                 />
@@ -190,7 +192,7 @@ export const LedgerSignDataFragment = fragment(() => {
                                                 { color: theme.textSecondary },
                                                 Typography.regular15_20
                                             ]}>
-                                                {'Signature'}
+                                                {t('devTools.ledger.signature')}
                                             </Text>
                                             <Text style={[
                                                 { color: theme.textPrimary, flexShrink: 1 },
@@ -220,7 +222,7 @@ export const LedgerSignDataFragment = fragment(() => {
                                                 { color: theme.textSecondary },
                                                 Typography.regular15_20
                                             ]}>
-                                                {'Cell'}
+                                                {t('devTools.ledger.cell')}
                                             </Text>
                                             <Text style={[
                                                 { color: theme.textPrimary, flexShrink: 1 },
@@ -251,7 +253,7 @@ export const LedgerSignDataFragment = fragment(() => {
                                                 { color: theme.textSecondary },
                                                 Typography.regular15_20
                                             ]}>
-                                                {'Timestamp'}
+                                                {t('devTools.ledger.timestamp')}
                                             </Text>
                                             <Text style={[
                                                 { color: theme.textPrimary, flexShrink: 1 },

@@ -67,7 +67,7 @@ export const ChangellyFragment = fragment(() => {
                 <Text style={{
                     color: theme.textPrimary
                 }}>
-                    {'Changelly service availible only on mainnet'}
+                    {t('common.mainnetOnly', { service: 'Changelly' })}
                 </Text>
             </View>
         );

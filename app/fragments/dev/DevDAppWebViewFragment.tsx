@@ -356,8 +356,8 @@ export const DevDAppWebViewFragment = fragment(() => {
                             </View>
                             {engine === 'ton-x' && (
                                 <ItemButton
-                                    title={`${hasDomainKey ? '' : 'Create'} Domain key`}
-                                    hint={hasDomainKey ? 'Exists' : 'Not domain key'}
+                                    title={hasDomainKey ? t('devTools.webView.domainKey') : t('devTools.webView.createDomainKey')}
+                                    hint={hasDomainKey ? t('devTools.webView.exists') : t('devTools.webView.missing')}
                                     onPress={!hasDomainKey ? async () => {
                                         let domain = extractDomain(endpoint);
                                         let created = await createDomainKeyIfNeeded(
@@ -376,27 +376,27 @@ export const DevDAppWebViewFragment = fragment(() => {
                                 />
                             )}
                             <ItemSwitch
-                                title={'Main button API'}
+                                title={t('devTools.webView.mainButtonApi')}
                                 value={useMainButton}
                                 onChange={setUseMainButton}
                             />
                             <ItemSwitch
-                                title={'Status bar API'}
+                                title={t('devTools.webView.statusBarApi')}
                                 value={useStatusBar}
                                 onChange={setUseStatusBar}
                             />
                             <ItemSwitch
-                                title={'Toaster API'}
+                                title={t('devTools.webView.toasterApi')}
                                 value={useToaster}
                                 onChange={setUseToaster}
                             />
                             <ItemSwitch
-                                title={'Query API'}
+                                title={t('devTools.webView.queryApi')}
                                 value={useQueryAPI}
                                 onChange={setUseQueryAPI}
                             />
                             <RoundButton
-                                title={'Save'}
+                                title={t('common.save')}
                                 style={{ marginHorizontal: 16, marginBottom: 16 }}
                                 onPress={() => {
                                     setModalVisible(false);

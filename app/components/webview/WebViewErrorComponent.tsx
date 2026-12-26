@@ -75,7 +75,7 @@ export const WebViewErrorComponent = memo(({
                     )}
                     <Text style={[{ color: theme.textPrimary, textAlign: 'center' }, Typography.semiBold32_38]}>
                         {networkState.isInternetReachable ?
-                            t('common.errorOccurred', { error: errorDesc, code: errorCode }) :
+                            t('webView.errorWithCode', { error: errorDesc, code: errorCode }) :
                             t('common.checkInternetConnection')
                         }
                     </Text>

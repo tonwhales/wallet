@@ -24,6 +24,7 @@ export const PrivacyFragment = systemFragment(() => {
             <ScreenHeader
                 onClosePressed={() => navigation.goBack()}
                 style={{ paddingBottom: 8 }}
+                fitTitle
                 title={t('settings.privacyPolicy')}
             />
             <WebView source={{ uri: 'https://tonhub.com/legal/privacy' }} />

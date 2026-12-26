@@ -206,7 +206,7 @@ export const LiquidUSDeStakingMember = memo(({ address }: { address: Address }) 
                         </View>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                             <Text style={[{ color: theme.textSecondary }, Typography.regular15_20]}>
-                                {'Staked USDe'}
+                                {t('products.staking.stakedUsde')}
                             </Text>
                             <PriceComponent
                                 amount={balanceInUsde}

@@ -66,7 +66,7 @@ export const NeocryptoFragment = fragment(() => {
                 <Text style={{
                     color: theme.textPrimary
                 }}>
-                    {'Neocrypto service availible only on mainnet'}
+                    {t('common.mainnetOnly', { service: 'Neocrypto' })}
                 </Text>
             </View>
         );

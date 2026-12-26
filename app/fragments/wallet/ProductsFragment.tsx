@@ -2,6 +2,7 @@ import { View, Platform, Text, Pressable } from "react-native";
 import { useCallback, useMemo } from "react";
 import { fragment } from "../../fragment";
 import { useTypedNavigation } from "../../utils/useTypedNavigation";
+import { NATIVE_DISPLAY_SYMBOL } from "../../utils/formatCurrency";
 import { useHoldersAccountStatus, useIsConnectAppReady, useNetwork, useSelectedAccount, useStakingApy, useTheme } from "../../engine/hooks";
 import { HoldersUserState, holdersUrl as resolveHoldersUrl } from "../../engine/api/holders/fetchUserState";
 import { ScreenHeader } from "../../components/ScreenHeader";
@@ -100,8 +101,10 @@ export const ProductsFragment = fragment(() => {
                             navigation.navigateStakingPools()
                         }}
                         reverse
-                        title={t('products.staking.title')}
-                        subtitle={network.isTestnet ? t('products.staking.subtitle.devPromo') : t("products.staking.subtitle.join", { apy: apyWithFee ?? '8' })}
+                        multiline
+                        fullWidthTitle
+                        title={t('products.staking.title').replace(' (', '\n(')}
+                        subtitle={network.isTestnet ? t('products.staking.subtitle.devPromo') : t("products.staking.subtitle.join", { apy: apyWithFee ?? '8', tokenName: NATIVE_DISPLAY_SYMBOL })}
                         illustration={require('@assets/banners/banner-staking.webp')}
                         style={{ backgroundColor: theme.surfaceOnElevation }}
                         illustrationStyle={{ backgroundColor: theme.elevation }}

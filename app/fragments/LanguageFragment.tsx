@@ -6,7 +6,8 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { t } from "../i18n/t";
 import { useTypedNavigation } from "../utils/useTypedNavigation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { lagnTitles, langResources } from "../i18n/i18n";
+import { lagnTitles, SupportedLanguages } from "../i18n/resources";
+import { availableLanguages } from "../i18n/locale";
 import { ScrollView } from "react-native-gesture-handler";
 import { useReboot } from "../utils/RebootContext";
 
@@ -20,13 +21,13 @@ export const LanguageFragment = fragment(() => {
     const reboot = useReboot();
     const [lang, setLang] = useLanguage();
 
-    const onLangSelected = (lang: string) => {
+    const onLangSelected = (lang: SupportedLanguages) => {
         setLang(lang);
         setTimeout(reboot, 100);
     }
 
     return (
-        <View>
+        <View style={{ flex: 1 }}>
             <StatusBar style={Platform.select({
                 android: theme.style === 'dark' ? 'light' : 'dark',
                 ios: 'light'
@@ -37,15 +38,16 @@ export const LanguageFragment = fragment(() => {
                 style={Platform.select({ android: { paddingTop: safeArea.top } })}
             />
             <ScrollView
-                style={{ flexGrow: 1, marginTop: 16 }}
-                contentInset={{ bottom: safeArea.bottom }}
-                contentContainerStyle={{ gap: 8 }}
+                style={{ flex: 1, marginTop: 16 }}
+                contentContainerStyle={{ gap: 8, paddingBottom: safeArea.bottom }}
             >
-                {Object.keys(langResources).map((key) => {
+                {availableLanguages.map((key) => {
                     const isSelected = lang === key;
                     return (
                         <Pressable
                             key={key}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: isSelected }}
                             style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
                             onPress={() => onLangSelected(key)}
                         >
@@ -53,7 +55,7 @@ export const LanguageFragment = fragment(() => {
                                 style={[
                                     {
                                         flexDirection: 'row',
-                                        justifyContent: 'space-between',
+                                        gap: 12,
                                         alignItems: 'center',
                                         padding: 20,
                                         borderRadius: 20,
@@ -61,11 +63,9 @@ export const LanguageFragment = fragment(() => {
                                         marginBottom: 16, marginHorizontal: 16
                                     },
                                 ]}>
-                                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                                    <Text style={[{ color: theme.textPrimary }, Typography.semiBold17_24]}>
-                                        {lagnTitles[key] || key}
-                                    </Text>
-                                </View>
+                                <Text style={[{ flex: 1, color: theme.textPrimary }, Typography.semiBold17_24]}>
+                                    {lagnTitles[key]}
+                                </Text>
                                 <View style={{
                                     justifyContent: 'center', alignItems: 'center',
                                     height: 24, width: 24,

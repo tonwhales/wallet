@@ -3,6 +3,8 @@ import { LocalizationSchema, PrepareSchema } from "./schema";
 const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "lang": "uk",
     "common": {
+        "testnetOnly": "{{service}} доступний лише в тестовій мережі",
+        "mainnetOnly": "{{service}} доступний лише в основній мережі",
         "and": "і",
         "accept": "Прийняти",
         "start": "Почати",
@@ -31,7 +33,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "products": "Продукти",
         "confirm": "Підтвердити",
         "soon": "скоро",
-        "in": "в",
+        "in": "через",
         "max": "Макс",
         "close": "Закрити",
         "delete": "Видалити",
@@ -108,14 +110,15 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "settings": "Налаштування"
     },
     "settings": {
+        "version": "Версія {{version}}",
         "title": "Більше",
-        "backupKeys": "Резервні ключі",
+        "backupKeys": "Створити резервну копію гаманця",
         "holdersAccounts": "Рахунки для витрат",
         "migrateOldWallets": "Міграція старих гаманців",
         "termsOfService": "Умови обслуговування",
         "privacyPolicy": "Політика конфіденційності",
         "developerTools": "Інструменти розробника",
-        "spamFilter": "Фільтр СПАМу",
+        "spamFilter": "Фільтр спаму",
         "primaryCurrency": "Основна валюта",
         "experimental": "Експериментальний",
         "support": {
@@ -137,13 +140,13 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "language": "Мова"
     },
     "walletImportSelector": {
-        "description": "Введіть вашу сід фразу або підключіть Ledger",
+        "description": "Введіть фразу для відновлення або безпечно підключіть Ledger",
         "title": "Додавання гаманця",
         "seed": "Ввести секретні слова"
     },
     "ledgerOnboarding": {
-        "title": "Налаштуйте додаток",
-        "description": "Ми створимо окремий гаманець для налаштування безпеки, перед підключенням Ledger",
+        "title": "Налаштування безпеки",
+        "description": "Перед підключенням Ledger ми створимо додатковий гаманець, щоб завершити налаштування безпеки",
         "button": "Створити гаманець"
     },
     "theme": {
@@ -154,9 +157,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "wallet": {
         "sync": "Завантаження даних гаманця",
-        "balanceTitle": "Баланс GRAM",
+        "balanceTitle": "Баланс Gram",
         "owner": "Власник",
-        "mainAccount": "Основний акаунт",
+        "mainAccount": "Основний рахунок",
         "actions": {
             "receive": "Отримати",
             "send": "Надіслати",
@@ -188,10 +191,10 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "sending": "Надсилання",
         "sent": "Надіслано",
         "received": "Отримано",
-        "bounced": "Відхилено",
-        "tokenTransfer": "Передача токенів",
+        "bounced": "Повернено",
+        "tokenTransfer": "Переказ токенів",
         "airdrop": "Airdrop",
-        "tokenMint": "Минт токена",
+        "tokenMint": "Мінт токена",
         "failed": "Не вдалося",
         "timeout": "Час вийшов",
         "batch": "Пакет"
@@ -204,18 +207,18 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "receive": {
         "title": "Отримати",
         "subtitleTon": "Надсилайте лише Gram та токени в мережі TON на цю адресу, інакше ви можете втратити свої кошти.",
-        "subtitleSolana": "Надсилайте лише SOL та SPL токени в мережі Solana на цю адресу, інакше ви можете втратити свої кошти.",
+        "subtitleSolana": "Надсилайте лише SOL та SPL-токени в мережі Solana на цю адресу, інакше ви можете втратити свої кошти.",
         "share": {
             "title": "Моя адреса Tonhub",
             "button": "Поділитися реквізитами",
             "error": "Не вдалося поділитися адресою, спробуйте ще раз або зверніться до підтримки"
         },
-        "holdersJettonWarning": "Надсилайте на цю адресу тільки {{symbol}}, якщо ви надішлете інший токен, ви його втратите.",
+        "holdersJettonWarning": "Надсилайте на цю адресу тільки {{symbol}}. Якщо ви надішлете інший токен, ви його втратите.",
         "assets": "Токени та рахунки",
         "fromExchange": "Поповнити з біржі",
         "fromAnotherWallet": "Поповнити з іншого гаманця",
         "otherCoins": "Інші токени",
-        "deposit": "Поповнити на"
+        "deposit": "Поповнити"
     },
     "transfer": {
         "title": "Надіслати",
@@ -237,9 +240,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "addressIsNotActiveDescription": "Це означає, що з цієї адреси гаманця не було здійснено жодних транзакцій",
             "invalidTransaction": "Неправильна транзакція",
             "invalidTransactionMessage": "Будь ласка, перевірте деталі транзакції",
-            "memoRequired": "Додайте мему/тег, щоб уникнути втрати коштів",
-            "holdersMemoRequired": "Тег/MEMO",
-            "memoChange": "Змініть мему/тег на \"{{memo}}\"",
+            "memoRequired": "Додайте MEMO/тег, щоб уникнути втрати коштів",
+            "holdersMemoRequired": "Коментар/MEMO",
+            "memoChange": "Змініть MEMO/тег на \"{{memo}}\"",
             "gaslessFailed": "Не вдалося надіслати транзакцію",
             "gaslessFailedMessage": "Будь ласка, спробуйте ще раз або зверніться до підтримки",
             "gaslessFailedEstimate": "Не вдалося оцінити комісію, спробуйте пізніше або зверніться до підтримки",
@@ -251,17 +254,17 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "gaslessNotEnoughFundsMessage": "Сума безгазової передачі з комісією перевищує ваш баланс, спробуйте надіслати меншу суму або зверніться до підтримки",
             "gaslessTryLater": "Спробуйте пізніше",
             "gaslessTryLaterMessage": "Ви можете спробувати пізніше або звернутися до підтримки",
-            "gaslessNotEnoughCoins": "{{fee}} комісії необхідно для надсилання, не вистачає {{missing}}",
+            "gaslessNotEnoughCoins": "Комісія за надсилання — {{fee}}. Бракує {{missing}}",
             "notEnoughJettons": "Недостатньо {{symbol}}",
             "jettonChange": "Отримувач підтримує лише перекази {{symbol}}, будь ласка, змініть отримувача або валюту переказу",
             "ledgerErrorConnectionTitle": "Ledger не підключений",
             "ledgerErrorConnectionMessage": "Будь ласка, підключіть Ledger та повторіть спробу",
             "notEnoughGasTitle": "Недостатньо GRAM для оплати комісії за газ",
-            "notEnoughGasMessage": "Будь ласка, поповніть гаманець GRAM (потрібно щонайменше {{diff}} GRAM) і спробуйте ще раз"
+            "notEnoughGasMessage": "Будь ласка, поповніть гаманець у GRAM (потрібно ще щонайменше {{diff}} GRAM) і спробуйте ще раз"
         },
         "changeJetton": "Переключитися на {{symbol}}",
         "sendAll": "Макс",
-        "scanQR": "сканувати qr код",
+        "scanQR": "сканувати QR-код",
         "sendTo": "Надіслати до",
         "fee": "Комісія мережі: {{fee}}",
         "feeEmpty": "Комісії будуть розраховані пізніше",
@@ -270,11 +273,11 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "purpose": "Мета транзакції",
         "comment": "Повідомлення (необов'язково)",
         "commentDescription": "Повідомлення буде видно всім у блокчейні",
-        "commentRequired": "Перевірте свою мему/тег перед надсиланням",
+        "commentRequired": "Перевірте MEMO/тег перед надсиланням",
         "commentLabel": "Повідомлення",
         "checkComment": "Перевірте перед надсиланням",
         "confirmTitle": "Підтвердити транзакцію",
-        "confirmManyTitle": "Підтвердити {{count}} транзакцій",
+        "confirmManyTitle": "Підтвердити транзакції ({{count}})",
         "unknown": "Невідома операція",
         "moreDetails": "Більше деталей",
         "gasFee": "Комісія за газ",
@@ -286,7 +289,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "txsTotal": "Загальна сума",
         "gasDetails": "Деталі газу",
         "jettonGas": "Газ для надсилання токенів",
-        "unusualJettonsGas": "Газ вищий за звичайний",
+        "unusualJettonsGas": "Комісія за газ вища за звичайну",
         "unusualJettonsGasTitle": "Комісія за надсилання токенів становить {{amount}} GRAM",
         "unusualJettonsGasMessage": "Комісія за транзакцію токенів (Газ) вища за звичайну",
         "addressNotActive": "Цей гаманець не мав вихідних транзакцій",
@@ -309,8 +312,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "insufficientTokenFunds": "Недостатньо токенів",
                 "rateLimited": "Спостерігається високе навантаження, спробуйте пізніше або зверніться до підтримки",
                 "signingFailed": "Помилка підпису транзакції",
-                "insufficientFundsForRentTitle": "Сума транзакції нижче мінімальної",
-                "insufficientFundsForRent": "Недостатньо SOL для відправки на: {{address}}, потрібно ще {{amount}}",
+                "insufficientFundsForRentTitle": "Баланс нижчий за мінімальний",
+                "insufficientFundsForRent": "Недостатньо SOL для надсилання на адресу {{address}}. Орієнтовний мінімальний баланс: {{amount}}",
                 "blockhashExpired": "Транзакція застаріла, спробуйте знову",
                 "accountNotFound": "Акаунт отримувача не знайдено",
                 "accountNotInitialized": "Акаунт отримувача ще не активовано в мережі",
@@ -333,19 +336,19 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "codeHint": "Код",
         "title": "Увійти в {{name}}",
         "message": "запитує підключення до вашого гаманця {{wallet}}",
-        "hint": "Жодні кошти не будуть передані до додатку та доступ до ваших монет не буде надано.",
+        "hint": "Додаток не отримає ані коштів, ані доступу до ваших монет.",
         "action": "Дозволити",
-        "expired": "Цей запит на аутентифікацію вже закінчився",
+        "expired": "Строк дії цього запиту на автентифікацію вже минув",
         "failed": "Аутентифікація не вдалася",
         "completed": "Цей запит на аутентифікацію вже завершено",
         "authorized": "Запит на авторизацію схвалено",
-        "authorizedDescription": "Тепер ви можете повернутися до додатку.",
+        "authorizedDescription": "Тепер ви можете повернутися до додатка.",
         "noExtensions": "Ще немає розширень",
         "noApps": "Ще немає підключених додатків",
         "name": "Підключені додатки",
         "yourWallet": "Ваш гаманець",
         "revoke": {
-            "title": "Ви впевнені, що хочете відкликати цей додаток?",
+            "title": "Ви впевнені, що хочете відкликати доступ?",
             "message": "Це знищить зв'язок між вашим гаманцем і додатком, але ви завжди можете спробувати підключитися знову.",
             "action": "Відкликати"
         },
@@ -355,15 +358,15 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "title": "Видалити це розширення?",
                 "message": "Це знищить зв'язок між вашим гаманцем і розширенням, але ви завжди можете спробувати підключитися знову."
             },
-            "description": "Тут будуть відображатися додатки або розширення, які ви авторизували. Ви можете відкликати доступ від будь-якого додатку або розширення в будь-який час.",
-            "installExtension": "Встановіть і відкрийте розширення для цього додатку",
+            "description": "Тут будуть відображатися додатки або розширення, які ви авторизували. Ви можете будь-коли скасувати доступ для будь-якого додатка чи розширення.",
+            "installExtension": "Встановіть і відкрийте розширення для цього додатка",
             "moreWallets": "Більше гаманців ({{count}})",
-            "connectionSecureDescription": "Жодні кошти не будуть передані до додатку і доступ до ваших монет не буде надано",
-            "invalidManifest": "Помилка манифесту додатку",
-            "invalidManifestDescription": "Цей додаток не зміг підключитися до вашого гаманця. Будь ласка, зверніться до їхньої команди підтримки.",
+            "connectionSecureDescription": "Додаток не отримає ані коштів, ані доступу до ваших монет",
+            "invalidManifest": "Помилка маніфесту додатка",
+            "invalidManifestDescription": "Цей додаток не зміг підключитися до вашого гаманця. Будь ласка, зверніться до служби підтримки цього додатка.",
             "authorized": "{{name}} успішно підключено до вашого гаманця"
         },
-        "consent": "Натискаючи продовжити, ви приймаєте наші"
+        "consent": "Натискаючи «Продовжити», ви приймаєте наші"
     },
     "install": {
         "title": "Запит на підключення",
@@ -395,7 +398,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "requestingPermission": "Запит дозволу на використання камери...",
         "noPermission": "Дозвольте доступ до камери для сканування QR-кодів",
         "requestPermission": "Відкрити налаштування",
-        "failedToReadFromImage": "Не вдалося прочитати QR-код з зображення",
+        "failedToReadFromImage": "Не вдалося прочитати QR-код із зображення",
         "galleryPermissionTitle": "Потрібен дозвіл",
         "galleryPermissionMessage": "Для сканування QR-кодів із ваших фотографій додатку потрібен доступ до галереї"
     },
@@ -427,19 +430,20 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "wrongFrom": "Неправильний відправник",
             "invalidFrom": "Недійсна адреса відправника",
             "noConnection": "Додаток не підключено",
-            "expired": "Запит закінчився",
+            "expired": "Строк дії запиту минув",
             "invalidRequest": "Недійсний запит",
             "failedToReport": "Транзакція відправлена, але не вдалося повідомити додаток",
-            "failedToReportCanceled": "Транзакцію скасовано, але не вдалося повідомити додаток"
+            "failedToReportCanceled": "Tonhub не вдалося повідомити додатку про результат."
         },
         "signatureRequest": {
             "title": "Запит підпису",
             "subtitle": "Натисніть, щоб переглянути запит"
         },
         "staking": {
+            "stakedUsde": "USDe у стейкінгу",
             "earnings": "Доходи",
-            "title": "Gram (раніше TON) Стейкінг",
-            "usdeTitle": "USDe Стейкінг",
+            "title": "Стейкінг Gram (раніше TON)",
+            "usdeTitle": "Стейкінг USDe",
             "balance": "Баланс стейкінгу",
             "subtitle": {
                 "join": "Заробляйте до {{apy}}% на ваших {{tokenName}}",
@@ -449,13 +453,13 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "devPromo": "Помножте свої тестові монети"
             },
             "pools": {
-                "title": "Стейкінг пули",
+                "title": "Пули стейкінгу",
                 "active": "Активні",
                 "best": "Найкращі",
                 "alternatives": "Альтернативні",
                 "private": "Приватні пули",
                 "restrictedTitle": "Пул обмежений",
-                "restrictedMessage": "Цей стейкінг пул доступний лише для членів Whales Club",
+                "restrictedMessage": "Цей пул стейкінгу доступний лише для членів Whales Club",
                 "viewClub": "Переглянути Whales Club",
                 "nominators": "Номінатори",
                 "nominatorsDescription": "Для всіх",
@@ -472,24 +476,24 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "teamBannerLearnMore": "Дізнатися про нашу команду",
                 "teamBannerDescription": "Для нашої команди та ТОП 15 членів Whales Club",
                 "epnPartners": "ePN Партнери",
-                "epnPartnersDescription": "Приєднуйтесь до понад 200,000 вебмайстрів",
+                "epnPartnersDescription": "Приєднуйтесь до понад 200 000 вебмайстрів",
                 "moreAboutEPN": "Інформація",
                 "lockups": "Пул Lockups",
-                "lockupsDescription": "Дозволяє власникам великих lockups у TON заробляти додатковий дохід",
+                "lockupsDescription": "Дозволяє власникам великих заблокованих сум у TON отримувати додатковий дохід",
                 "tonkeeper": "Tonkeeper",
                 "tonkeeperDescription": "Зручний мобільний гаманець на TON",
                 "liquid": "Ліквідний стейкінг",
                 "liquidDescription": "Надішліть GRAM на стейкінг і отримайте wsTON токени натомість",
                 "rateTitle": "Обмінний курс",
-                "liquidUsde": "USDe Liquid Staking",
+                "liquidUsde": "Ліквідний стейкінг USDe",
                 "liquidUsdeDescription": "Надішліть USDe на стейкінг і отримайте tsUSDe токени натомість",
                 "ethenaPoints": "Отримати більше винагород",
                 "ethenaPointsDescription": "Завершіть верифікацію, щоб збільшити свої винагороди за стейкінг",
             },
             "transfer": {
                 "stakingWarning": "Ви завжди можете внести нову ставку або збільшити існуючу на будь-яку суму. Зверніть увагу, що мінімальна сума становить: {{minAmount}}",
-                "depositStakeTitle": "Ставка",
-                "depositStakeConfirmTitle": "Підтвердити ставку",
+                "depositStakeTitle": "Стейкінг",
+                "depositStakeConfirmTitle": "Підтвердити стейкінг",
                 "withdrawStakeTitle": "Запит на зняття",
                 "withdrawStakeConfirmTitle": "Підтвердити зняття",
                 "topUpTitle": "Поповнення",
@@ -497,17 +501,17 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "notEnoughStaked": "У вас недостатньо монет на балансі стейкінгу",
                 "confirmWithdraw": "Запит на зняття",
                 "confirmWithdrawReady": "Зняти зараз",
-                "restrictedTitle": "Цей пул ставок обмежений",
-                "restrictedMessage": "Ваші кошти не братимуть участі у ставках, якщо адреса вашого гаманця не входить до списку дозволених, але будуть на балансі пулу і чекатимуть на зняття",
-                "notEnoughCoinsFee": "На балансі вашого гаманця недостатньо GRAM для оплати комісії. Зверніть увагу, що комісія {{amount}} GRAM повинна бути на основному балансі, а не на балансі ставок",
-                "notEnoughCoins": "На балансі вашого гаманця недостатньо коштів для поповнення балансу ставок",
-                "ledgerSignText": "Ставка: {{action}}"
+                "restrictedTitle": "Доступ до цього пулу стейкінгу обмежено",
+                "restrictedMessage": "Якщо адреси вашого гаманця немає в списку дозволених, ваші кошти не братимуть участі у стейкінгу, але залишаться на балансі пулу до зняття",
+                "notEnoughCoinsFee": "На балансі вашого гаманця недостатньо GRAM для оплати комісії. Зверніть увагу, що на основному балансі, а не на балансі стейкінгу, потрібно мати понад {{amount}} GRAM.",
+                "notEnoughCoins": "На балансі вашого гаманця недостатньо коштів для поповнення балансу стейкінгу",
+                "ledgerSignText": "Стейкінг: {{action}}"
             },
             "nextCycle": "Наступний цикл",
             "cycleNote": "Усі транзакції набувають чинності після завершення циклу",
             "cycleNoteWithdraw": "Ваш запит буде виконано після завершення циклу. Зняття потрібно буде підтвердити ще раз.",
-            "buttonTitle": "ставка",
-            "balanceTitle": "Баланс ставок",
+            "buttonTitle": "Внести в стейкінг",
+            "balanceTitle": "Баланс стейкінгу",
             "actions": {
                 "deposit": "Депозит",
                 "top_up": "Поповнення",
@@ -517,22 +521,22 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             },
             "join": {
                 "title": "Станьте валідатором TON",
-                "message": "Ставка - це суспільне благо для екосистеми TON. Ви можете допомогти забезпечити мережу та отримати винагороди в процесі",
+                "message": "Стейкінг — це суспільне благо для екосистеми TON. Ви можете допомогти захистити мережу й отримати за це винагороди",
                 "buttonTitle": "Почати заробляти",
-                "moreAbout": "Детальніше про пул ставок Ton Whales",
+                "moreAbout": "Детальніше про пул стейкінгу Ton Whales",
                 "earn": "Заробляйте до",
                 "onYourTons": "на ваших GRAM",
-                "apy": "13.3%",
+                "apy": "13,3%",
                 "yearly": "APY",
-                "cycle": "Отримуйте винагороди за ставки кожні 36 годин",
-                "ownership": "Залишайтеся власником своїх GRAM",
+                "cycle": "Отримуйте винагороди за стейкінг кожні 36 годин",
+                "ownership": "GRAM у стейкінгу залишаються вашими",
                 "withdraw": "Знімайте та поповнюйте в будь-який час",
-                "successTitle": "{{amount}} GRAM поставлено",
+                "successTitle": "Відправлено у стейкінг {{amount}} GRAM",
                 "successEtimation": "Ваші орієнтовні річні заробітки становлять {{amount}}\u00A0GRAM\u00A0(${{price}}).",
-                "successNote": "Ваші поставлені GRAM будуть активовані після початку наступного циклу."
+                "successNote": "Ваші GRAM у стейкінгу будуть активовані на початку наступного циклу."
             },
             "pool": {
-                "balance": "Загальна ставка",
+                "balance": "Загальна сума в стейкінгу",
                 "members": "Номінатори",
                 "profitability": "Прибутковість"
             },
@@ -552,7 +556,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "sync": "Завантаження даних стейкінгу",
             "unstake": {
                 "title": "Ви впевнені, що хочете запросити виведення?",
-                "message": "Зверніть увагу, що при запиті на виведення всі очікуючі депозити також будуть повернуті."
+                "message": "Зверніть увагу, що в разі запиту на виведення всі депозити, які ще очікують на зарахування, також буде повернуто."
             },
             "unstakeLiquid": {
                 "title": "Виведіть ваш wsTON",
@@ -577,27 +581,27 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "goToTopUp": "Перейти до поповнення"
             },
             "info": {
-                "rate": "до 13.3%",
+                "rate": "до 13,3%",
                 "rateTitle": "APY",
                 "frequency": "Кожні 36 годин",
                 "frequencyTitle": "Частота винагород",
                 "minDeposit": "Мінімальний депозит",
-                "poolFee": "3.3%",
+                "poolFee": "3,3%",
                 "poolFeeTitle": "Комісія пулу",
                 "depositFee": "Комісія за депозит",
                 "withdrawFee": "Комісія за виведення",
                 "withdrawRequestFee": "Комісія за запит на виведення",
-                "withdrawCompleteFee": "Комісія за завершення виведення",
-                "depositFeeDescription": "Сума GRAM, яка буде вирахувана з суми депозиту для покриття комісій за дію депозиту, невикористана сума буде повернена на ваш баланс гаманця",
-                "withdrawFeeDescription": "Сума GRAM, необхідна для покриття комісій за дію виведення, невикористана сума буде повернена на ваш баланс гаманця",
-                "withdrawCompleteDescription": "Сума GRAM, необхідна для покриття комісій за завершення дії виведення, невикористана сума буде повернена на ваш баланс гаманця",
+                "withdrawCompleteFee": "Комісія за запит на завершення виведення",
+                "depositFeeDescription": "Комісія за внесення GRAM. Невикористаний залишок повернеться в гаманець.",
+                "withdrawFeeDescription": "Сума переказу в GRAM для покриття комісій за дії під час виведення коштів. Невикористану суму буде повернуто на баланс вашого гаманця",
+                "withdrawCompleteDescription": "Сума переказу в GRAM для покриття комісій за дії під час завершення виведення коштів. Невикористану суму буде повернуто на баланс вашого гаманця",
                 "blockchainFee": "Комісія блокчейну",
                 "cooldownTitle": "Спрощений період",
                 "cooldownActive": "Активний",
                 "cooldownInactive": "Неактивний",
                 "cooldownDescription": "Всі транзакції набувають чинності миттєво протягом цього періоду",
                 "cooldownAlert": "На початку кожного циклу стейкінгу активний Спрощений період. Протягом цього періоду вам не потрібно чекати закінчення циклу для виведення або поповнення - це відбувається миттєво, і вам не потрібно надсилати другу транзакцію для виведення, що зменшує комісію за виведення вдвічі. Ви можете переводити кошти з одного пулу в інший без втрати прибутку за цикл, якщо Спрощений період активний в обох пулах",
-                "lockedAlert": "Під час прогресу циклу стейкінгу виведення та депозити очікують. Всі транзакції набувають чинності після закінчення циклу"
+                "lockedAlert": "Поки триває цикл стейкінгу, виведення та депозити очікують на виконання. Всі транзакції набувають чинності після закінчення циклу"
             },
             "minAmountWarning": "Мінімальна сума {{minAmount}} GRAM",
             "tryAgainLater": "Будь ласка, спробуйте пізніше",
@@ -629,7 +633,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 prepaidTitle: 'Передплачені картки',
                 account: 'Рахунок',
                 basicAccount: 'Рахунок для витрат',
-                proAccount: 'Про рахунок',
+                proAccount: 'Рахунок Pro',
                 noCards: 'Немає карток',
                 prepaidCard: 'Tonhub Prepaid *{{lastFourDigits}}',
                 prepaidCardDescription: 'Поповнювана картка для щоденного використання',
@@ -661,7 +665,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             },
             "card": {
                 "card": "Картка",
-                "cards": "Картки власників",
+                "cards": "Картки Holders",
                 "title": "Tonhub картка {{cardNumber}}",
                 "defaultSubtitle": "Платіть USDT або GRAM скрізь за допомогою картки",
                 "defaultTitle": "Tonhub картка",
@@ -697,7 +701,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                     "status": {
                         "charge_failed": {
                             "limit": {
-                                "onetime": "Не вдалося (перевищено одноразовий ліміт)",
+                                "onetime": "Не вдалося (перевищено ліміт на одну транзакцію)",
                                 "daily": "Не вдалося (перевищено денний ліміт)",
                                 "monthly": "Не вдалося (перевищено місячний ліміт)"
                             },
@@ -712,15 +716,15 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "message": "Ця дія скасує всі ваші зміни"
             },
             "enroll": {
-                "poweredBy": "На основі TON, підтримується ZenPay",
+                "poweredBy": "На основі TON, підтримується Holders",
                 "description_1": "Тільки ви керуєте смарт-контрактом",
                 "description_2": "Ніхто, крім вас, не має доступу до ваших коштів",
                 "description_3": "Ви дійсно володієте своїми грошима",
-                "moreInfo": "Детальніше про ZenPay Card",
-                "buttonSub": "KYC та випуск картки займає ~5 хвилин",
+                "moreInfo": "Детальніше про Holders",
+                "buttonSub": "KYC та випуск картки займають ~5 хвилин",
                 "failed": {
                     "title": "Не вдалося авторизуватися",
-                    "noAppData": "Немає даних додатку",
+                    "noAppData": "Немає даних додатка",
                     "noDomainKey": "Немає ключа домену",
                     "createDomainKey": "Під час створення ключа домену",
                     "fetchToken": "Під час отримання токена",
@@ -744,7 +748,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "emailAction": "Підтвердіть пошту",
                 "kycAction": "Пройдіть верифікацію",
                 "failedAction": "Верифікація не вдалася",
-                "dogsTitle": "DOGS картка тепер доступна",
+                "dogsTitle": "Тепер підтримується DOGS",
                 "dogsSubtitle": "Легко поповнити картку за допомогою DOGS",
             },
             "dogsbanner": {
@@ -754,8 +758,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "transaction": {
                 "type": {
                     "cardReady": "Картка активована",
-                    "accountReady": "Акаунт активовано",
-                    "deposit": "Поповнення акаунту",
+                    "accountReady": "Рахунок активовано",
+                    "deposit": "Поповнення рахунку",
                     "prepaidTopUp": "Поповнення передплаченої картки",
                     "payment": "Платіж",
                     "decline": "Відхилено",
@@ -826,15 +830,15 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 },
                 "to": {
                     "single": "До",
-                    "prepaidCard": "До передплаченої картки",
-                    "wallet": "До гаманця",
-                    "account": "До акаунту"
+                    "prepaidCard": "На передплачену картку",
+                    "wallet": "На гаманець",
+                    "account": "На рахунок"
                 },
                 "from": {
                     "single": "Від",
-                    "prepaidCard": "Від передплаченої картки",
-                    "wallet": "Від гаманця",
-                    "account": "Від акаунту"
+                    "prepaidCard": "З передплаченої картки",
+                    "wallet": "З гаманця",
+                    "account": "З рахунку"
                 },
                 "category": {
                     "transfers": "Виведення коштів",
@@ -845,7 +849,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 },
                 "status": {
                     "failed": "Не вдалося",
-                    "overOnetimeFailed": "Не вдалося (перевищено одноразовий ліміт)",
+                    "overOnetimeFailed": "Не вдалося (перевищено ліміт на одну транзакцію)",
                     "overDailyFailed": "Не вдалося (перевищено денний ліміт)",
                     "overMonthlyFailed": "Не вдалося (перевищено місячний ліміт)",
                     "complete": "Завершено"
@@ -865,14 +869,14 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "pendingPopover": {
                     "title": "Очікувана транзакція",
                     "cancelButtonText": "Показати деталі транзакції",
-                    "text": "В даний час триває перевірка блокчейну. Це може зайняти кілька хвилин"
+                    "text": "Зараз триває перевірка транзакції в блокчейні. Це може зайняти кілька хвилин"
                 }
             },
             "noDirectDeposit": {
                 "warningTitle": "Прямий депозит не підтримується",
                 "alertTitle": "Ми оновили контракт",
-                "alertDescription": "Будь ласка, створіть новий акаунт і переведіть на нього всі ваші кошти та картки. Це безпечніше і підтримує прямі депозити",
-                "buttonTitle": "Створити новий акаунт"
+                "alertDescription": "Будь ласка, створіть новий рахунок і переведіть на нього всі ваші кошти та картки. Новий рахунок безпечніший і підтримує прямі депозити",
+                "buttonTitle": "Створити новий рахунок"
             },
             "dogsInvite": {
                 "title": "Почніть з вашої картки DOGS",
@@ -904,32 +908,32 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "legal": {
         "title": "Юридичні",
-        "subtitle": "Я прочитав і приймаю ",
+        "subtitle": "Я прочитав і приймаю такі документи:",
         "create": "Створити резервну копію",
-        "createSubtitle": "Зберігайте свій приватний ключ у безпеці та не діліться ним з іншими. Це єдиний спосіб отримати доступ до вашого гаманця, якщо пристрій буде втрачено.",
+        "createSubtitle": "Зберігайте свою фразу для відновлення в безпеці та нікому її не повідомляйте. Це єдиний спосіб отримати доступ до вашого гаманця в разі втрати пристрою.",
         "privacyPolicy": "Політика конфіденційності",
         "termsOfService": "Умови використання"
     },
     "create": {
-        "addNew": "Додати новий гаманець",
+        "addNew": "Створити новий гаманець",
         "inProgress": "Створення...",
-        "backupTitle": "Ваш резервний ключ",
+        "backupTitle": "Ваша фраза для відновлення",
         "backupSubtitle": "Запишіть ці 24 слова в точному порядку та збережіть їх у секретному місці",
         "okSaved": "Добре, я зберіг це",
         "copy": "Скопіювати в буфер обміну"
     },
     "import": {
-        "title": "Введіть резервний ключ",
+        "title": "Введіть фразу для відновлення",
         "subtitle": "Будь ласка, відновіть доступ до вашого гаманця, ввівши 24 секретні слова, які ви записали під час створення гаманця",
         "fullSeedPlaceholder": "Введіть 24 секретні слова",
-        "fullSeedPaste": "Або ви можете вставити повну фразу з насінням, де кожне слово розділене пробілом"
+        "fullSeedPaste": "Або ви можете вставити повну фразу для відновлення, розділивши слова пробілами"
     },
     "secure": {
         "title": "Захистіть свій гаманець",
         "titleUnprotected": "Ваш пристрій не захищений",
-        "subtitle": "Ми використовуємо біометрію для аутентифікації транзакцій, щоб переконатися, що ніхто, крім вас, не може перевести ваші монети.",
+        "subtitle": "Біометрія допоможе вам бути впевненими, що лише ви можете підтверджувати перекази.",
         "subtitleUnprotected": "Наполегливо рекомендується увімкнути пароль на вашому пристрої для захисту ваших активів.",
-        "subtitleNoBiometrics": "Наполегливо рекомендується увімкнути біометрію на вашому пристрої для захисту ваших активів. Ми використовуємо біометрію для аутентифікації транзакцій, щоб переконатися, що ніхто, крім вас, не може перевести ваші монети.",
+        "subtitleNoBiometrics": "Щоб захистити кошти, наполегливо рекомендуємо ввімкнути біометрію на пристрої. Біометрія допоможе вам бути впевненими, що лише ви можете підтверджувати перекази.",
         "messageNoBiometrics": "Наполегливо рекомендується увімкнути біометрію на вашому пристрої для захисту ваших активів.",
         "protectFaceID": "Увімкнути Face ID",
         "protectTouchID": "Увімкнути Touch ID",
@@ -938,9 +942,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "upgradeTitle": "Потрібне оновлення",
         "upgradeMessage": "Будь ласка, дозвольте додатку доступ до ключів гаманця для оновлення. Під час цього оновлення кошти не будуть переведені. Будь ласка, переконайтеся, що ви зробили резервну копію своїх ключів.",
         "allowUpgrade": "Дозволити оновлення",
-        "backup": "Резервні секретні слова",
+        "backup": "Зробити резервну копію секретних слів",
         "onLaterTitle": "Налаштувати пізніше",
-        "onLaterMessage": "Ви можете налаштувати захист пізніше.",
+        "onLaterMessage": "Ви можете налаштувати захист пізніше в налаштуваннях",
         "onLaterButton": "Налаштувати пізніше",
         "onBiometricsError": "Помилка аутентифікації за допомогою біометрії",
         "lockAppWithAuth": "Аутентифікуватися при вході в додаток",
@@ -975,6 +979,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "confirm": {
         "logout": {
             "title": "Ви впевнені, що хочете відключити свій гаманець від цього додатку та видалити всі ваші дані з додатку?",
+            "selectedWalletMessage": "З цього пристрою буде видалено лише цей гаманець. Перед відключенням переконайтеся, що зберегли його фразу для відновлення.",
             "message": "Ця дія призведе до видалення всіх облікових записів з цього пристрою. Переконайтеся, що ви зробили резервну копію своїх 24 секретних слів перед продовженням."
         },
         "changeCurrency": "Змінити основну валюту на {{currency}}"
@@ -986,9 +991,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "message": "Заповніть необхідні поля -> Виберіть криптовалюту та вкажіть адресу гаманця і суму для покупки -> Перейдіть до оформлення замовлення -> Введіть свої платіжні дані правильно. Оплата кредитною карткою безпечно обробляється нашими партнерами -> Завершіть покупку. Обліковий запис не потрібен!"
         },
         "title": "Купуйте GRAM за допомогою кредитної картки за USD, EUR та RUB",
-        "description": "Ви будете перенаправлені на Neocrypto. Послуги, пов'язані з платежами, надаються Neocrypto, яка є окремою платформою, що належить третій стороні\n\nБудь ласка, прочитайте та погодьтеся з Умовами обслуговування Neocrypto перед використанням їхніх послуг",
+        "description": "Ви будете перенаправлені на Neocrypto. Послуги, пов'язані з платежами, надає Neocrypto — окрема платформа, що належить третій стороні.\n\nБудь ласка, прочитайте Умови обслуговування Neocrypto та погодьтеся з ними перед використанням послуг платформи",
         "doNotShow": "Більше не показувати для Neocrypto",
-        "termsAndPrivacy": "Я прочитав і погоджуюся з ",
+        "termsAndPrivacy": "Я прочитав ці документи й погоджуюся з ними: ",
         "confirm": {
             "title": "Ви впевнені, що хочете закрити цю форму?",
             "message": "Ця дія скасує всі ваші зміни"
@@ -1008,7 +1013,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "tokenSent": "Токен відправлено",
         "tokenReceived": "Токен отримано",
         "holders": {
-            "topUpTitle": "Поповнити суму",
+            "topUpTitle": "Сума поповнення",
             "accountTopUp": "Поповнення рахунку на {{amount}} GRAM",
             "accountJettonTopUp": "Поповнення рахунку",
             "limitsChange": "Зміна лімітів",
@@ -1044,9 +1049,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "spamFilter": {
         "minAmount": "Мінімальна сума GRAM",
-        "dontShowComments": "Не показувати коментарі до СПАМ транзакцій",
-        "minAmountDescription": "Транзакції з сумою GRAM менше {{amount}} будуть автоматично позначені як СПАМ",
-        "applyConfig": "Застосувати вибрані налаштування фільтра СПАМ",
+        "dontShowComments": "Не показувати коментарі до спам-транзакцій",
+        "minAmountDescription": "Транзакції, сума яких менша за {{amount}} GRAM, автоматично позначатимуться як спам",
+        "applyConfig": "Застосувати вибрані налаштування фільтра спаму",
         "denyList": "Ручний фільтр спаму",
         "denyListEmpty": "Немає заблокованих адрес",
         "unblockConfirm": "Розблокувати адресу",
@@ -1069,10 +1074,10 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "confirmNew": "Підтвердити новий PIN-код",
             "enterCurrent": "Введіть свій PIN-код",
             "enterPrevious": "Введіть поточний PIN-код",
-            "enterNewDescription": "Встановлення пароля забезпечує додатковий рівень безпеки під час використання програми",
+            "enterNewDescription": "Встановлення PIN-коду забезпечує додатковий рівень безпеки під час використання програми",
             "changeLength": "Використовуйте {{length}}-значний PIN-код",
             "forgotPasscode": "Забули PIN-код?",
-            "logoutAndReset": "Вийти та скинути PIN-код"
+            "logoutAndReset": "Вийти та видалити всі локальні дані гаманця"
         },
         "auth": {
             "biometricsPermissionCheck": {
@@ -1098,9 +1103,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "message": "Будь ласка, спробуйте пізніше або заблокуйте свій пристрій і розблокуйте його знову за допомогою пароля пристрою, щоб увімкнути біометрію"
             },
             "biometricsCorrupted": {
-                "title": "Біометрія пошкоджена і PIN-код не встановлено",
-                "message": "На жаль, ваш гаманець більше недоступний, щоб відновити гаманець, натисніть \"Відновити\" (ви будете виведені з поточного гаманця) і введіть свої 24 секретні слова",
-                "messageLogout": "На жаль, ваш гаманець більше недоступний, щоб відновити гаманець, натисніть \"Вийти\" (ви будете виведені з поточного гаманця) і додайте свій гаманець знову",
+                "title": "Біометрія недоступна, а PIN-код не встановлено",
+                "message": "Перш ніж натиснути «Відновити», переконайтеся, що у вас є 24 секретні слова. Після натискання «Відновити» ви вийдете з облікового запису, а локальні дані гаманця буде видалено. Відновіть гаманець за допомогою цих слів.",
+                "messageLogout": "Натискання «Вийти» видалить усі гаманці з цього пристрою. Спершу переконайтеся, що зможете їх відновити.",
                 "logout": "Вийти",
                 "restore": "Відновити"
             },
@@ -1111,18 +1116,18 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         }
     },
     "report": {
-        "title": "Звіт",
+        "title": "Скарга",
         "scam": "шахрайство",
         "bug": "помилка",
         "spam": "спам",
         "offense": "образливий контент",
-        "posted": "Ваш звіт надіслано",
-        "error": "Помилка при надсиланні звіту",
+        "posted": "Вашу скаргу надіслано",
+        "error": "Помилка під час надсилання скарги",
         "message": "Повідомлення (обов'язково)",
-        "reason": "Причина звіту"
+        "reason": "Причина скарги"
     },
     "review": {
-        "title": "Огляд розширення",
+        "title": "Залишити відгук про розширення",
         "rating": "рейтинг",
         "review": "Відгук (необов'язково)",
         "heading": "Заголовок",
@@ -1134,15 +1139,17 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "title": "Ви впевнені, що хочете видалити обліковий запис?",
         "action": "Видалити обліковий запис і всі дані",
         "logOutAndDelete": "Вийти і видалити всі дані",
-        "description": "Ця дія видалить всі дані та поточний вибраний гаманець з цього пристрою та вашого блокчейн-акаунту\nВам потрібно перевести всі ваші GRAM монети на інший гаманець. Перед продовженням переконайтеся, що у вас на рахунку більше ніж {{amount}} GRAM для завершення транзакції",
+        "description": "Ця дія видалить всі дані та вибраний гаманець із цього пристрою, а також ваш обліковий запис у блокчейні.\nВам потрібно перевести всі свої монети GRAM на інший гаманець. Перед продовженням переконайтеся, що у вас на рахунку більше ніж {{amount}} GRAM для завершення транзакції",
         "complete": "Видалення облікового запису завершено",
         "error": {
-            "hasNfts": "У вас є NFT у вашому гаманці, щоб видалити обліковий запис, будь ласка, надішліть їх на інший гаманець.",
+            "hasNfts": "У вашому гаманці є NFT. Щоб видалити обліковий запис, будь ласка, надішліть їх на інший гаманець.",
             "fetchingNfts": "Не вдалося визначити, чи є NFT у гаманці. Щоб видалити обліковий запис, переконайтеся, що у ньому немає NFT.",
             "hasUSDTBalanceTitle": "У вас є баланс USDT у вашому гаманці",
-            "hasUSDTBalanceMessage": "Щоб видалити обліковий запис, будь ласка, надішліть їх на інший гаманець."
+            "hasUSDTBalanceMessage": "Щоб видалити обліковий запис, будь ласка, надішліть свої USDT на інший гаманець."
         },
         "confirm": {
+            "selectedWalletTitle": "Видалити вибраний гаманець?",
+            "selectedWalletMessage": "Із застосунку буде видалено лише цей гаманець. Усі GRAM з нього буде переказано на вказану адресу.\nБудь ласка, уважно перевірте адресу одержувача перед продовженням. Стандартна блокчейн-комісія стягується за цю транзакцію.",
             "title": "Ви впевнені, що хочете видалити свій обліковий запис і всі дані з цього додатку?",
             "message": "Ця дія видалить ваш обліковий запис і всі дані з цього додатку та переведе всі ваші GRAM монети на вказану вами адресу гаманця.\nБудь ласка, уважно перевірте адресу одержувача перед продовженням. Стандартна блокчейн-комісія стягується за цю транзакцію."
         },
@@ -1151,7 +1158,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "logout": {
         "title": "Ви впевнені, що хочете вийти з {{name}}?",
-        "logoutDescription": "Доступ до гаманця буде відключено. Ви зберегли свій приватний ключ?"
+        "logoutDescription": "Доступ до гаманця буде відключено. Ви зберегли свою фразу для відновлення?"
     },
     "contacts": {
         "title": "Контакти",
@@ -1173,7 +1180,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         },
         "delete": "Видалити контакт",
         "empty": "Контактів ще немає",
-        "description": "Ви можете додати адресу до своїх контактів, довго натискаючи на будь-яку транзакцію або адресу, або використовуючи кнопку \"Додати\" або зі списку останніх контактів нижче",
+        "description": "Щоб додати адресу до контактів, натисніть і утримуйте транзакцію або адресу, скористайтеся кнопкою «Додати контакт», якщо вона доступна, або виберіть адресу з останніх транзакцій нижче.",
         "contactAddress": "Адреса контакту",
         "search": "Ім'я або адреса гаманця",
         "new": "Новий контакт"
@@ -1193,15 +1200,15 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "txActions": {
         "addressShare": "Поділитися адресою",
         "addressContact": "Додати адресу до контактів",
-        "addressContactEdit": "Редагувати адресу контакту",
+        "addressContactEdit": "Редагувати контакт",
         "addressMarkSpam": "Позначити адресу як спам",
         "viewInExplorer": "Переглянути в експлорері",
         "txShare": "Поділитися транзакцією",
         "txRepeat": "Повторити транзакцію",
         "view": "Переглянути в Tonviewer",
         "share": {
-            "address": "TON адреса",
-            "transaction": "TON транзакція"
+            "address": "Адреса TON",
+            "transaction": "Транзакція TON"
         }
     },
     "hardwareWallet": {
@@ -1247,18 +1254,18 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "errors": {
             "bleTitle": "Помилка Bluetooth",
             "noDevice": "Пристрій не знайдено",
-            "appNotOpen": "Додаток Ton не відкрито на Ledger",
-            "openApp": "Відкрийте додаток Ton на вашому Ledger",
+            "appNotOpen": "Додаток TON не відкрито на Ledger",
+            "openApp": "Відкрийте додаток TON на вашому Ledger",
             "turnOnBluetooth": "Будь ласка, увімкніть Bluetooth і спробуйте знову",
             "lostConnection": "Втрачено з'єднання з Ledger",
             "transactionNotFound": "Транзакція не знайдена",
             "transactionRejected": "Транзакція відхилена",
-            "transferFailed": "Передача не вдалася",
+            "transferFailed": "Переказ не вдався",
             "permissions": "Будь ласка, надайте доступ до Bluetooth і місцезнаходження",
             "unknown": "Невідома помилка",
             "reboot": "Будь ласка, перезавантажте ваш пристрій і спробуйте знову",
             "turnOnLocation": "Будь ласка, увімкніть служби місцезнаходження і спробуйте знову, це необхідно для сканування найближчих пристроїв",
-            "locationServicesUnauthorized": "Служби місцезнаходження не авторизовані",
+            "locationServicesUnauthorized": "Немає дозволу на доступ до геолокації",
             "bluetoothScanFailed": "Сканування Bluetooth не вдалося",
             "unsafeTransfer": "Будь ласка, дозвольте blind sign у додатку TON Ledger",
             "userCanceled": "Відхилено на Ledger",
@@ -1279,13 +1286,131 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         }
     },
     "devTools": {
+        "webView": {
+            "domainKey": "Ключ домену",
+            "createDomainKey": "Створити ключ домену",
+            "exists": "Є",
+            "missing": "Немає ключа домену",
+            "mainButtonApi": "API головної кнопки",
+            "statusBarApi": "API рядка стану",
+            "toasterApi": "API спливних сповіщень",
+            "queryApi": "API запитів",
+        },
+        "logs": {
+            "empty": "Немає помилок для надсилання",
+            "result": "Надіслано: {{sent}}, не вдалося: {{failed}}",
+            "confirmClear": "Ви впевнені, що хочете видалити всі збережені помилки?",
+            "clear": "Видалити всі помилки",
+            "cleared": "Усі помилки видалено",
+            "title": "Журнал помилок",
+            "stored": "Збережені помилки",
+            "sending": "Надсилання… ({{sent}}/{{total}})",
+            "sendAll": "Надіслати всі помилки",
+            "refresh": "Оновити",
+            "recent": "Останні помилки",
+        },
+        "storage": {
+            "kind": "Тип сховища",
+            "ref": "Посилання на сховище",
+            "key": "Ключ сховища",
+            "biometrics": "Стан біометрії",
+            "unset": "Не задано",
+            "passcode": "Стан PIN-коду",
+            "check": "Перевірити сховище ключів ще раз",
+            "local": "Локальне сховище WebView",
+            "openHolders": "Для перевірки спочатку відкрийте рахунок Holders",
+            "object": "Об’єкт LocalStorage",
+            "readWrite": "Читання й запис у LocalStorage",
+            "size": "Розмір LocalStorage",
+            "count": "Кількість ключів",
+            "noKeys": "Немає ключів",
+        },
+        "unavailable": "Недоступно",
+        "available": "Доступно",
+        "copyPrivateKeyTitle": "Копіювання приватного ключа в буфер обміну",
+        "copyPrivateKeyWarning": "Увага! Копіювати приватний ключ у буфер обміну небезпечно. Ви дієте на власний ризик. Використовуйте цю функцію лише для експорту в гаманець Phantom.",
+        "copySolanaKey": "Скопіювати приватний ключ Solana",
+        "clearCache": "Очистити кеш і скинути налаштування",
+        "storageStatus": "Стан сховища",
+        "screenProtector": "Захист екрана",
+        "enabled": "Увімкнено",
+        "disabled": "Вимкнено",
+        "refetchCards": "Завантажити картки повторно",
+        "refetchStatus": "Оновити статус",
+        "devWebView": "WebView для розробки",
+        "exportWallets": "🔐 Експорт гаманців PGP",
+        "importWallets": "📥 Імпорт гаманців PGP",
+        "openLedgerSignData": "Відкрити LedgerSignData",
+        "storeCode": "Код магазину",
+        "countryCode": "Код країни",
+        "holdersChat": "Чат зі ШІ Holders",
+        "greeting": "Привіт, як справи?",
+        "flags": {
+            "endpoint": "Адреса сервера Whales Connect",
+            "resetTo": "Відновити адресу {{endpoint}}?",
+            "flag": "Прапорець: {{key}}",
+            "restart": "Перезапустіть застосунок, щоб застосувати зміну.",
+            "reset": "Скинути",
+            "defaultValue": "{{value}} (за замовчуванням)",
+            "prompt": "За замовчуванням: {{endpoint}}. Залиште поле порожнім, щоб відновити цю адресу.",
+        },
+        "ledger": {
+            "notConnected": "Немає з’єднання",
+            "title": "Підпис даних застосунку через Ledger",
+            "dataCell": "Комірка даних (Base64)",
+            "extCell": "Комірка розширення (Base64)",
+            "request": "Запитати",
+            "signature": "Підпис",
+            "cell": "Комірка",
+            "timestamp": "Позначка часу",
+        },
+        "pgp": {
+            "noWallet": "Гаманець не вибрано",
+            "enterKey": "Введіть відкритий PGP-ключ отримувача",
+            "invalidKey": "Неправильний формат відкритого PGP-ключа",
+            "encrypted": "Дані зашифровано",
+            "encryptFailed": "Не вдалося зашифрувати гаманець",
+            "exportTitle": "Експорт через PGP",
+            "exportHint": "Зашифруйте фразу для відновлення поточного гаманця за допомогою PGP. Введіть відкритий ключ отримувача, щоб створити зашифровану резервну копію.",
+            "wallet": "Гаманець для експорту",
+            "recipientKey": "Відкритий PGP-ключ отримувача",
+            "encrypting": "Шифрування…",
+            "encrypt": "🔐 Зашифрувати",
+            "message": "Зашифроване повідомлення",
+            "sendHint": "Натисніть, щоб скопіювати. Надішліть зашифроване повідомлення отримувачу.",
+            "loadFailed": "Не вдалося завантажити пару PGP-ключів",
+            "created": "Пару PGP-ключів створено",
+            "createFailed": "Не вдалося створити пару PGP-ключів",
+            "paste": "Вставте зашифроване повідомлення",
+            "missingKeys": "Немає пари ключів. Завантажте або створіть її.",
+            "invalidMessage": "Неправильний формат зашифрованого PGP-повідомлення",
+            "walletMissing": "У розшифрованих даних немає гаманця",
+            "invalidPhrase": "У зашифрованих даних неправильна фраза для відновлення",
+            "alreadyExists": "Обидві версії гаманця вже є",
+            "imported": "Гаманець «{{name}}» успішно імпортовано",
+            "decryptFailed": "Не вдалося розшифрувати повідомлення. Переконайтеся, що його зашифровано вашим відкритим ключем.",
+            "importTitle": "Імпорт через PGP",
+            "importHint": "Імпортуйте гаманець із резервної копії, зашифрованої за допомогою PGP. Передайте відправнику свій відкритий ключ і вставте зашифроване повідомлення нижче.",
+            "publicKey": "Ваш відкритий ключ",
+            "noKeypair": "У вас ще немає пари PGP-ключів. Створіть її, щоб отримувати зашифровані резервні копії гаманця.",
+            "creating": "Створення…",
+            "create": "🔐 Створити пару PGP-ключів",
+            "unlockHint": "Пара PGP-ключів зберігається в захищеному сховищі. Розблокуйте її, щоб побачити відкритий ключ.",
+            "unlock": "🔓 Розблокувати ключі PGP",
+            "share": "Передайте цей ключ відправнику, щоб він міг зашифрувати для вас резервну копію.",
+            "copyPublic": "📋 Скопіювати відкритий ключ",
+            "pasteHint": "Вставте отримане зашифроване повідомлення.",
+            "importing": "Імпорт…",
+            "importWallet": "📥 Імпортувати гаманець",
+            "complete": "✅ Імпорт завершено",
+        },
         "switchNetwork": "Мережа",
         "switchNetworkAlertTitle": "Перемикання на мережу {{network}}",
         "switchNetworkAlertMessage": "Ви впевнені, що хочете перемкнути мережі?",
         "switchNetworkAlertAction": "Перемкнути",
-        "copySeed": "Скопіювати 24 слова з фрази відновлення",
-        "copySeedAlertTitle": "Копіювання 24 слів з фрази відновлення в буфер обміну",
-        "copySeedAlertMessage": "УВАГА! Копіювання 24 слів з фрази відновлення в буфер обміну не є безпечним. Продовжуйте на свій страх і ризик.",
+        "copySeed": "Скопіювати фразу для відновлення",
+        "copySeedAlertTitle": "Копіювання фрази для відновлення з 24 слів у буфер обміну",
+        "copySeedAlertMessage": "УВАГА! Копіювати фразу для відновлення з 24 слів у буфер обміну небезпечно. Продовжуйте на власний ризик.",
         "copySeedAlertAction": "Скопіювати",
         "holdersOfflineApp": "Додаток Holders Offline"
     },
@@ -1309,6 +1434,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         }
     },
     "webView": {
+        "errorWithCode": "Помилка {{code}}: {{error}}",
         "checkInternetAndReload": "Будь ласка, перевірте інтернет-з'єднання і спробуйте перезавантажити сторінку",
         "contactSupportOrTryToReload": "Зверніться до підтримки або спробуйте перезавантажити сторінку",
         "contactSupport": "Зверніться до підтримки"
@@ -1318,12 +1444,12 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "screenCapture": {
         "title": "Вау, крутий скріншот, але це небезпечно",
-        "description": "Не рекомендується зберігати незашифровані цифрові копії вашої секретної фрази. Приклади включають збереження копій на комп'ютері, в онлайн-акаунтах або шляхом створення скріншотів",
+        "description": "Не рекомендується зберігати незашифровані цифрові копії вашої фрази для відновлення. Приклади включають збереження копій на комп'ютері, в онлайн-акаунтах або шляхом створення скріншотів",
         "action": "Добре, я беру на себе ризик"
     },
     "onboarding": {
-        "avatar": "Тут ви можете змінити аватар і ім'я ваших гаманців",
-        "wallet": "Тут ви можете додати нові або переключитися між вашими гаманцями",
+        "avatar": "Тут ви можете змінити аватар та ім’я свого гаманця",
+        "wallet": "Тут ви можете додати новий гаманець або перемикатися між своїми гаманцями",
         "price": "Тут ви можете змінити основну валюту"
     },
     "newAddressFormat": {
@@ -1337,7 +1463,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "title_1": "Чому?",
         "description_1": "Оновлення дозволяє розробникам розрізняти адреси гаманців і контрактів та уникати помилок при відправленні транзакцій.",
         "title_2": "Що вам потрібно зробити?",
-        "description_2": "Натисніть кнопку на попередньому екрані та авторизуйте нас для відображення всіх адрес у додатку в новому форматі. Ви зможете повернутися до старого формату в налаштуваннях.",
+        "description_2": "Натисніть кнопку на попередньому екрані та дозвольте нам відображати всі адреси в додатку в новому форматі. Ви зможете повернутися до старого формату в налаштуваннях.",
         "title_3": "Що станеться зі старою адресою?",
         "description_3": "Всі GRAM, токени, NFT та інші активи, відправлені на вашу стару адресу, продовжать надходити на ваш гаманець.",
         "description_4": "Технічні деталі оновлення можна знайти на",
@@ -1349,7 +1475,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "changelly": {
         "title": "Changelly - некастодіальний, миттєвий обмінник криптовалют",
-        "description": "Ви збираєтесь використовувати сервіс Changelly, який керується незалежною стороною, не пов'язаною з Tonhub\nДля продовження вам необхідно погодитися з Умовами використання та Політикою конфіденційності",
+        "description": "Ви збираєтесь використовувати сервіс Changelly, яким керує незалежна сторона, не пов'язана з Tonhub.\nДля продовження вам необхідно погодитися з Умовами використання та Політикою конфіденційності",
         "dontShowTitle": "Більше не показувати для Changelly",
         "bannerTitle": "Депозити USDC",
         "bannerDescription": "Доступні Tron, Solana, Ethereum, Polygon!",
@@ -1367,7 +1493,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "serviceFee": "Комісія сервісу",
         "poweredBy": "За підтримки",
         "continue": "Продовжити",
-        "sendToDeposit": "Надішліть {{currency}} для поповнення рахунку",
+        "sendToDeposit": "Надішліть {{currency}} на адресу для поповнення",
         "waitingTransfer": "Очікування переказу...",
         "amount": "Сума",
         "address": "Адреса",
@@ -1391,9 +1517,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "failure": "Поповнення не вдалося"
             },
             "description": {
-                "pending": "Ваш платіж отримано! Поповнення надійде протягом кількох хвилин",
-                "success": "Криптовалюта на вашому акаунті",
-                "failure": "Платіж не вдалося. Будь ласка, зверніться до підтримки"
+                "pending": "Ваш платіж отримано! Поповнення триватиме від 5 хвилин до 10 годин.",
+                "success": "Криптовалюта на вашому рахунку",
+                "failure": "Платіж не вдався. Будь ласка, зверніться до підтримки"
             },
             "notifications": {
                 "amountCopiedSuccess": "Сума успішно скопійована",
@@ -1410,25 +1536,32 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     "w5": {
         "banner": {
             "title": "Додати гаманець W5",
-            "description": "Переклад USDT без газу"
+            "description": "Перекази USDT без газу"
         },
         "update": {
             "title": "Оновити гаманець до W5",
-            "subtitle_1": "Безгазові переклади USDT",
+            "subtitle_1": "Перекази USDT без газу",
             "description_1": "Вам більше не потрібен GRAM для відправки USDT. Комісії за транзакції можуть бути покриті з вашого балансу токенів.",
             "subtitle_2": "Економія на комісіях",
             "description_2": "W5 дозволяє збільшити кількість операцій в одній транзакції в 60 разів і значно заощадити на комісіях.",
-            "subtitle_3": "Ваша секретна фраза не змінюється",
-            "description_3": "Гаманці V4 і W5 мають однакову секретну фразу. Ви завжди можете переключатися між версіями, вибираючи бажану адресу у верхній частині головного екрану.",
+            "subtitle_3": "Ваша фраза для відновлення не змінюється",
+            "description_3": "Гаманці V4 і W5 мають однакову фразу для відновлення. Ви завжди можете перемикатися між версіями, вибравши потрібну адресу вгорі головного екрана.",
             "switch_button": "Переключитися на W5"
         },
         "gaslessInfo": "GRAM не потрібен для оплати комісії за газ при відправці цього токена. Комісія буде списана безпосередньо з вашого балансу токенів."
     },
     "browser": {
+        "suggestions": {
+            "tonviewer": "Tonviewer — оглядач і аналітика блокчейну TON",
+            "stonFi": "STON.fi — децентралізована біржа з AMM у мережі TON",
+            "domains": "Купити домени .ton",
+            "cryptoBlog": "Блог Crypto Penetration 🔩",
+            "getgems": "Getgems — маркетплейс NFT у мережі TON",
+        },
         "listings": {
             "categories": {
                 "other": "Інше",
-                "exchange": "Обміни",
+                "exchange": "Біржі",
                 "defi": "DeFi",
                 "nft": "NFT",
                 "games": "Ігри",
@@ -1453,19 +1586,19 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             }
         },
         "alertModal": {
-            "message": "Ви збираєтеся відкрити сторонній веб-додаток. Ми не несемо відповідальності за вміст або безпеку сторонніх додатків.",
+            "message": "Ви збираєтеся відкрити сторонній вебдодаток. Ми не несемо відповідальності за вміст або безпеку сторонніх додатків.",
             "action": "Відкрити"
         }
     },
     "swap": {
         "title": "DeDust.io — AMM DEX на The Open Network",
-        "description": "Ви збираєтеся використовувати сервіс Dedust.io, який управляється незалежною стороною, не пов'язаною з Tonhub\nВи повинні погодитися з Умовами використання та Політикою конфіденційності, щоб продовжити",
-        "termsAndPrivacy": "Я прочитав і погоджуюся з ",
+        "description": "Ви збираєтеся використовувати сервіс DeDust.io, яким керує незалежна сторона, не пов'язана з Tonhub.\nВи повинні погодитися з Умовами використання та Політикою конфіденційності, щоб продовжити",
+        "termsAndPrivacy": "Я прочитав ці документи й погоджуюся з ними: ",
         "dontShowTitle": "Більше не показувати для DeDust.io"
     },
     "mandatoryAuth": {
         "title": "Перевірте вашу резервну копію",
-        "description": "Увімкніть перевірку при відкритті гаманця. Це допоможе зберегти ваші банківські дані в безпеці.",
+        "description": "Увімкніть перевірку при відкритті гаманця. Це допоможе зберегти дані вашої банківської картки в безпеці.",
         "alert": "Запишіть 24 секретні слова в розділі Безпека налаштувань вашого гаманця. Це допоможе вам відновити доступ, якщо ви втратите телефон або забудете пін-код.",
         "confirmDescription": "Я записав 24 секретні слова мого гаманця і зберіг їх у безпечному місці",
         "action": "Увімкнути",
@@ -1478,9 +1611,9 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "forceSupport": "Написати у підтримку"
     },
     "savings": {
-        "ton": "GRAM ощадний рахунок",
-        "usdt": "USDT ощадний рахунок",
-        "general": "{{symbol}} ощадний рахунок"
+        "ton": "Ощадний рахунок у GRAM",
+        "usdt": "Ощадний рахунок у USDT",
+        "general": "Ощадний рахунок у {{symbol}}"
     },
     "spending": {
         "ton": "Рахунок витрат GRAM",
@@ -1514,7 +1647,7 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "changeController": "Змінити контролер",
             "changeGracefulPeriod": "Змінити пільговий період",
             "assignNewTreasureAuthority": "Призначити нового власника сховища",
-            "setSupportAuthority": "Встановити підтримку",
+            "setSupportAuthority": "Призначити уповноваженого з підтримки",
             "setWithdrawalConfig": "Встановити конфігурацію виведення",
             "fixIncorrectDeposit": "Виправити помилковий депозит",
             "instruction-12": "Переказ"
@@ -1531,20 +1664,20 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         }
     },
     "walletRequests": {
-        "title": "Хочеть відправити вам кошти, підтвердіть, що це ваш адреса",
-        "description": "Якщо власник цієї адреси використовує Tonhub, ви можете запросити їх підтвердити, що це правильна адреса і належить їм",
+        "title": "Хтось хоче надіслати вам кошти. Підтвердьте, що це ваша адреса",
+        "description": "Якщо власник цієї адреси використовує Tonhub, ви можете попросити його підтвердити, що адреса правильна й належить йому",
         "request": "Запит на підтвердження",
         "confirmed": "Адреса підтверджена!",
         "declined": "Запит відхилено",
-        "expired": "Запит просрочений",
+        "expired": "Термін дії запиту минув",
         "pending": "Очікування підтвердження...",
     },
     "aiChat": {
-        "title": "AI Асистент",
+        "title": "ШІ-асистент",
         "sessionId": "Сесія",
         "connecting": "Підключення...",
         "noConnection": "Немає з'єднання",
-        "welcomeTitle": "Ласкаво просимо до AI чату!",
+        "welcomeTitle": "Ласкаво просимо до чату зі ШІ!",
         "welcomeSubtitle": "Запитайте про ваші витрати або попросіть поради",
         "placeholder": "Напишіть повідомлення...",
         "characterCount": "{{count}}/1000",
@@ -1554,10 +1687,10 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "messageTooLong": "Повідомлення занадто довге. Максимум 1000 символів.",
         "notConnected": "Немає з'єднання з сервером чату",
         "loadingProfile": "Завантаження профілю...",
-        "profileNotAvailable": "Профіль недоступний. Перевірте ваш аккаунт Holders.",
+        "profileNotAvailable": "Профіль недоступний. Перевірте ваш акаунт Holders.",
         "errors": {
-            "certificateError": "Помилка перевірки сертифіката. Перевірте SSL конфігурацію сервера.",
-            "connectionError": "Помилка WebSocket з'єднання",
+            "certificateError": "Помилка перевірки сертифіката. Перевірте SSL-конфігурацію сервера.",
+            "connectionError": "Помилка з’єднання через WebSocket",
             "sessionNotFound": "Сесію не знайдено",
             "invalidUserId": "Неправильний формат ID користувача"
         },
@@ -1565,18 +1698,19 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
             "holdersTx": "Розкажіть мені більше про цю транзакцію: {{tx}}"
         },
         "banner": {
-            "title": "Фінанси з ІІ",
+            "title": "Фінанси зі ШІ",
             "description": "Розумніші способи оцінити ваші витрати"
         },
         "tx": {
+            "transaction": "Транзакція {{type}}",
             "categories": {
-                "any": "Будь-який",
+                "any": "Будь-яка категорія",
                 "culture": "Культура",
                 "entertainment": "Розваги",
                 "finance": "Фінанси",
                 "groceries": "Продукти",
                 "health_and_beauty": "Здоров'я та краса",
-                "home_and_utilities": "Домашні та комунальні послуги",
+                "home_and_utilities": "Дім і комунальні послуги",
                 "professional_services": "Професійні послуги",
                 "public_administrations": "Державні адміністрації",
                 "restaurants": "Ресторани",
@@ -1585,11 +1719,11 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
                 "transport": "Транспорт",
                 "travel": "Подорож",
                 "withdrawal": "Виведення",
-                "purchase": "Придбати",
+                "purchase": "Покупка",
                 "general": "Загальний",
                 "purchase_reversal": "Повернення коштів",
                 "deposit": "Депозит",
-                "other": "Інший"
+                "other": "Система"
             }
         }
     }

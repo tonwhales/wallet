@@ -5,9 +5,11 @@ import i18n from 'i18next';
 import { Image } from 'expo-image';
 import { HoldersBannerContent } from "../../engine/api/holders/fetchAddressInviteCheck";
 import { Typography } from "../styles";
+import { DirectionContext } from "../../i18n/direction";
 
 export const IconBanner = memo(({ onPress, content, noAction }: { onPress: () => void, content: HoldersBannerContent, noAction?: boolean }) => {
     const theme = useTheme();
+    const rtl = React.useContext(DirectionContext) === 'rtl';
     const lang = i18n.language === 'ru' ? 'ru' : 'en';
     const title = content.title[lang] || content.title.en;
     const subtitle = content.subtitle[lang] || content.subtitle.en;
@@ -63,7 +65,7 @@ export const IconBanner = memo(({ onPress, content, noAction }: { onPress: () =>
                 ) : (
                     <Image
                         source={require('@assets/ic-chevron-right.png')}
-                        style={{ height: 16, width: 16, tintColor: theme.iconPrimary }}
+                        style={{ height: 16, width: 16, tintColor: theme.iconPrimary, transform: [{ scaleX: rtl ? -1 : 1 }] }}
                     />
                 )}
             </View>

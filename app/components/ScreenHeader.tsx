@@ -1,5 +1,5 @@
 import React, { ReactNode, memo, useEffect } from "react"
-import { View, Text, StyleProp, ViewStyle, TextStyle } from "react-native"
+import { View, Text, StyleProp, ViewStyle, TextStyle, useWindowDimensions } from "react-native"
 import { CloseButton } from "./navigation/CloseButton";
 import { TypedNavigation, useTypedNavigation } from "../utils/useTypedNavigation";
 import { NativeStackNavigationOptions } from "@react-navigation/native-stack";
@@ -85,6 +85,7 @@ export function useScreenHeader(
 export type ScreenHeaderProps = {
     style?: StyleProp<ViewStyle>,
     title?: string,
+    fitTitle?: boolean,
     titleStyle?: StyleProp<TextStyle>,
     textColor?: string,
     tintColor?: string,
@@ -97,10 +98,26 @@ export type ScreenHeaderProps = {
     options?: NativeStackNavigationOptions
 }
 
+function FittedTitle({ title, color, style }: { title: string, color: string, style?: StyleProp<TextStyle> }) {
+    const { fontScale } = useWindowDimensions();
+    const largeText = fontScale > 1.3;
+    return (
+        <Text
+            style={[Typography.semiBold17_24, { color, textAlign: 'center' }, style]}
+            adjustsFontSizeToFit={!largeText}
+            minimumFontScale={0.85}
+            numberOfLines={largeText ? undefined : 2}
+        >
+            {title}
+        </Text>
+    );
+}
+
 export const ScreenHeader = memo((
     {
         style,
         title,
+        fitTitle,
         titleStyle,
         textColor,
         tintColor,
@@ -123,18 +140,22 @@ export const ScreenHeader = memo((
         })
     }, [options]);
 
+    const fitSingleTitle = fitTitle && title && !leftButton && !rightButton && !titleComponent
+        && !!onBackPressed !== !!onClosePressed;
     return (
         <View style={[{ width: '100%' }, style]}>
             <View style={{
                 flexDirection: 'row', alignItems: 'center',
-                height: 44,
+                ...(fitSingleTitle ? { minHeight: 44 } : { height: 44 }),
                 marginTop: 14
             }}>
                 <View style={{
-                    position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
+                    ...(fitSingleTitle ? { flex: 1, paddingHorizontal: onClosePressed ? 56 : 40 } : { position: 'absolute' as const, top: 0, bottom: 0, left: 0, right: 0 }),
                     justifyContent: 'center', alignItems: 'center'
                 }}>
-                    {!!title && !titleComponent && (
+                    {fitSingleTitle ? (
+                        <FittedTitle title={title} color={textColor ?? theme.textPrimary} style={titleStyle} />
+                    ) : !!title && !titleComponent && (
                         <PerfText style={[{ color: textColor ?? theme.textPrimary, maxWidth: '60%' }, Typography.semiBold17_24, titleStyle]}
                             ellipsizeMode={'tail'}
                             numberOfLines={1}
@@ -145,14 +166,14 @@ export const ScreenHeader = memo((
                     {titleComponent}
                 </View>
                 {!!onBackPressed && !leftButton && (
-                    <BackButton onPress={onBackPressed} />
+                    <BackButton onPress={onBackPressed} style={fitSingleTitle ? { position: 'absolute', start: 0 } : undefined} />
                 )}
                 {!!onClosePressed && !rightButton && (
                     <>
-                        <View style={{ flexGrow: 1 }} />
+                        {!fitSingleTitle && <View style={{ flexGrow: 1 }} />}
                         <CloseButton
                             onPress={onClosePressed}
-                            style={[{ marginRight: 16 }, closeButtonStyle]}
+                            style={[{ marginEnd: 16 }, fitSingleTitle ? { position: 'absolute', end: 0 } : undefined, closeButtonStyle]}
                         />
                     </>
                 )}

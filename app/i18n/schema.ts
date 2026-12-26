@@ -5,6 +5,8 @@ export type Plural = number;
 export type LocalizationSchema = {
     lang: string,
     common: {
+        testnetOnly: string,
+        mainnetOnly: string,
         and: string,
         accept: string,
         start: string,
@@ -110,6 +112,7 @@ export type LocalizationSchema = {
         settings: string
     },
     settings: {
+        version: string,
         title: string,
         backupKeys: string,
         holdersAccounts: string,
@@ -439,6 +442,7 @@ export type LocalizationSchema = {
             subtitle: string
         },
         staking: {
+            stakedUsde: string,
             earnings: string,
             title: string,
             usdeTitle: string,
@@ -977,6 +981,7 @@ export type LocalizationSchema = {
     confirm: {
         logout: {
             title: string,
+            selectedWalletMessage: string,
             message: string
         },
         changeCurrency: string
@@ -1145,6 +1150,8 @@ export type LocalizationSchema = {
             hasUSDTBalanceMessage: string
         },
         confirm: {
+            selectedWalletTitle: string,
+            selectedWalletMessage: string,
             title: string,
             message: string
         },
@@ -1281,6 +1288,124 @@ export type LocalizationSchema = {
         }
     },
     devTools: {
+        webView: {
+            domainKey: string,
+            createDomainKey: string,
+            exists: string,
+            missing: string,
+            mainButtonApi: string,
+            statusBarApi: string,
+            toasterApi: string,
+            queryApi: string,
+        },
+        logs: {
+            empty: string,
+            result: string,
+            confirmClear: string,
+            clear: string,
+            cleared: string,
+            title: string,
+            stored: string,
+            sending: string,
+            sendAll: string,
+            refresh: string,
+            recent: string,
+        },
+        storage: {
+            kind: string,
+            ref: string,
+            key: string,
+            biometrics: string,
+            unset: string,
+            passcode: string,
+            check: string,
+            local: string,
+            openHolders: string,
+            object: string,
+            readWrite: string,
+            size: string,
+            count: string,
+            noKeys: string,
+        },
+        unavailable: string,
+        available: string,
+        copyPrivateKeyTitle: string,
+        copyPrivateKeyWarning: string,
+        copySolanaKey: string,
+        clearCache: string,
+        storageStatus: string,
+        screenProtector: string,
+        enabled: string,
+        disabled: string,
+        refetchCards: string,
+        refetchStatus: string,
+        devWebView: string,
+        exportWallets: string,
+        importWallets: string,
+        openLedgerSignData: string,
+        storeCode: string,
+        countryCode: string,
+        holdersChat: string,
+        greeting: string,
+        flags: {
+            endpoint: string,
+            resetTo: string,
+            flag: string,
+            restart: string,
+            reset: string,
+            defaultValue: string,
+            prompt: string,
+        },
+        ledger: {
+            notConnected: string,
+            title: string,
+            dataCell: string,
+            extCell: string,
+            request: string,
+            signature: string,
+            cell: string,
+            timestamp: string,
+        },
+        pgp: {
+            noWallet: string,
+            enterKey: string,
+            invalidKey: string,
+            encrypted: string,
+            encryptFailed: string,
+            exportTitle: string,
+            exportHint: string,
+            wallet: string,
+            recipientKey: string,
+            encrypting: string,
+            encrypt: string,
+            message: string,
+            sendHint: string,
+            loadFailed: string,
+            created: string,
+            createFailed: string,
+            paste: string,
+            missingKeys: string,
+            invalidMessage: string,
+            walletMissing: string,
+            invalidPhrase: string,
+            alreadyExists: string,
+            imported: string,
+            decryptFailed: string,
+            importTitle: string,
+            importHint: string,
+            publicKey: string,
+            noKeypair: string,
+            creating: string,
+            create: string,
+            unlockHint: string,
+            unlock: string,
+            share: string,
+            copyPublic: string,
+            pasteHint: string,
+            importing: string,
+            importWallet: string,
+            complete: string,
+        },
         switchNetwork: string,
         switchNetworkAlertTitle: string,
         switchNetworkAlertMessage: string,
@@ -1311,6 +1436,7 @@ export type LocalizationSchema = {
         }
     },
     webView: {
+        errorWithCode: string,
         checkInternetAndReload: string,
         contactSupportOrTryToReload: string,
         contactSupport: string,
@@ -1427,6 +1553,13 @@ export type LocalizationSchema = {
         gaslessInfo: string
     },
     browser: {
+        suggestions: {
+            tonviewer: string,
+            stonFi: string,
+            domains: string,
+            cryptoBlog: string,
+            getgems: string,
+        },
         listings: {
             categories: {
                 other: string,
@@ -1571,6 +1704,7 @@ export type LocalizationSchema = {
             description: string
         },
         tx: {
+            transaction: string,
             categories: {
                 any: string,
                 culture: string,

@@ -297,7 +297,7 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
 
         // Check if trying to send to testnet
         if (!isTestnet && target.isTestOnly) {
-            let cont = await confirm('transfer.error.addressIsForTestnet');
+            const cont = await confirmAlert('transfer.error.addressIsForTestnet');
             if (!cont) {
                 return;
             }

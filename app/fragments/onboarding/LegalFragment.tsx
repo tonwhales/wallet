@@ -23,6 +23,7 @@ export const LegalFragment = systemFragment(() => {
     const route = useRoute();
     const { ledger } = useParams<{ ledger?: boolean }>();
     const isCreate = route.name === 'LegalCreate';
+    const imageWidth = Math.min(dimensions.window.width - 32, dimensions.window.height * 0.48);
 
     const [state, setState] = useState<{ mnemonics: string } | null>(null);
     const [accepted, setAccepted] = useState(isTermsAccepted() ? true : false);
@@ -70,7 +71,7 @@ export const LegalFragment = systemFragment(() => {
 
     return (
         <View style={{
-            flexGrow: 1,
+            flex: 1,
             alignSelf: 'stretch', alignItems: 'center',
             backgroundColor: theme.backgroundPrimary,
             paddingTop: Platform.OS === 'android' ? safeArea.top : 16,
@@ -79,7 +80,7 @@ export const LegalFragment = systemFragment(() => {
                 style={[{ paddingLeft: 16 }, Platform.select({ ios: { paddingTop: 16 } })]}
                 onBackPressed={navigation.goBack}
             />
-            <ScrollView style={{ width: '100%', height: dimensions.window.height - (Platform.OS === 'android' ? safeArea.top : 32) - 224 }}>
+            <ScrollView style={{ width: '100%', flex: 1 }}>
                 <View style={{ justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16 }}>
                     <Text style={{
                         fontSize: 32, lineHeight: 38,
@@ -97,25 +98,26 @@ export const LegalFragment = systemFragment(() => {
                             fontWeight: '400',
                             flexShrink: 1,
                             color: theme.textSecondary,
-                            marginBottom: 24
+                            marginBottom: 8
                         }}
                     >
                         {t('legal.createSubtitle')}
                     </Text>
                     <View style={{
                         justifyContent: 'center', alignItems: 'center',
-                        aspectRatio: 0.92,
-                        width: dimensions.screen.width - 32,
+                        width: imageWidth,
+                        aspectRatio: 1,
+                        // Both square banners have a transparent top fifth.
+                        marginTop: -imageWidth * 0.2,
                     }}>
                         <Image
                             resizeMode={'contain'}
-                            style={{ width: dimensions.screen.width - 32 }}
+                            style={{ width: imageWidth, height: '100%' }}
                             source={theme.style === 'dark' ? require('@assets/banner_backup_dark.webp') : require('@assets/banner_backup.webp')}
                         />
                     </View>
                 </View>
             </ScrollView>
-            <View style={{ flexGrow: 1 }} />
             <Pressable
                 style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginBottom: 24, marginTop: 8 }}
                 onPress={onToggleAccept}
@@ -136,8 +138,6 @@ export const LegalFragment = systemFragment(() => {
                         fontWeight: '500',
                         textAlign: 'left'
                     }}
-                    numberOfLines={2}
-                    adjustsFontSizeToFit={true}
                 >
                     <Text style={{
                         color: theme.textSecondary,
@@ -160,6 +160,7 @@ export const LegalFragment = systemFragment(() => {
             </Pressable>
             <View style={[{ paddingHorizontal: 16, width: '100%' }, Platform.select({ android: { paddingBottom: safeArea.bottom + 16 } })]}>
                 <RoundButton
+                    multiline
                     disabled={!accepted}
                     loading={loading}
                     title={t('common.continue')}

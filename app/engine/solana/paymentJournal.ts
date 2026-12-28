@@ -31,18 +31,36 @@ export class PaymentJournal {
         this.key = journalKey(owner, testnet);
     }
 
-    read(): Payment[] {
-        return paymentSchema.array().parse(JSON.parse(this.store.getString(this.key) ?? '[]'));
+    private records() {
+        const raw = z.array(z.unknown()).parse(JSON.parse(this.store.getString(this.key) ?? '[]'));
+        const valid: Payment[] = [];
+        const damaged: unknown[] = [];
+        for (const row of raw) {
+            const parsed = paymentSchema.safeParse(row);
+            if (parsed.success) valid.push(parsed.data);
+            else damaged.push(row);
+        }
+        return { valid, damaged };
+    }
+
+    read() {
+        return this.records().valid;
     }
 
     private write(items: Payment[]) {
-        const value = JSON.stringify(items);
+        // Preserve damaged rows, including their intent locks, across unrelated updates.
+        const value = JSON.stringify([...items, ...this.records().damaged]);
         this.store.set(this.key, value);
         if (this.store.getString(this.key) !== value) throw Error('Cannot persist Solana payment');
     }
 
     check(intent: string) {
-        const previous = this.read().find(p => p.intent === intent && p.state === 'checking');
+        const { valid, damaged } = this.records();
+        for (const row of damaged) {
+            const key = z.object({ intent: z.string().min(1) }).safeParse(row);
+            if (!key.success || key.data.intent === intent) throw Error('Cannot verify previous payment');
+        }
+        const previous = valid.find(p => p.intent === intent && p.state === 'checking');
         if (previous) throw new UncertainPayment(previous, this.testnet);
     }
 
@@ -73,7 +91,7 @@ export class PaymentJournal {
     }
 }
 
-type StatusClient = Pick<Connection, 'getSignatureStatuses' | 'getBlockHeight'>;
+type StatusClient = Pick<Connection, 'getSignatureStatuses' | 'getBlockHeight' | 'getFirstAvailableBlock'>;
 
 async function status(client: StatusClient, payment: Payment): Promise<Payment['state'] | 'absent'> {
     const { value } = await client.getSignatureStatuses([payment.signature], { searchTransactionHistory: true });
@@ -95,9 +113,18 @@ export async function resolvePayment(payment: Payment, primary: StatusClient, fa
     // Pre-signed messages may have no known lifetime. A missing blockhash alone
     // cannot distinguish an expired transaction from an unfamiliar nonce.
     if (payment.lastValidBlockHeight <= 0) return 'checking';
-    const expired = async (client: StatusClient) =>
-        await client.getBlockHeight('finalized') > payment.lastValidBlockHeight;
-    if (!await expired(primary) || !await expired(fallback)) return 'checking';
+    const covered = async (client: StatusClient) => {
+        const height = await client.getBlockHeight('finalized');
+        const age = height - payment.lastValidBlockHeight;
+        // Only infer absence shortly after expiry. Two empty archival lookups after
+        // a long outage do not prove non-inclusion. Require recent ledger coverage too.
+        if (age <= 0 || age > 32) return false;
+        // Slots advance at least as fast as block height. Use a conservative lower
+        // bound for the slot of the original recent blockhash, not the current tip.
+        const earliest = await client.getFirstAvailableBlock();
+        return earliest <= Math.max(0, payment.lastValidBlockHeight - 200);
+    };
+    if (!await covered(primary) || !await covered(fallback)) return 'checking';
     const results = await Promise.all([status(primary, payment), status(fallback, payment)]);
     if (results.every(r => r === 'absent')) return 'failed';
     return results[0] === results[1] && results[0] !== 'absent' ? results[0] : 'checking';

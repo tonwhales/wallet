@@ -46,7 +46,8 @@ it.each(['silent', 'throw', 'broken'])('blocks transport on %s storage failure',
 function rpc(value: unknown, height = 89) {
     return {
         getSignatureStatuses: jest.fn().mockResolvedValue({ value: [value] }),
-        getBlockHeight: jest.fn().mockResolvedValue(height)
+        getBlockHeight: jest.fn().mockResolvedValue(height),
+        getFirstAvailableBlock: jest.fn().mockResolvedValue(0)
     };
 }
 const success = { confirmationStatus: 'finalized', err: null };
@@ -71,4 +72,22 @@ it('checks history again after expiry and tolerates a failed RPC without inferri
     rpcA.getSignatureStatuses.mockRejectedValue(Error('offline'));
     expect(await resolvePayment(payment, rpcA, rpc(null))).toBe('checking');
     expect(await resolvePayment(payment, rpcA, rpc(success))).toBe('sent');
+});
+
+it('does not infer failure from stale or truncated history', async () => {
+    expect(await resolvePayment(payment, rpc(null, 500), rpc(null, 500))).toBe('checking');
+    const incomplete = rpc(null);
+    incomplete.getFirstAvailableBlock.mockResolvedValue(90);
+    expect(await resolvePayment(payment, rpc(null), incomplete)).toBe('checking');
+    expect(await resolvePayment(payment, rpc(success, 500), incomplete)).toBe('sent');
+});
+
+it('preserves a damaged intent lock while allowing unrelated payments', async () => {
+    const { open, store } = fixture();
+    const journal = open();
+    store.set(journal.key, JSON.stringify([{ intent: 'damaged' }, payment]));
+    expect(() => journal.check('rent')).toThrow(UncertainPayment);
+    await journal.dispatch({ ...payment, intent: 'other', signature: 'second' }, async () => 'second');
+    expect(() => open().check('damaged')).toThrow();
+    expect(open().read()).toHaveLength(2);
 });

@@ -123,6 +123,17 @@ describe('Solana payment', () => {
         expect(result.id).toBe(bs58.encode(Transaction.from(Buffer.from(submitted, 'base64')).signature!));
     });
 
+    it('does not unlock a lost first response when a later attempt rejects preflight', async () => {
+        const { params, primary } = fixture();
+        primary.sendEncodedTransaction.mockRejectedValueOnce(Error('connection timed out'))
+            .mockRejectedValue(Error('insufficient funds for fee'));
+        const { UncertainPayment } = require('../../../engine/solana/paymentJournal');
+        await expect(signAndSendSolanaOrder(params)).rejects.toBeInstanceOf(UncertainPayment);
+        expect(primary.sendEncodedTransaction).toHaveBeenCalledTimes(2);
+        await expect(signAndSendSolanaOrder(params)).rejects.toBeInstanceOf(UncertainPayment);
+        expect(primary.sendEncodedTransaction).toHaveBeenCalledTimes(2);
+    });
+
     it.each([
         ['insufficient funds for fee', 'transfer.solana.error.insufficientFundsForFee'],
         ['already been processed', 'transfer.solana.error.duplicateTransaction']

@@ -21,7 +21,7 @@ import { ItemButton } from "../components/ItemButton";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useAccountLite, useClient4, useNetwork, useSelectedAccount, useSupport, useTheme, useWalletName } from "../engine/hooks";
 import { beginCell, internal, storeMessage, external, Address, SendMode, toNano } from "@ton/core";
-import { getLastBlock } from "../engine/accountWatcher";
+import { delay } from "teslabot";
 import { useDeleteCurrentAccount } from "../engine/hooks/appstate/useDeleteCurrentAccount";
 import { StatusBar } from "expo-status-bar";
 import { useWalletVersion } from "../engine/hooks/useWalletVersion";
@@ -209,7 +209,8 @@ export const DeleteAccountFragment = fragment(() => {
                     return;
                 }
 
-                let scanned = await getLastBlock();
+                let scanned = (await client.getLastBlock()).last.seqno;
+                if (!isOriginal()) return reset();
                 const seqno = await fetchSeqno(client, scanned, selected.address);
                 if (!isOriginal() || !contract.address.equals(selected.address)) return reset();
 
@@ -255,7 +256,9 @@ export const DeleteAccountFragment = fragment(() => {
                             if (!Address.parse(ref.account).equals(selected.address)) continue;
                             if (!isOriginal()) return false;
                             const hash = Buffer.from(ref.hash, 'base64');
-                            const [{ tx }] = await client.getAccountTransactions(selected.address, BigInt(ref.lt), hash);
+                            const [entry] = await client.getAccountTransactions(selected.address, BigInt(ref.lt), hash);
+                            if (!isOriginal() || !entry) return false;
+                            const { tx } = entry;
                             if (tx.lt !== BigInt(ref.lt) || !tx.hash().equals(hash)) throw Error('Invalid transaction cursor');
                             const { inMessage: input, description: d } = tx;
                             if (input?.info.type === 'external-in' && input.info.dest.equals(selected.address)
@@ -269,7 +272,8 @@ export const DeleteAccountFragment = fragment(() => {
                 while (!ended && mounted.current) {
                     const deleted = await backoff('seqno', async () => {
                         if (!isOriginal()) return false;
-                        const head = await getLastBlock();
+                        const head = (await client.getLastBlock()).last.seqno;
+                        if (!isOriginal() || head <= scanned) return false;
                         return await fetchSeqno(client, head, selected.address) === 0 && await confirmed(head);
                     });
                     if (!isOriginal()) return reset();
@@ -283,6 +287,7 @@ export const DeleteAccountFragment = fragment(() => {
                         }), 2000);
                         break;
                     }
+                    await delay(2000);
                 }
             } else {
                 Alert.alert(t('transfer.error.notEnoughCoins'));

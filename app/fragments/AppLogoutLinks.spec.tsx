@@ -86,6 +86,7 @@ const proof = {
     inMessage: { info: { type: 'external-in', dest: A.address }, body },
     description: { type: 'generic', aborted: false, destroyed: true, actionPhase: { success: true } }
 };
+const latest = jest.fn(async () => ({ last: { seqno: sendMessage.mock.calls.length ? 2 : 1 } }));
 const history = jest.fn(async () => [{ tx: proof }]);
 const sendMessage = jest.fn(async () => undefined);
 const authenticate = jest.fn(async () => ({ keyPair: { publicKey: A.publicKey } }));
@@ -95,7 +96,7 @@ jest.doMock('../engine/hooks', () => ({
     useClient4: () => ({ sendMessage, runMethod, getAccountTransactions: history,
         getBlock: async () => ({ shards: [{ transactions: [
             { account: A.address.toString(), lt: '9', hash: proof.hash().toString('base64') }
-        ] }] }), getLastBlock: async () => ({ last: { seqno: 1 } }),
+        ] }] }), getLastBlock: latest,
         getAccount: async () => ({ account: { balance: { coins: '1' }, state: { type: 'active' } } }) })
 }));
 jest.doMock('../engine/hooks/useWalletVersion', () => ({ useWalletVersion: () => 'v4R2' }));
@@ -318,6 +319,7 @@ describe('DeleteAccount completion', () => {
         authenticate.mockClear();
         sendMessage.mockClear();
         createTransfer.mockClear();
+        latest.mockClear();
         history.mockClear();
         runMethod.mockReset().mockResolvedValueOnce(seq(7n))
             .mockResolvedValueOnce(exitCode ? { exitCode, result: [] } : seq(0n))
@@ -329,6 +331,42 @@ describe('DeleteAccount completion', () => {
         return app;
     }
     const finish = () => act(async () => { await advanceClock(2100); });
+
+    it('waits for a new block instead of polling the same counter', async () => {
+        const app = await start();
+        for (let i = 0; i < 3; i++) latest.mockResolvedValueOnce({ last: { seqno: 1 } });
+        await app.confirm();
+        await act(async () => { await advanceClock(1900); });
+        expect(runMethod).toHaveBeenCalledTimes(1);
+        expect(history).not.toHaveBeenCalled();
+        await act(async () => { await advanceClock(2200); });
+        expect(wallet.state.addresses).toEqual([]);
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('rechecks missing history without resubmitting', async () => {
+        const app = await start();
+        history.mockResolvedValueOnce([]);
+        runMethod.mockResolvedValueOnce(seq(0n));
+        await app.confirm();
+        await finish();
+        expect(wallet.state.addresses).toEqual([A]);
+        await finish();
+        expect(wallet.state.addresses).toEqual([]);
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a delayed response for a different selection', async () => {
+        const app = await start(true);
+        history.mockImplementationOnce(async () => {
+            wallet.state.selected = 1;
+            return [{ tx: proof }];
+        });
+        await app.confirm();
+        await finish();
+        expect(wallet.state.addresses).toEqual([A, B]);
+        expect(wallet.state.selected).toBe(1);
+    });
 
     it.each([-13, 2, 11, 32, 0])('keeps keys without evidence, exit %i', async exitCode => {
         const app = await start(false, exitCode);

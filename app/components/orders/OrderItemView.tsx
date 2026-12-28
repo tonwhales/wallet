@@ -22,7 +22,7 @@ interface OrderItemViewProps {
 
 export const OrderItemView = memo(({ order, onPress }: OrderItemViewProps) => {
     const theme = useTheme();
-    const { isInitial, isPending, isSuccess, isFailure } = getOrderState(order.status);
+    const { isInitial, isPending, isUnderReview, isSuccess, isFailure } = getOrderState(order.status);
 
     const knownCurrencyTo = getKnownCurrencyFromName(order.toCurrency);
     const symbol = knownCurrencyTo ? getCoinInfoByCurrency(knownCurrencyTo).name.toUpperCase() : order.toCurrency.toUpperCase();
@@ -30,6 +30,7 @@ export const OrderItemView = memo(({ order, onPress }: OrderItemViewProps) => {
 
     const description = (() => {
         if (isInitial) return t('order.waitingForTransfer');
+        if (isUnderReview) return t('order.underReview');
         if (isPending) return t('order.info.status.pending');
         if (isSuccess) return t('order.info.status.success');
         if (isFailure) return t('order.info.status.failure');

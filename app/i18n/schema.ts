@@ -1379,6 +1379,8 @@ export type LocalizationSchema = {
         youGet: string,
         closeOrder: string,
         deposit: string,
+        underReview: string,
+        reviewDescription: string,
         waitingForTransfer: string,
         chooseCrypto: string,
         chooseAsset: string,

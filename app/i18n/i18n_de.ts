@@ -1377,6 +1377,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "youGet": "Sie erhalten",
         "closeOrder": "Bestellung schließen",
         "deposit": "Einzahlung",
+        "underReview": "In Prüfung",
+        "reviewDescription": "Changelly prüft Ihre Überweisung. Bitte warten Sie und senden Sie kein weiteres Geld.",
         "waitingForTransfer": "Warten auf Übertragung",
         "chooseCrypto": "Krypto wählen",
         "chooseAsset": "Wählen Sie das Asset aus, das Sie erhalten möchten:",

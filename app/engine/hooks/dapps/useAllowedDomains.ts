@@ -30,7 +30,7 @@ const builtInAllowedDomains: string[] = [
     '.sandbox.checkbook.io',
 ];
 
-export function useAllowedDomains(): AllowedDomains {
+export function useAllowedDomains() {
     const fetched = useQuery({
         queryKey: Queries.AllowedDomains(),
         queryFn: fetchAllowedDomains,
@@ -44,7 +44,7 @@ export function useAllowedDomains(): AllowedDomains {
     // Merge built-in data with fetched
     const domains = [...new Set([...builtInAllowedDomains, ...(fetched?.domains ?? [])])];
 
-    return { domains };
+    return { domains, hasConfig: fetched !== null };
 }
 
 export function getAllowedDomains(): AllowedDomains {

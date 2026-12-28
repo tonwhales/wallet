@@ -62,15 +62,21 @@ async function refresh(res) {
   cached = await opts.queryFn();
 }
 test("cold failure rejects and retries", async () => {
+  cached = null;
+  assert.equal(hooks.useAllowedDomains().hasConfig, false);
   cached = undefined;
+  assert.equal(hooks.useAllowedDomains().hasConfig, false);
   await assert.rejects(refresh(new Error("offline")));
   assert(!nav.protectNavigation(url, app));
+  assert.equal(hooks.useAllowedDomains().hasConfig, false);
   assert(opts.retry > 0);
   await refresh(valid);
+  assert.equal(hooks.useAllowedDomains().hasConfig, true);
   assert(nav.protectNavigation(url, app));
 });
 test("valid, suffix and unknown", async () => {
   await refresh(valid);
+  assert.equal(hooks.useAllowedDomains().hasConfig, true);
   assert(nav.protectNavigation(url, app));
   assert(nav.protectNavigation("https://a.group.test", app));
   assert(!nav.protectNavigation("https://badgroup.test", app));
@@ -85,6 +91,7 @@ for (const [name, res] of Object.entries({
   test(name + " keeps last valid", async () => {
     await refresh(valid);
     await assert.rejects(refresh(res));
+    assert.equal(hooks.useAllowedDomains().hasConfig, true);
     assert(nav.protectNavigation(url, app));
     assert(!nav.protectNavigation("https://unknown.test", app));
   });

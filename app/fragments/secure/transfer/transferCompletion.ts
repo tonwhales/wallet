@@ -1,3 +1,4 @@
+import { UncertainPayment } from '../../../engine/solana/paymentJournal';
 import { warn } from '../../../utils/log';
 import type { TypedNavigation } from '../../../utils/useTypedNavigation';
 
@@ -18,11 +19,11 @@ type RequestRoute = { key: string, params?: object };
 // One instance per confirmation screen. Button loading alone cannot guard
 // against a delayed dismissal or a second call before React has rendered.
 export class SolanaSubmission {
-    private state: 'ready' | 'sending' | 'sent' = 'ready';
+    private state: 'ready' | 'sending' | 'sent' | 'uncertain' = 'ready';
 
     private closed = false;
 
-    constructor(private reply?: (ok: boolean, signature: string | null) => void) { }
+    constructor(private reply?: (ok: boolean, signature: string | null, uncertain?: boolean) => void) { }
 
     // A focused route can already represent a different request before React unmounts us.
     isCurrent(navigation: TypedNavigation, route: RequestRoute) {
@@ -31,11 +32,12 @@ export class SolanaSubmission {
         );
     }
 
-    private answer(signature: string | null) {
+    private answer(signature: string | null, uncertain = false) {
         const callback = this.reply;
         this.reply = undefined;
         try {
-            callback?.(signature !== null, signature);
+            if (uncertain) callback?.(false, null, true);
+            else callback?.(signature !== null, signature);
         } catch {
             warn('Failed to deliver Solana transfer result');
         }
@@ -58,6 +60,11 @@ export class SolanaSubmission {
             this.answer(result.id);
             return result;
         } catch (error) {
+            if (error instanceof UncertainPayment) {
+                this.state = 'uncertain';
+                this.answer(null, true);
+                throw error;
+            }
             this.state = 'ready';
             if (this.closed) this.answer(null);
             throw error;

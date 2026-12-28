@@ -32,7 +32,7 @@ import { SolanaTransferParams, paramsToTransfer } from "./solanaTransferParams";
 
 export { SolanaTransferParams } from "./solanaTransferParams";
 
-const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, signature: string | null) => void }) => {
+const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, signature: string | null, uncertain?: boolean) => void }) => {
     const { order, callback } = props;
     const theme = useTheme();
     const toaster = useToaster();

@@ -1493,6 +1493,10 @@ export type LocalizationSchema = {
         usdt: string
     },
     solana: {
+        checkingPayment: string,
+        checkingHint: string,
+        viewPayment: string,
+        paymentFailed: string,
         instructions: {
             depositCard: string,
             updateCardLimits: string,

@@ -1,3 +1,5 @@
+import { PreflightRejected } from '../../../engine/solana/paymentJournal';
+import { guardPayment } from '../../../engine/solana/guardPayment';
 import { SolanaOrder } from "../ops/Order";
 import { SolanaClient } from "../../../engine/hooks/solana/useSolanaClient";
 import { AuthWalletKeysType } from "../../../components/secure/AuthWalletKeys";
@@ -12,6 +14,7 @@ import { buildSolanaTransaction } from "./buildSolanaTransaction";
 export type SendSolanaOrderParams = {
     sender: string,
     solanaClients: {
+        isTestnet?: boolean,
         client: SolanaClient,
         publicClient: SolanaClient
     },
@@ -35,6 +38,9 @@ export const failableSolanaBackoff = createBackoffFailaible({
 
 export async function signAndSendSolanaOrder({ solanaClients, theme, authContext, order, sender }: SendSolanaOrderParams): Promise<PendingSolanaTransaction> {
     const { client, publicClient } = solanaClients;
+    const guard = guardPayment(sender, !!solanaClients.isTestnet, [
+        order.target, order.amount.toString(), order.token?.mint, order.comment, order.reference
+    ], order.token?.mint);
     const recipient = new PublicKey(order.target);
 
     const walletKeys = await authContext.authenticate({ backgroundColor: theme.surfaceOnBg });
@@ -50,6 +56,7 @@ export async function signAndSendSolanaOrder({ solanaClients, theme, authContext
     // 
     // Sign and send
     //
+    guard.check();
     try {
         transaction.sign(keyPair);
     } catch {
@@ -59,27 +66,34 @@ export async function signAndSendSolanaOrder({ solanaClients, theme, authContext
     const recipientAddressString = recipient.toString();
     const _recipientAddressString = recipientAddressString.slice(0, 4) + '...' + recipientAddressString.slice(-4);
 
-    let signature: string;
-    try {
-        signature = await failableSolanaBackoff('sendEncodedTransaction', async () => {
-            try {
-                return await client.sendEncodedTransaction(transaction.serialize().toString('base64'));
-            } catch (error) {
-                throw await mapSolanaError(error, client);
+    const encodedTx = transaction.serialize().toString('base64');
+    const signature = await guard.dispatch(transaction.signature, lastBlockHash, async () => {
+        let attempts = 0;
+        let rejected = false;
+        try {
+            return await failableSolanaBackoff('sendEncodedTransaction', async () => {
+                try {
+                    attempts++;
+                    return await client.sendEncodedTransaction(encodedTx);
+                } catch (error) {
+                    rejected = error instanceof Error && /insufficient funds for fee/i.test(error.message);
+                    throw await mapSolanaError(error, client);
+                }
+            });
+        } catch (error) {
+            const mappedError = await mapSolanaError(error, client);
+            if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
+                try {
+                    return await failableSolanaBackoff('sendEncodedTransactionPub', () => publicClient.sendEncodedTransaction(encodedTx));
+                } catch (error) {
+                    throw await mapSolanaError(error, publicClient);
+                }
+            } else {
+                if (attempts === 1 && rejected) throw new PreflightRejected(mappedError);
+                throw mappedError;
             }
-        });
-    } catch (error) {
-        const mappedError = await mapSolanaError(error, client);
-        if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
-            try {
-                signature = await failableSolanaBackoff('sendEncodedTransactionPub', () => publicClient.sendEncodedTransaction(transaction.serialize().toString('base64')));
-            } catch (error) {
-                throw await mapSolanaError(error, publicClient);
-            }
-        } else {
-            throw mappedError;
         }
-    }
+    });
 
     return {
         type: 'tx',

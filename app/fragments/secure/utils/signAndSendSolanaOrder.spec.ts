@@ -1,3 +1,9 @@
+jest.mock('../../../storage/storage', () => {
+    const data = new Map<string, string>();
+    return { storage: { getString: (key: string) => data.get(key), set: (key: string, value: string) => data.set(key, value), clearAll: () => data.clear() } };
+});
+beforeEach(() => require('../../../storage/storage').storage.clearAll());
+
 import bs58 from 'bs58';
 import nacl from 'tweetnacl';
 import { Keypair, PublicKey, SystemInstruction, SystemProgram, Transaction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
@@ -30,7 +36,7 @@ function fixture() {
     const makeClient = () => ({
         getLatestBlockhash: jest.fn().mockResolvedValue(blockhash),
         getAccountInfo: jest.fn().mockResolvedValue(null),
-        sendEncodedTransaction: jest.fn().mockResolvedValue('signature-from-mock-rpc')
+        sendEncodedTransaction: jest.fn().mockImplementation(async (encoded: string) => bs58.encode(Transaction.from(Buffer.from(encoded, 'base64')).signature!))
     });
     const primary = makeClient();
     const fallback = makeClient();
@@ -114,7 +120,7 @@ describe('Solana payment', () => {
         expect(fallback.sendEncodedTransaction).toHaveBeenCalledTimes(1);
         const [submitted] = fallback.sendEncodedTransaction.mock.calls[0];
         expect(primary.sendEncodedTransaction.mock.calls.every(([encoded]) => encoded === submitted)).toBe(true);
-        expect(result.id).toBe('signature-from-mock-rpc');
+        expect(result.id).toBe(bs58.encode(Transaction.from(Buffer.from(submitted, 'base64')).signature!));
     });
 
     it.each([
@@ -123,7 +129,12 @@ describe('Solana payment', () => {
     ])('stops broadcasting on a terminal RPC error (%s)', async (rpcError, errorKey) => {
         const { params, primary, fallback } = fixture();
         primary.sendEncodedTransaction.mockRejectedValue(new Error(rpcError));
-        await expect(signAndSendSolanaOrder(params)).rejects.toMatchObject({ name: 'SendSolanaTransactionError', message: errorKey });
+        const result = signAndSendSolanaOrder(params);
+        if (rpcError === 'already been processed') {
+            await expect(result).rejects.toBeInstanceOf(require('../../../engine/solana/paymentJournal').UncertainPayment);
+        } else {
+            await expect(result).rejects.toMatchObject({ name: 'SendSolanaTransactionError', message: errorKey });
+        }
         expect(primary.sendEncodedTransaction).toHaveBeenCalledTimes(1);
         expect(fallback.sendEncodedTransaction).not.toHaveBeenCalled();
     });

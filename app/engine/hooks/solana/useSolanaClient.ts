@@ -20,6 +20,7 @@ export const publicRpcEndpoint = (isTestnet: boolean) => isTestnet ? SOLANA_PUBL
 export const wsEndpoint = (isTestnet: boolean) => isTestnet ? SOLANA_DEVNET_WS_ENDPOINT : SOLANA_WS_ENDPOINT;
 
 export function useSolanaClients(): {
+    isTestnet: boolean;
     client: SolanaClient;
     publicClient: SolanaClient;
 } {
@@ -33,5 +34,5 @@ export function useSolanaClients(): {
         return new Connection(publicRpcEndpoint(isTestnet));
     }, [isTestnet]);
 
-    return { client, publicClient };
+    return { client, publicClient, isTestnet };
 }

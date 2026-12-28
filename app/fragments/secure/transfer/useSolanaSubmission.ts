@@ -1,3 +1,5 @@
+import { UncertainPayment } from '../../../engine/solana/paymentJournal';
+import { openSolanaPayment } from '../../../utils/solana/openSolanaPayment';
 import { useRoute } from '@react-navigation/native';
 import { useLayoutEffect, useState } from 'react';
 import { Alert } from 'react-native';
@@ -6,7 +8,7 @@ import { warn } from '../../../utils/log';
 import { useTypedNavigation } from '../../../utils/useTypedNavigation';
 import { leaveWhenFocused, SolanaSubmission } from './transferCompletion';
 
-type Reply = (ok: boolean, signature: string | null) => void;
+type Reply = (ok: boolean, signature: string | null, uncertain?: boolean) => void;
 
 // Local side effects are independent. A failed observer cannot undo a send.
 export function afterSolanaSend(effect: () => void) {
@@ -40,6 +42,17 @@ export function useSolanaSubmission(callback?: Reply) {
             result = await submission.submit(send);
         } catch (error) {
             if (!current()) return;
+            if (error instanceof UncertainPayment) {
+                const done = () => leave(toRoot ? navigation.popToTop : navigation.goBack);
+                leave(() => Alert.alert(t('solana.checkingPayment'), t('solana.checkingHint'), [
+                    { text: t('common.done'), onPress: done },
+                    { text: t('solana.viewPayment'), onPress: () => {
+                        done();
+                        openSolanaPayment(error.payment.signature, error.testnet);
+                    } }
+                ]));
+                return;
+            }
             Alert.alert(t('transfer.solana.error.title'), (error as Error).message, [
                 { text: t('common.ok'), onPress: () => leave(navigation.goBack) }
             ]);

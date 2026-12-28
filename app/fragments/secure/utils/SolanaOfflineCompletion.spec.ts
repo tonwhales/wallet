@@ -1,3 +1,9 @@
+jest.mock('../../../storage/storage', () => {
+    const data = new Map<string, string>();
+    return { storage: { getString: (key: string) => data.get(key), set: (key: string, value: string) => data.set(key, value), clearAll: () => data.clear() } };
+});
+beforeEach(() => require('../../../storage/storage').storage.clearAll());
+
 import * as parser from '../../../utils/solana/parseInstructions';
 import bs58 from 'bs58';
 import { Keypair, PublicKey, SystemProgram, Transaction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';

@@ -1,3 +1,4 @@
+import { guardPayment, messageIntent } from '../../../engine/solana/guardPayment';
 import { bs58 } from '@coral-xyz/anchor/dist/cjs/utils/bytes';
 import {
     type BlockhashWithExpiryBlockHeight,
@@ -44,6 +45,7 @@ async function logSolanaError(error: unknown, client: SolanaClient, context: str
 
 type SignAndSendSolanaTransactionParams = {
     solanaClients: {
+        isTestnet?: boolean,
         client: SolanaClient,
         publicClient: SolanaClient
     },
@@ -54,6 +56,7 @@ type SignAndSendSolanaTransactionParams = {
 
 type SignAndSendSolanaVersionedTransactionParams = {
     solanaClients: {
+        isTestnet?: boolean,
         client: SolanaClient,
         publicClient: SolanaClient
     },
@@ -103,10 +106,12 @@ export async function signAndSendSolanaTransaction({ solanaClients, theme, authC
     }
 
     transaction.recentBlockhash = lastBlockHash.blockhash;
+    const guard = guardPayment(keyPair.publicKey.toBase58(), !!solanaClients.isTestnet, messageIntent(transaction.compileMessage()));
 
     // 
     // Sign and send
     //
+    guard.check();
     try {
         transaction.sign(keyPair);
     } catch {
@@ -115,21 +120,23 @@ export async function signAndSendSolanaTransaction({ solanaClients, theme, authC
 
     // Prepare history before dispatch so a parser error cannot mask a successful send.
     const instructions = parseTransactionInstructions(transaction.instructions);
-    let signature: string;
-    try {
-        signature = await failableSolanaBackoff('sendEncodedTransaction', () => client.sendEncodedTransaction(transaction.serialize().toString('base64')));
-    } catch (error) {
-        const mappedError = await mapSolanaError(error, client);
-        if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
-            try {
-                signature = await failableSolanaBackoff('sendEncodedTransaction', () => publicClient.sendEncodedTransaction(transaction.serialize().toString('base64')));
-            } catch (error) {
-                throw await mapSolanaError(error, publicClient);
+    const encodedTx = transaction.serialize().toString('base64');
+    const signature = await guard.dispatch(transaction.signature, lastBlockHash, async () => {
+        try {
+            return await failableSolanaBackoff('sendEncodedTransaction', () => client.sendEncodedTransaction(encodedTx));
+        } catch (error) {
+            const mappedError = await mapSolanaError(error, client);
+            if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
+                try {
+                    return await failableSolanaBackoff('sendEncodedTransaction', () => publicClient.sendEncodedTransaction(encodedTx));
+                } catch (error) {
+                    throw await mapSolanaError(error, publicClient);
+                }
+            } else {
+                throw mappedError;
             }
-        } else {
-            throw mappedError;
         }
-    }
+    });
 
     const base58Signature = signature;
     const base64Signature = bs58.decode(base58Signature).toString('base64');
@@ -156,6 +163,7 @@ export async function signAndSendSolanaVersionedTransaction({
     const walletKeys = await authContext.authenticate({ backgroundColor: theme.surfaceOnBg });
     const keyPair = Keypair.fromSecretKey(new Uint8Array(walletKeys.keyPair.secretKey));
 
+    const guard = guardPayment(keyPair.publicKey.toBase58(), !!solanaClients.isTestnet, messageIntent(transaction.message));
     const numRequiredSignatures = transaction.message.header.numRequiredSignatures;
 
     let lastBlockHash: BlockhashWithExpiryBlockHeight;
@@ -185,6 +193,7 @@ export async function signAndSendSolanaVersionedTransaction({
         };
     }
 
+    guard.check();
     try {
         const messageBytes = new Uint8Array(transaction.message.serialize());
         const signature = nacl.sign.detached(messageBytes, new Uint8Array(keyPair.secretKey));
@@ -198,25 +207,25 @@ export async function signAndSendSolanaVersionedTransaction({
 
     // Prepare history before dispatch so a parser error cannot mask a successful send.
     const instructions = getInstructionsFromVersionedTransaction(transaction);
-    let signature: string;
     const encodedTx = Buffer.from(serializedTx as Uint8Array).toString('base64');
-
-    try {
-        signature = await failableSolanaBackoff('sendEncodedTransaction', () => client.sendEncodedTransaction(encodedTx));
-    } catch (error) {
-        await logSolanaError(error, client, 'sendEncodedTransaction:primary');
-        const mappedError = await mapSolanaError(error, client);
-        if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
-            try {
-                signature = await failableSolanaBackoff('sendEncodedTransaction', () => publicClient.sendEncodedTransaction(encodedTx));
-            } catch (error) {
-                await logSolanaError(error, publicClient, 'sendEncodedTransaction:fallback');
-                throw await mapSolanaError(error, publicClient);
+    const signature = await guard.dispatch(transaction.signatures[0], lastBlockHash, async () => {
+        try {
+            return await failableSolanaBackoff('sendEncodedTransaction', () => client.sendEncodedTransaction(encodedTx));
+        } catch (error) {
+            await logSolanaError(error, client, 'sendEncodedTransaction:primary');
+            const mappedError = await mapSolanaError(error, client);
+            if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
+                try {
+                    return await failableSolanaBackoff('sendEncodedTransaction', () => publicClient.sendEncodedTransaction(encodedTx));
+                } catch (error) {
+                    await logSolanaError(error, publicClient, 'sendEncodedTransaction:fallback');
+                    throw await mapSolanaError(error, publicClient);
+                }
+            } else {
+                throw mappedError;
             }
-        } else {
-            throw mappedError;
         }
-    }
+    });
 
     const base58Signature = signature;
     const base64Signature = bs58.decode(base58Signature).toString('base64');

@@ -15,7 +15,7 @@ import { warn } from "../../../utils/log";
 
 type TransferInstructionsProps = {
     instructions: ReturnType<typeof parseTransactionInstructions>;
-    callback?: (ok: boolean, signature: string | null) => void;
+    callback?: (ok: boolean, signature: string | null, uncertain?: boolean) => void;
     app?: SolanaOrderApp;
 } & (
         | { transaction: Transaction; isVersioned: false }

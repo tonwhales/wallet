@@ -355,12 +355,12 @@ export function useDAppBridge(endpoint: string, navigation: TypedNavigation, add
 
             sendSolanaTransaction: async (transaction: string) => {
                 return new Promise<WalletResponse<any>>((resolve) => {
-                    const callback = (ok: boolean, signature: string | null) => {
+                    const callback = (ok: boolean, signature: string | null, uncertain?: boolean) => {
                         if (!ok) {
                             resolve({
                                 error: {
-                                    code: SEND_TRANSACTION_ERROR_CODES.USER_REJECTS_ERROR,
-                                    message: 'User rejected',
+                                    code: uncertain ? SEND_TRANSACTION_ERROR_CODES.UNKNOWN_ERROR : SEND_TRANSACTION_ERROR_CODES.USER_REJECTS_ERROR,
+                                    message: uncertain ? 'Payment status unknown. Check the original transaction before retrying.' : 'User rejected',
                                 },
                                 id: requestId.toString(),
                             });
@@ -383,12 +383,12 @@ export function useDAppBridge(endpoint: string, navigation: TypedNavigation, add
 
             sendSolanaVersionedTransaction: async (transaction: string) => {
                 return new Promise<WalletResponse<any>>((resolve) => {
-                    const callback = (ok: boolean, signature: string | null) => {
+                    const callback = (ok: boolean, signature: string | null, uncertain?: boolean) => {
                         if (!ok) {
                             resolve({
                                 error: {
-                                    code: SEND_TRANSACTION_ERROR_CODES.USER_REJECTS_ERROR,
-                                    message: 'User rejected',
+                                    code: uncertain ? SEND_TRANSACTION_ERROR_CODES.UNKNOWN_ERROR : SEND_TRANSACTION_ERROR_CODES.USER_REJECTS_ERROR,
+                                    message: uncertain ? 'Payment status unknown. Check the original transaction before retrying.' : 'User rejected',
                                 },
                                 id: requestId.toString(),
                             });

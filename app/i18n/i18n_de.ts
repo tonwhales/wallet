@@ -1491,6 +1491,10 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "general": "{{symbol}}-Ausgabekonto"
     },
     "solana": {
+        "checkingPayment": "Überweisung wird geprüft",
+        "checkingHint": "Die Überweisung könnte erfolgt sein. Wir prüfen dies auf Solana. Du kannst diesen Bildschirm schließen und den Verlauf ansehen.",
+        "viewPayment": "Auf Solscan anzeigen",
+        "paymentFailed": "Überweisung fehlgeschlagen",
         "instructions": {
             "createAssociatedTokenAccount": "ATA erstellen",
             "unknown": "Unbekannte Anweisung",

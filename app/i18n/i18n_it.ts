@@ -1491,6 +1491,10 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "general": "Conto di spesa {{symbol}}"
     },
     "solana": {
+        "checkingPayment": "Verifica del trasferimento",
+        "checkingHint": "Il trasferimento potrebbe essere riuscito. Stiamo verificando su Solana. Puoi chiudere questa schermata e consultare la cronologia.",
+        "viewPayment": "Vedi su Solscan",
+        "paymentFailed": "Trasferimento non riuscito",
         "instructions": {
             "createAssociatedTokenAccount": "Crea ATA",
             "unknown": "Istruzione sconosciuta",

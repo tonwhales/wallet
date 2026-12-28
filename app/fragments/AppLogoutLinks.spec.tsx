@@ -77,21 +77,34 @@ jest.doMock('@assets/banners/dogs-card-banner.webp', () => 1, { virtual: true })
 Object.assign(require('react-native'), { NativeModules: { WebViewCacheModule: { clearCache: () => { } } }, useWindowDimensions: () => ({ width: 400, height: 800 }) });
 
 // Exercise DeleteAccount through its actual action sheet, polling and cleanup.
+const seq = (value: bigint) => ({ exitCode: 0, result: [{ type: 'int', value }] });
+const runMethod = jest.fn(async () => seq(0n));
+const body = beginCell().storeUint(42, 8).endCell();
+const createTransfer = jest.fn(() => body);
+const proof = {
+    lt: 9n, hash: () => Buffer.alloc(32), endStatus: 'non-existing',
+    inMessage: { info: { type: 'external-in', dest: A.address }, body },
+    description: { type: 'generic', aborted: false, destroyed: true, actionPhase: { success: true } }
+};
+const history = jest.fn(async () => [{ tx: proof }]);
 const sendMessage = jest.fn(async () => undefined);
 const authenticate = jest.fn(async () => ({ keyPair: { publicKey: A.publicKey } }));
 jest.doMock('../engine/hooks', () => ({
     useTheme: () => ({}), useNetwork: () => ({ isTestnet: false }), useSupport: () => ({}), useWalletName: () => ({}),
     useSelectedAccount: () => wallet.state.addresses[wallet.state.selected], useAccountLite: () => ({ balance: 1n }),
-    useClient4: () => ({ sendMessage, getLastBlock: async () => ({ last: { seqno: 1 } }),
+    useClient4: () => ({ sendMessage, runMethod, getAccountTransactions: history,
+        getBlock: async () => ({ shards: [{ transactions: [
+            { account: A.address.toString(), lt: '9', hash: proof.hash().toString('base64') }
+        ] }] }), getLastBlock: async () => ({ last: { seqno: 1 } }),
         getAccount: async () => ({ account: { balance: { coins: '1' }, state: { type: 'active' } } }) })
 }));
 jest.doMock('../engine/hooks/useWalletVersion', () => ({ useWalletVersion: () => 'v4R2' }));
 jest.doMock('../engine/hooks/jettons/useSpecialJetton', () => ({ useSpecialJetton: () => null }));
-jest.doMock('../engine/accountWatcher', () => ({ getLastBlock: async () => 1 }));
+jest.doMock('../engine/accountWatcher', () => ({ getLastBlock: async () => sendMessage.mock.calls.length ? 2 : 1 }));
 jest.doMock('../engine/api/fetchNfts', () => ({ fetchNfts: async () => ({ items: [] }) }));
-jest.doMock('../engine/api/fetchSeqno', () => ({ fetchSeqno: async () => 0 }));
+actual('../engine/api/fetchSeqno');
 jest.doMock('../engine/contractFromPublicKey', () => ({ contractFromPublicKey: () => ({
-    address: A.address, createTransfer: () => beginCell().endCell()
+    address: A.address, createTransfer
 }) }));
 for (const name of ['ATextInput', 'LoadingIndicator', 'ScreenHeader', 'ItemButton']) {
     jest.doMock(`../components/${name}`, () => ({ [name]: name }));
@@ -301,9 +314,14 @@ describe('the dogs invitation without a wallet', () => {
 });
 
 describe('DeleteAccount completion', () => {
-    async function start(two = false) {
+    async function start(two = false, exitCode = 0) {
         authenticate.mockClear();
         sendMessage.mockClear();
+        createTransfer.mockClear();
+        history.mockClear();
+        runMethod.mockReset().mockResolvedValueOnce(seq(7n))
+            .mockResolvedValueOnce(exitCode ? { exitCode, result: [] } : seq(0n))
+            .mockImplementation(() => new Promise(() => {}));
         wallet.state = { addresses: two ? [A, B] : [A], selected: 0 };
         const app = await launch('Home');
         await app.turnLockOn();
@@ -311,6 +329,44 @@ describe('DeleteAccount completion', () => {
         return app;
     }
     const finish = () => act(async () => { await advanceClock(2100); });
+
+    it.each([-13, 2, 11, 32, 0])('keeps keys without evidence, exit %i', async exitCode => {
+        const app = await start(false, exitCode);
+        history.mockResolvedValueOnce([]);
+        await app.confirm();
+        await finish();
+        expect(runMethod).toHaveBeenNthCalledWith(2, 2, A.address, 'seqno');
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it.each([
+        { inMessage: { ...proof.inMessage, body: beginCell().endCell() } },
+        { description: { ...proof.description, aborted: true } },
+        { endStatus: 'active' }, { lt: 8n }
+    ])('rejects unrelated or unsuccessful transactions %#', async change => {
+        const app = await start();
+        history.mockResolvedValueOnce([{ tx: { ...proof, ...change } }]);
+        await app.confirm();
+        await finish();
+        expect(history).toHaveBeenCalledTimes(1);
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it.each([false, true])('stops before signing after auth, unmount %s', async dismiss => {
+        const app = await start(true);
+        let resume!: () => void;
+        runMethod.mockReset().mockImplementationOnce(() => new Promise(resolve => {
+            resume = () => resolve(seq(7n));
+        }));
+        await app.confirm();
+        if (dismiss) await act(async () => { device.pressBack!(); });
+        else wallet.state.selected = 1;
+        await act(async () => { resume(); });
+        expect(authenticate).toHaveBeenCalledTimes(1);
+        expect(sendMessage).not.toHaveBeenCalled();
+        expect(createTransfer).not.toHaveBeenCalled();
+    });
 
     it.each([false, true])('waits for a valid PIN, second account %s', async two => {
         const app = await start(two);

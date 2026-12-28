@@ -209,7 +209,9 @@ export const DeleteAccountFragment = fragment(() => {
                     return;
                 }
 
-                let seqno = await fetchSeqno(client, await getLastBlock(), selected!.address);
+                let scanned = await getLastBlock();
+                const seqno = await fetchSeqno(client, scanned, selected.address);
+                if (!isOriginal() || !contract.address.equals(selected.address)) return reset();
 
                 // Create transfer all & dstr transfer
                 const transferParams = {
@@ -245,11 +247,33 @@ export const DeleteAccountFragment = fragment(() => {
                 });
                 if (!dispatched) return reset();
 
+                // A destroyed wallet may have no account.last. Use the block's transaction cursor.
+                const confirmed = async (head: number) => {
+                    while (scanned < head && isOriginal()) {
+                        const { shards } = await client.getBlock(scanned + 1);
+                        for (const ref of shards.flatMap(shard => shard.transactions)) {
+                            if (!Address.parse(ref.account).equals(selected.address)) continue;
+                            if (!isOriginal()) return false;
+                            const hash = Buffer.from(ref.hash, 'base64');
+                            const [{ tx }] = await client.getAccountTransactions(selected.address, BigInt(ref.lt), hash);
+                            if (tx.lt !== BigInt(ref.lt) || !tx.hash().equals(hash)) throw Error('Invalid transaction cursor');
+                            const { inMessage: input, description: d } = tx;
+                            if (input?.info.type === 'external-in' && input.info.dest.equals(selected.address)
+                                && input.body.equals(transfer) && d.type === 'generic' && !d.aborted
+                                && d.actionPhase?.success && d.destroyed && tx.endStatus === 'non-existing') return true;
+                        }
+                        scanned++;
+                    }
+                    return false;
+                };
                 while (!ended && mounted.current) {
-                    let s = await backoff('seqno', async () => fetchSeqno(client, await getLastBlock(), selected!.address));
-                    // Check if wallet has been cleared
-                    if (s === 0) {
-                        if (!mounted.current) return;
+                    const deleted = await backoff('seqno', async () => {
+                        if (!isOriginal()) return false;
+                        const head = await getLastBlock();
+                        return await fetchSeqno(client, head, selected.address) === 0 && await confirmed(head);
+                    });
+                    if (!isOriginal()) return reset();
+                    if (deleted) {
                         setStatus('deleted');
                         ended = true;
                         // Keep the PIN and wallet available until AppAuth has left normally.

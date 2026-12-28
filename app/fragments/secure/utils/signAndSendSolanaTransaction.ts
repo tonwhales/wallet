@@ -113,6 +113,8 @@ export async function signAndSendSolanaTransaction({ solanaClients, theme, authC
         throw new SendSolanaTransactionError(t('transfer.solana.error.signingFailed'));
     }
 
+    // Prepare history before dispatch so a parser error cannot mask a successful send.
+    const instructions = parseTransactionInstructions(transaction.instructions);
     let signature: string;
     try {
         signature = await failableSolanaBackoff('sendEncodedTransaction', () => client.sendEncodedTransaction(transaction.serialize().toString('base64')));
@@ -139,7 +141,7 @@ export async function signAndSendSolanaTransaction({ solanaClients, theme, authC
         time: Math.floor(Date.now() / 1000),
         status: PendingTransactionStatus.Pending,
         lastBlockHash,
-        instructions: parseTransactionInstructions(transaction.instructions)
+        instructions
     };
 }
 
@@ -194,6 +196,8 @@ export async function signAndSendSolanaVersionedTransaction({
 
     const serializedTx = transaction.serialize();
 
+    // Prepare history before dispatch so a parser error cannot mask a successful send.
+    const instructions = getInstructionsFromVersionedTransaction(transaction);
     let signature: string;
     const encodedTx = Buffer.from(serializedTx as Uint8Array).toString('base64');
 
@@ -224,6 +228,6 @@ export async function signAndSendSolanaVersionedTransaction({
         time: Math.floor(Date.now() / 1000),
         status: PendingTransactionStatus.Pending,
         lastBlockHash,
-        instructions: getInstructionsFromVersionedTransaction(transaction)
+        instructions
     };
 }

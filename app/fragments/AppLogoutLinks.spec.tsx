@@ -1,4 +1,6 @@
 import { closeApp, correctPin, device, resetDevice } from '../utils/testing/lockHarness';
+import { Address, beginCell } from '@ton/core';
+import { advanceClock } from '../utils/testing/clock';
 import { act } from 'react';
 import { findAll, render } from '../utils/testing/renderer';
 
@@ -14,6 +16,8 @@ const kv = () => {
     return { getBoolean: get, getString: get, getNumber: get, set: (key: string, value: any) => { values.set(key, value); }, delete: (key: string) => { values.delete(key); }, clearAll: () => values.clear() };
 };
 const stores = { storage: kv(), sharedStoragePersistence: kv(), storagePersistence: kv() };
+const A = { address: new Address(0, Buffer.alloc(32, 1)), publicKey: Buffer.alloc(32, 1) };
+const B = { address: new Address(0, Buffer.alloc(32, 2)), publicKey: Buffer.alloc(32, 2) };
 const WALLET = { address: { toString: () => 'A', equals: () => true } };
 const wallet = { state: { addresses: [WALLET] as any[], selected: 0 } };
 const setWallet = (state: typeof wallet.state) => { wallet.state = state; };
@@ -54,6 +58,7 @@ jest.doMock('../analytics/mixpanel', () => ({ MixpanelEvent: {}, trackEvent: () 
 jest.doMock('../components/WebViewPreloaderContext', () => ({ useWebViewPreloader: () => ({ clearWebViewLocalStorage: () => { } }) }));
 jest.doMock('./ledger/components/TransportContext', () => ({ useLedgerTransport: () => ({ reset: () => { } }) }));
 jest.doMock('../components/secure/AuthWalletKeys', () => ({
+    useKeysAuth: () => ({ authenticate }),
     updateLastAuthTimestamp: () => stores.storage.set('lastAuth', Date.now()), getLastAuthTimestamp: () => stores.storage.getNumber('lastAuth')
 }));
 jest.doMock('../utils/link-navigator/useLinkNavigator', () => ({ useLinkNavigator: () => (link: any) => { opened.push(link.invitationId ?? link.type); } }));
@@ -71,6 +76,32 @@ jest.doMock('@shopify/react-native-skia', () => ({ Canvas: 'Canvas', RadialGradi
 jest.doMock('@assets/banners/dogs-card-banner.webp', () => 1, { virtual: true });
 Object.assign(require('react-native'), { NativeModules: { WebViewCacheModule: { clearCache: () => { } } }, useWindowDimensions: () => ({ width: 400, height: 800 }) });
 
+// Exercise DeleteAccount through its actual action sheet, polling and cleanup.
+const sendMessage = jest.fn(async () => undefined);
+const authenticate = jest.fn(async () => ({ keyPair: { publicKey: A.publicKey } }));
+jest.doMock('../engine/hooks', () => ({
+    useTheme: () => ({}), useNetwork: () => ({ isTestnet: false }), useSupport: () => ({}), useWalletName: () => ({}),
+    useSelectedAccount: () => wallet.state.addresses[wallet.state.selected], useAccountLite: () => ({ balance: 1n }),
+    useClient4: () => ({ sendMessage, getLastBlock: async () => ({ last: { seqno: 1 } }),
+        getAccount: async () => ({ account: { balance: { coins: '1' }, state: { type: 'active' } } }) })
+}));
+jest.doMock('../engine/hooks/useWalletVersion', () => ({ useWalletVersion: () => 'v4R2' }));
+jest.doMock('../engine/hooks/jettons/useSpecialJetton', () => ({ useSpecialJetton: () => null }));
+jest.doMock('../engine/accountWatcher', () => ({ getLastBlock: async () => 1 }));
+jest.doMock('../engine/api/fetchNfts', () => ({ fetchNfts: async () => ({ items: [] }) }));
+jest.doMock('../engine/api/fetchSeqno', () => ({ fetchSeqno: async () => 0 }));
+jest.doMock('../engine/contractFromPublicKey', () => ({ contractFromPublicKey: () => ({
+    address: A.address, createTransfer: () => beginCell().endCell()
+}) }));
+for (const name of ['ATextInput', 'LoadingIndicator', 'ScreenHeader', 'ItemButton']) {
+    jest.doMock(`../components/${name}`, () => ({ [name]: name }));
+}
+for (const icon of ['delete-red', 'check-recipient', 'support']) {
+    jest.doMock(`../../assets/ic-${icon}.svg`, () => 'Icon', { virtual: true });
+}
+jest.doMock('react-native-reanimated', () => ({ View: 'View' }));
+Object.assign(require('react-native'), { Keyboard: { dismiss: () => {} }, KeyboardAvoidingView: 'View' });
+
 const WALLET_LINK = 'https://tonhub.com/swap';
 const DOGS_LINK = 'https://tonhub.com/holders/i/dogs';
 const links = require('../utils/CachedLinking') as typeof import('../utils/CachedLinking');
@@ -81,6 +112,7 @@ async function launch(initial: string) {
     const { createNativeStackNavigator } = require('@react-navigation/native-stack') as typeof import('@react-navigation/native-stack');
     const { RecoilRoot } = require('recoil') as typeof import('recoil');
     const { AppAuthFragment } = require('./AppAuthFragment');
+    const { DeleteAccountFragment } = require('./DeleteAccountFragment');
     const { WelcomeFragment } = require('./onboarding/WelcomeFragment');
     const { DogsInviteFragment } = require('./holders/DogsInviteFragment');
     const { useLinksSubscription } = require('../engine/hooks/appstate/useLinksSubscription');
@@ -104,6 +136,7 @@ async function launch(initial: string) {
             <NavigationContainer ref={navRef}>
                 <Stack.Navigator initialRouteName={initial}>
                     <Stack.Screen name={'Home'} component={Home} />
+                    <Stack.Screen name={'DeleteAccount'} component={DeleteAccountFragment} />
                     <Stack.Screen name={'Busy'} component={Busy} />
                     <Stack.Screen name={'Welcome'} component={WelcomeFragment} />
                     <Stack.Screen name={'DogsInvite'} component={DogsInviteFragment} />
@@ -116,6 +149,11 @@ async function launch(initial: string) {
     unmount = app.unmount;
     const pinPad = () => findAll(app.container, 'PasscodeInput').pop()!;
     return {
+        confirm: (index = 1) => act(async () => {
+            findAll(app.container, 'RoundButton').find(b => b.props.title === 'settings.deleteWalletWithName')!.props.onPress();
+            device.action!(index);
+        }),
+        wrongPin: () => act(async () => { await pinPad().props.onEntered('000000').catch(() => {}); }),
         routes: () => navRef.getRootState().routes.map((route: any) => route.name),
         lockSetting: () => lockSetting[0],
         turnLockOn: () => act(async () => { lockSetting[1](true); }),
@@ -259,5 +297,92 @@ describe('the dogs invitation without a wallet', () => {
         expect(app.routes()).toEqual(['Welcome']);
         await app.createWallet();
         expect(opened).toEqual(['dogs']);
+    });
+});
+
+describe('DeleteAccount completion', () => {
+    async function start(two = false) {
+        authenticate.mockClear();
+        sendMessage.mockClear();
+        wallet.state = { addresses: two ? [A, B] : [A], selected: 0 };
+        const app = await launch('Home');
+        await app.turnLockOn();
+        await app.navigate('DeleteAccount');
+        return app;
+    }
+    const finish = () => act(async () => { await advanceClock(2100); });
+
+    it.each([false, true])('waits for a valid PIN, second account %s', async two => {
+        const app = await start(two);
+        await app.confirm();
+        await app.navigate('AppAuth');
+        await finish();
+        await app.wrongPin();
+        expect(app.routes()).toEqual(['Home', 'DeleteAccount', 'AppAuth']);
+        expect(wallet.state.addresses[0]).toBe(A);
+        await app.enterPin();
+        expect(app.routes()).toEqual([two ? 'Home' : 'Welcome']);
+        expect(wallet.state.addresses).toEqual(two ? [B] : []);
+        expect(authenticate).toHaveBeenCalledTimes(1);
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([false, true])('finishes normally unlocked, second account %s', async two => {
+        const app = await start(two);
+        await app.confirm();
+        await finish();
+        expect(app.routes()).toEqual([two ? 'Home' : 'Welcome']);
+        expect(wallet.state.addresses).toEqual(two ? [B] : []);
+    });
+
+    it.each([0, 1])('cancels at the sheet or authentication (%i)', async index => {
+        const app = await start();
+        if (index) authenticate.mockRejectedValueOnce(Error('cancelled'));
+        await app.confirm(index);
+        await finish();
+        expect(sendMessage).not.toHaveBeenCalled();
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it('does not clean up after the screen was dismissed', async () => {
+        const app = await start();
+        await app.confirm();
+        await act(async () => { device.pressBack!(); });
+        expect(app.routes()).toEqual(['Home']);
+        await finish();
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it('aborts before sending if selection changes during authorization', async () => {
+        const app = await start(true);
+        authenticate.mockImplementationOnce(async () => {
+            wallet.state.selected = 1;
+            return { keyPair: { publicKey: A.publicKey } };
+        });
+        await app.confirm();
+        await finish();
+        expect(sendMessage).not.toHaveBeenCalled();
+        expect(wallet.state.addresses).toEqual([A, B]);
+    });
+
+    it('ignores repeated confirmation', async () => {
+        const app = await start(true);
+        await app.confirm();
+        await act(async () => { device.action!(1); });
+        await finish();
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+        expect(wallet.state.addresses).toEqual([B]);
+    });
+
+    it.each([1, -1])('aborts if the selected account changed or vanished (%i)', async selected => {
+        const app = await start(true);
+        await app.confirm();
+        await app.navigate('AppAuth');
+        await finish();
+        wallet.state.selected = selected;
+        await app.enterPin();
+        expect(wallet.state.addresses).toEqual([A, B]);
+        expect(app.routes()).toEqual(['Home']);
+        expect(sendMessage).toHaveBeenCalledTimes(1);
     });
 });

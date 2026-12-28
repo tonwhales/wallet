@@ -3,7 +3,7 @@ import { useJetton, useKnownJettons, useNetwork, usePrice } from "..";
 import { fromBnWithDecimals } from "../../../utils/withDecimals";
 import { mapJettonToMasterState } from "../../../utils/jettons/mapJettonToMasterState";
 
-export function useSpecialJetton(address: Address) {
+export function useSpecialJetton(address?: Address) {
     const { isTestnet: testOnly } = useNetwork();
     const knownJettons = useKnownJettons(testOnly);
     const specialJettonMaster = knownJettons?.specialJetton ?? undefined;

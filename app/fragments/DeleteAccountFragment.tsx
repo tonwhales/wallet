@@ -7,6 +7,8 @@ import { RoundButton } from "../components/RoundButton";
 import { contractFromPublicKey } from "../engine/contractFromPublicKey";
 import { fragment } from "../fragment";
 import { t } from "../i18n/t";
+import { getAppState } from "../storage/appState";
+import { leaveWhenFocused } from "./secure/transfer/transferCompletion";
 import { WalletKeys } from "../storage/walletKeys";
 import { backoff } from "../utils/time";
 import { useTypedNavigation } from "../utils/useTypedNavigation";
@@ -48,7 +50,7 @@ export const DeleteAccountFragment = fragment(() => {
     const selected = useSelectedAccount();
     const account = useAccountLite(selected?.address);
     const walletVersion = useWalletVersion();
-    const specialJetton = useSpecialJetton(selected!.address);
+    const specialJetton = useSpecialJetton(selected?.address);
     const specialJettonBalance = specialJetton?.balance ?? 0n;
 
     const onAccountDeleted = useDeleteCurrentAccount();
@@ -70,12 +72,39 @@ export const DeleteAccountFragment = fragment(() => {
         return false;
     }, [recipientString]);
 
+    const busy = React.useRef(false);
+    const mounted = React.useRef(false);
+    React.useLayoutEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+    }, []);
+
     const onDeleteAccount = useCallback(() => {
+        if (!selected || !mounted.current || busy.current || !navigation.base.isFocused()) return;
+        const isOriginal = () => {
+            const state = getAppState();
+            const current = state.addresses[state.selected];
+            return mounted.current && !!current && current.address.equals(selected.address)
+                && current.publicKey.equals(selected.publicKey);
+        };
+        if (!isOriginal()) return;
+        busy.current = true;
+        const reset = () => {
+            busy.current = false;
+            if (mounted.current) setStatus(undefined);
+        };
+        const whenFocused = (action: () => void) => {
+            if (!mounted.current) return;
+            leaveWhenFocused(navigation, () => {
+                if (mounted.current && navigation.base.isFocused()) action();
+            });
+        };
         let ended = false;
         Keyboard.dismiss();
 
         backoff('delete_account', async () => {
-            if (ended) {
+            if (ended || !isOriginal()) {
+                reset();
                 return;
             }
 
@@ -87,13 +116,13 @@ export const DeleteAccountFragment = fragment(() => {
                 if (nftsConnection.items && nftsConnection.items.length > 0) {
                     Alert.alert(t('deleteAccount.error.hasNfts'));
                     ended = true;
-                    setStatus(undefined);
+                    reset();
                     return;
                 }
             } catch {
                 Alert.alert(t('deleteAccount.error.fetchingNfts'));
                 ended = true;
-                setStatus(undefined);
+                reset();
                 return;
             }
 
@@ -102,7 +131,7 @@ export const DeleteAccountFragment = fragment(() => {
             if (specialJettonBalance > BigInt(0)) {
                 Alert.alert(t('deleteAccount.error.hasUSDTBalanceTitle'), t('deleteAccount.error.hasUSDTBalanceMessage'));
                 ended = true;
-                setStatus(undefined);
+                reset();
                 return;
             }
 
@@ -116,7 +145,7 @@ export const DeleteAccountFragment = fragment(() => {
             } catch (error) {
                 Alert.alert(t('transfer.error.invalidAddress'));
                 ended = true;
-                setStatus(undefined);
+                reset();
                 return;
             }
 
@@ -138,7 +167,7 @@ export const DeleteAccountFragment = fragment(() => {
                 let cont = await confirm('transfer.error.addressIsForTestnet');
                 if (!cont) {
                     ended = true;
-                    setStatus(undefined);
+                    reset();
                     return;
                 }
             }
@@ -148,7 +177,7 @@ export const DeleteAccountFragment = fragment(() => {
                 let cont = await confirm('transfer.error.addressIsNotActive');
                 if (!cont) {
                     ended = true;
-                    setStatus(undefined);
+                    reset();
                     return;
                 }
             }
@@ -156,15 +185,15 @@ export const DeleteAccountFragment = fragment(() => {
             // Read key
             let key: WalletKeys
             try {
-                key = await await authContext.authenticate({ cancelable: true });
+                if (!isOriginal() || !navigation.base.isFocused()) return reset();
+                key = await authContext.authenticate({ cancelable: true, selectedAccount: selected });
             } catch (e) {
-                setStatus(undefined);
-                navigation.goBack();
+                whenFocused(navigation.goBack);
                 return;
             }
 
-            if (ended) {
-                setStatus(undefined);
+            if (ended || !isOriginal() || !key.keyPair.publicKey.equals(selected.publicKey)) {
+                reset();
                 return;
             }
 
@@ -176,7 +205,7 @@ export const DeleteAccountFragment = fragment(() => {
                 // Check if same address
                 if (target.address.equals(contract.address)) {
                     Alert.alert(t('transfer.error.sendingToYourself'));
-                    setStatus(undefined);
+                    reset();
                     return;
                 }
 
@@ -207,31 +236,37 @@ export const DeleteAccountFragment = fragment(() => {
 
                 let msg = beginCell().store(storeMessage(extMessage)).endCell();
 
+                if (!isOriginal() || !contract.address.equals(selected.address)) return reset();
                 // Sending transaction
                 await backoff('delete_account', () => client.sendMessage(msg.toBoc({ idx: false })));
 
-                while (!ended) {
+                while (!ended && mounted.current) {
                     let s = await backoff('seqno', async () => fetchSeqno(client, await getLastBlock(), selected!.address));
                     // Check if wallet has been cleared
                     if (s === 0) {
+                        if (!mounted.current) return;
                         setStatus('deleted');
                         ended = true;
-                        setTimeout(() => {
-                            onAccountDeleted();
-                        }, 2000);
+                        // Keep the PIN and wallet available until AppAuth has left normally.
+                        setTimeout(() => whenFocused(() => {
+                            if (isOriginal()) onAccountDeleted();
+                            else navigation.goBack();
+                        }), 2000);
                         break;
                     }
                 }
             } else {
                 Alert.alert(t('transfer.error.notEnoughCoins'));
                 ended = true;
-                setStatus(undefined);
+                reset();
                 return;
             }
         });
-    }, [recipientString, account, onAccountDeleted]);
+    }, [recipientString, account, onAccountDeleted, selected, navigation, authContext, client, network.isTestnet, specialJettonBalance, walletVersion]);
 
     const onContinue = useCallback(() => {
+        if (busy.current) return;
+        let handled = false;
         const options = [t('common.cancel'), t('deleteAccount.action')];
         const destructiveButtonIndex = 1;
         const cancelButtonIndex = 0;
@@ -243,6 +278,8 @@ export const DeleteAccountFragment = fragment(() => {
             destructiveButtonIndex,
             cancelButtonIndex,
         }, (selectedIndex?: number) => {
+            if (handled) return;
+            handled = true;
             switch (selectedIndex) {
                 case 1:
                     // Create new wallet

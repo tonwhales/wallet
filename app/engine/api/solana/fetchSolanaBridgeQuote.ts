@@ -1,0 +1,91 @@
+import axios from "axios";
+import { z } from "zod";
+import { SOLANA_USDC_MINT_MAINNET } from "../../../utils/solana/address";
+
+export const bridgeSources = [
+    { name: 'Base', slug: 'base', chainId: 'evm:8453', usdc: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913' },
+    { name: 'Arbitrum', slug: 'arbitrum', chainId: 'evm:42161', usdc: '0xaf88d065e77c8cc2239327c5edb3a432268e5831' },
+    { name: 'OP Mainnet', slug: 'optimism', chainId: 'evm:10', usdc: '0x0b2c639c533813f4aa9d7837caf62653d097ff85' },
+    { name: 'Ethereum', slug: 'ethereum', chainId: 'evm:1', usdc: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' },
+    { name: 'Polygon', slug: 'polygon', chainId: 'evm:137', usdc: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359' }
+] as const;
+
+const targets = {
+    SOL: { address: '11111111111111111111111111111111', decimals: 9 },
+    USDC: { address: SOLANA_USDC_MINT_MAINNET, decimals: 6 }
+};
+
+export type BridgeTarget = keyof typeof targets;
+export type BridgeSource = typeof bridgeSources[number];
+
+export function getBridgeTarget(asset?: { mint: string }): BridgeTarget | null {
+    if (asset === undefined) return 'SOL';
+    return asset?.mint === SOLANA_USDC_MINT_MAINNET ? 'USDC' : null;
+}
+
+const units = z.string().regex(/^[1-9]\d{0,14}$/);
+
+function formatUnits(value: string, decimals: number) {
+    const padded = value.padStart(decimals + 1, '0');
+    return (padded.slice(0, -decimals) + '.' + padded.slice(-decimals)).replace(/0+$/, '').replace(/\.$/, '');
+}
+
+// Only quote a public example. Never send a wallet address or use a URL supplied by the quote.
+export async function fetchSolanaBridgeQuote(source: BridgeSource, target: BridgeTarget, signal: AbortSignal) {
+    const token = targets[target];
+    const path = `/bridge/${source.slug}/usdc/solana/${target.toLowerCase()}/`;
+    const response = await axios.post('https://www.bitpont.com/api/v1/agent/bridge/quote', {
+        sourceChain: source.chainId,
+        destinationChain: 'solana:mainnet',
+        from: source.usdc,
+        to: token.address,
+        amount: '100000000',
+        slippageBps: 50
+    }, { signal, timeout: 15000, withCredentials: false });
+
+    const { data } = z.object({
+        resource: z.literal('agent.bridgeQuote'),
+        state: z.literal('available'),
+        data: z.object({
+            executable: z.literal(false),
+            submitted: z.literal(false),
+            warning: z.null(),
+            reviewUrl: z.literal(path),
+            amount: z.literal('100000000'),
+            source: z.object({
+                chainId: z.literal(source.chainId), address: z.literal(source.usdc),
+                symbol: z.literal('USDC'), decimals: z.literal(6), isVerified: z.literal(true)
+            }),
+            destination: z.object({
+                chainId: z.literal('solana:mainnet'), address: z.literal(token.address),
+                symbol: z.literal(target), decimals: z.literal(token.decimals), isVerified: z.literal(true)
+            }),
+            minOut: units,
+            outAmount: units,
+            expiresAt: z.number().int(),
+            fee: z.object({
+                state: z.literal('quoted'), basis: z.literal('source-input'),
+                sourceAsset: z.literal(source.usdc), chainId: z.literal(source.chainId),
+                bps: z.literal(40), expectedBaseUnits: z.literal('400000')
+            }),
+            additionalSourceFee: z.object({
+                symbol: z.literal(source.slug === 'polygon' ? 'POL' : 'ETH'),
+                amount: z.string().regex(/^[1-9]\d{0,17}$/),
+                decimals: z.literal(18)
+            })
+        })
+    }).parse(response.data);
+
+    const now = Date.now();
+    if (data.expiresAt <= now + 5000 || data.expiresAt > now + 60000 ||
+        Number(data.minOut) > Number(data.outAmount) || (target === 'USDC' && Number(data.outAmount) > 100000000)) {
+        throw new Error('Invalid bridge estimate');
+    }
+    const extra = data.additionalSourceFee;
+    return {
+        minimum: formatUnits(data.minOut, token.decimals) + ' ' + target,
+        sourceFee: formatUnits(extra.amount, extra.decimals) + ' ' + extra.symbol,
+        expiresAt: data.expiresAt,
+        url: 'https://www.bitpont.com' + path
+    };
+}

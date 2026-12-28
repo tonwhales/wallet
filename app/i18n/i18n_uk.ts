@@ -214,6 +214,17 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "assets": "Токени та рахунки",
         "fromExchange": "Поповнити з біржі",
         "fromAnotherWallet": "Поповнити з іншого гаманця",
+        "bridge": {
+            "preview": "Отримати {{target}} у Solana з іншої мережі",
+            "source": "Розрахунок для 100 USDC із мережі…",
+            "privacy": "Виберіть мережу, щоб надіслати запит до Bitpont. Адреса й баланс не передаються.",
+            "loading": "Запитуємо курс у Bitpont…",
+            "error": "Курс недоступний. Спробуйте ще раз або скористайтеся адресою вище.",
+            "estimate": "100 USDC у {{network}} → щонайменше {{minimum}} у Solana (оцінка)",
+            "fees": "Комісію Bitpont 0,40 USDC включено. Додатково сплачуються {{extra}} і газ мережі.",
+            "review": "Скопіюйте свою адресу Solana вище. Перед підписанням перевірте отримувача та актуальний розрахунок на Bitpont.",
+            "open": "Перевірити на Bitpont.com ↗"
+        },
         "otherCoins": "Інші токени",
         "deposit": "Поповнити на"
     },

@@ -197,6 +197,17 @@ const schema: PrepareSchema<LocalizationSchema, '_0' | '_1' | '_2'> = {
         "assets": "Жетоны и счета",
         "fromExchange": "Пополнить с биржи",
         "fromAnotherWallet": "Пополнить с другого кошелька",
+        "bridge": {
+            "preview": "Получить {{target}} в Solana из другой сети",
+            "source": "Расчёт для 100 USDC из сети…",
+            "privacy": "Выберите сеть, чтобы запросить расчёт у Bitpont. Адрес и баланс не передаются.",
+            "loading": "Запрашиваем курс у Bitpont…",
+            "error": "Курс недоступен. Попробуйте ещё раз или используйте адрес выше.",
+            "estimate": "100 USDC в {{network}} → не менее {{minimum}} в Solana (оценка)",
+            "fees": "Комиссия Bitpont 0,40 USDC включена. Дополнительно оплачиваются {{extra}} и газ сети.",
+            "review": "Скопируйте свой адрес Solana выше. Перед подписанием проверьте получателя и актуальный расчёт на Bitpont.",
+            "open": "Проверить на Bitpont.com ↗"
+        },
         "otherCoins": "Другие токены",
         "deposit": "Пополнить"
     },

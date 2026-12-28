@@ -214,6 +214,17 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "assets": "Tokens and Accounts",
         "fromExchange": "Deposit from an exchange",
         "fromAnotherWallet": "Deposit from another wallet",
+        "bridge": {
+            "preview": "Bridge to {{target}} on Solana",
+            "source": "Preview 100 USDC from…",
+            "privacy": "Choose a network to request an estimate from Bitpont. Tonhub won’t send your address or balance.",
+            "loading": "Checking Bitpont quote…",
+            "error": "Quote unavailable. Try again or use the address above.",
+            "estimate": "100 USDC on {{network}} → at least {{minimum}} on Solana (estimate)",
+            "fees": "Includes a 0.40 USDC Bitpont fee. Add {{extra}} and network gas.",
+            "review": "Copy your Solana address above. Verify the recipient and a fresh quote on Bitpont before signing.",
+            "open": "Review on Bitpont.com ↗"
+        },
         "otherCoins": "Other tokens",
         "deposit": "Deposit to"
     },

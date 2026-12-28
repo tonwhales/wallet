@@ -7,10 +7,16 @@ import { findAll, render } from '../../../utils/testing/renderer';
 // Real: the transfer screen, the lock screen and native-stack. Signing and sending are replaced
 
 const sends: ((pending: any) => void)[] = [];
-const send = () => new Promise((resolve) => { sends.push(resolve); });
+const failures: ((error: Error) => void)[] = [];
+const send = () => new Promise((resolve, reject) => {
+    sends.push(resolve);
+    failures.push(reject);
+});
+const register = jest.fn();
+const track = jest.fn();
 const hooks: any = {
-    useTheme: () => ({}), useNetwork: () => ({ isTestnet: true }), useSolanaClients: () => ({}), useSolanaSelectedAccount: () => 'owner',
-    useSolanaToken: () => null, useRegisterPendingSolana: () => () => { }, useSolanaTransactionFromOrder: () => null,
+    useTheme: () => ({}), useNetwork: () => ({ isTestnet: false }), useSolanaClients: () => ({}), useSolanaSelectedAccount: () => 'owner',
+    useSolanaToken: () => null, useRegisterPendingSolana: () => register, useSolanaTransactionFromOrder: () => null,
     useCurrentAddress: () => ({ tonAddress: 'A' }), useForcedAvatarType: () => undefined
 };
 let transfer: any;
@@ -25,7 +31,7 @@ jest.doMock('../../../components/styles', () => ({ Typography: {} }));
 jest.doMock('../../../components/avatar/Avatar', () => ({ avatarColors: ['none'] }));
 jest.doMock('../../../utils/copyText', () => ({}));
 jest.doMock('../../../utils/solana/parseInstructions', () => ({}));
-jest.doMock('../../../analytics/maestra', () => ({}));
+jest.doMock('../../../analytics/maestra', () => ({ trackMaestraSent: track }));
 jest.doMock('../../../components/ScreenHeader', () => ({ ScreenHeader: 'ScreenHeader' }));
 jest.doMock('../../../components/ItemGroup', () => ({ ItemGroup: 'ItemGroup' }));
 jest.doMock('../../../components/roundButtonDisplays', () => ({ roundButtonDisplays: () => ({ default: {} }) }));
@@ -42,7 +48,9 @@ Object.assign(require('react-native'), { ScrollView: 'ScrollView', Pressable: 'P
 let unmount: (() => Promise<void>) | null = null;
 beforeEach(() => {
     resetDevice();
-    sends.length = 0;
+    sends.length = failures.length = 0;
+    register.mockReset();
+    track.mockReset();
 });
 afterEach(async () => {
     await unmount?.();
@@ -55,7 +63,7 @@ describe.each([
     ['versioned-instructions', { instructions: [], transaction: {} }, ['Home', 'Page']],
     ['instructions', { instructions: [], transaction: { feePayer: 'owner' } }, ['Home', 'Page']]
 ])('%s', (type, params, routes) => {
-    it.each(['locked', 'link after unlock', 'link without lock'])('finishes once with %s', async scenario => {
+    async function launch(callback = jest.fn()) {
         transfer = { type, ...params };
         const { NavigationContainer, createNavigationContainerRef } = require('@react-navigation/native') as typeof import('@react-navigation/native');
         const { createNativeStackNavigator } = require('@react-navigation/native-stack') as typeof import('@react-navigation/native-stack');
@@ -79,9 +87,21 @@ describe.each([
         const open = (name: string) => act(async () => { navRef.navigate(name); });
         const names = () => navRef.getRootState().routes.map((route: any) => route.name);
         await open('Page');
-        await open('SolanaTransfer');
+        const request = (reply: typeof callback) => act(async () => { navRef.navigate('SolanaTransfer', { callback: reply }); });
+        await request(callback);
 
         const button = () => findAll(app.container, 'Pressable').find(x => x.props.hitSlop === 0 && x.props.onPress)!;
+        return {
+            app, button, names, open, navRef, request,
+            press: () => act(async () => { button().props.onPress(); }),
+            back: () => act(async () => { navRef.goBack(); }),
+            succeed: (index = 0) => act(async () => { sends[index]({ id: `result-${index}` }); }),
+            fail: () => act(async () => { failures[0](Error('cancelled')); })
+        };
+    }
+
+    it.each(['locked', 'link after unlock', 'link without lock'])('finishes once with %s', async scenario => {
+        const { app, button, names, open, navRef } = await launch();
         const confirm = button().props.onPress;
         await act(async () => { confirm(); });
         expect(button().props.disabled).toBe(true);
@@ -111,15 +131,104 @@ describe.each([
         await act(async () => { navRef.goBack(); });
         expect(names()).toEqual(routes);
     });
+
+    it.each(['success', 'failure'])('waits for %s after dismissal', async outcome => {
+        const reply = jest.fn();
+        const screen = await launch(reply);
+        await screen.press();
+        await screen.back();
+        expect(reply).not.toHaveBeenCalled();
+        if (outcome === 'success') await screen.succeed();
+        else await screen.fail();
+        expect(reply.mock.calls).toEqual([outcome === 'success' ? [true, 'result-0'] : [false, null]]);
+        expect(screen.names()).toEqual(['Home', 'Page']);
+    });
+
+    it('allows a failed attempt to be retried before dismissal', async () => {
+        const reply = jest.fn();
+        const screen = await launch(reply);
+        await screen.press();
+        await screen.fail();
+        expect(reply).not.toHaveBeenCalled();
+        await screen.press();
+        await screen.succeed(1);
+        expect(reply.mock.calls).toEqual([[true, 'result-1']]);
+        expect(screen.names()).toEqual(routes);
+    });
+
+    it('cannot re-enter or lose navigation if the reply throws', async () => {
+        let again: () => void;
+        const reply = jest.fn(() => {
+            again();
+            throw Error('callback');
+        });
+        const screen = await launch(reply);
+        again = screen.button().props.onPress;
+        await screen.press();
+        await screen.succeed();
+        expect(reply.mock.calls).toEqual([[true, 'result-0']]);
+        expect(sends).toHaveLength(1);
+        expect(screen.names()).toEqual(routes);
+    });
+
+    it('keeps success when local registration fails', async () => {
+        register.mockImplementationOnce(() => { throw Error('registration'); });
+        const reply = jest.fn();
+        const screen = await launch(reply);
+        await screen.press();
+        await screen.succeed();
+        expect(register).toHaveBeenCalledTimes(1);
+        expect(reply.mock.calls).toEqual([[true, 'result-0']]);
+        expect(screen.names()).toEqual(routes);
+    });
+
+    if (type === 'order') {
+        it('keeps registration and success when analytics fails', async () => {
+            track.mockImplementationOnce(() => { throw Error('analytics'); });
+            const reply = jest.fn();
+            const screen = await launch(reply);
+            await screen.press();
+            await screen.succeed();
+            expect(track).toHaveBeenCalledTimes(1);
+            expect(register).toHaveBeenCalledTimes(1);
+            expect(reply.mock.calls).toEqual([[true, 'result-0']]);
+        });
+    }
+
+    it.each(['open', 'sending', 'failed', 'covered'])('isolates a reused route while A is %s', async phase => {
+        const first = jest.fn(), second = jest.fn();
+        const screen = await launch(first);
+        const stale = screen.button().props.onPress;
+        if (phase !== 'open') await screen.press();
+        if (phase === 'covered') {
+            await screen.open('OrderLink');
+            await screen.succeed();
+        }
+        await screen.request(second);
+        if (phase === 'sending') await screen.succeed();
+        if (phase === 'failed') await screen.fail();
+        expect(first.mock.calls).toEqual([phase === 'open' || phase === 'failed' ? [false, null] : [true, 'result-0']]);
+        expect(screen.names()).toEqual(['Home', 'Page', 'SolanaTransfer']);
+        expect(second).not.toHaveBeenCalled();
+        expect(screen.button().props.disabled).toBeFalsy();
+        await act(async () => { stale(); });
+        const index = phase === 'open' ? 0 : 1;
+        expect(sends).toHaveLength(index);
+        await screen.press();
+        await screen.succeed(index);
+        expect(second.mock.calls).toEqual([[true, `result-${index}`]]);
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(screen.names()).toEqual(routes);
+    });
 });
 
 it('allows retry after cancellation and ignores overlapping and completed submissions', async () => {
     const submission = new SolanaSubmission();
-    const send = jest.fn().mockRejectedValueOnce(new Error('cancelled')).mockResolvedValue('sent');
+    const send = jest.fn().mockRejectedValueOnce(new Error('cancelled')).mockResolvedValue({ id: 'sent' });
     await expect(submission.submit(send)).rejects.toThrow('cancelled');
     const pending = submission.submit(send);
     await expect(submission.submit(send)).resolves.toBeUndefined();
-    await expect(pending).resolves.toBe('sent');
+    await expect(pending).resolves.toEqual({ id: 'sent' });
     await expect(submission.submit(send)).resolves.toBeUndefined();
     expect(send).toHaveBeenCalledTimes(2);
 });

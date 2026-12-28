@@ -1,14 +1,12 @@
 import { parseTransactionInstructions } from "../../../utils/solana/parseInstructions";
 import { useRegisterPendingSolana, useSolanaClients, useSolanaSelectedAccount, useTheme } from "../../../engine/hooks";
 import { useKeysAuth } from "../../../components/secure/AuthWalletKeys";
-import { useTypedNavigation } from "../../../utils/useTypedNavigation";
-import { leaveWhenFocused, SolanaSubmission } from "../transfer/transferCompletion";
+import { useSolanaSubmission } from "../transfer/useSolanaSubmission";
 import { PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
-import { Alert, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { TransferInstructionView } from "../../solana/transfer/components/TransferInstructionView";
 import { RoundButton } from "../../../components/RoundButton";
 import { signAndSendSolanaTransaction, signAndSendSolanaVersionedTransaction } from "../utils/signAndSendSolanaTransaction";
-import { useCallback, useEffect, useRef } from "react";
 import { t } from "../../../i18n/t";
 import { SolanaTransferFees } from "../../solana/transfer/components/SolanaTransferFees";
 import { SolanaTransactionAppHeader } from "../transfer/SolanaTransactionAppHeader";
@@ -29,7 +27,6 @@ export const TransferInstructions = (params: TransferInstructionsProps) => {
     const solanaClients = useSolanaClients();
     const authContext = useKeysAuth();
     const solanaAddress = useSolanaSelectedAccount()!;
-    const navigation = useTypedNavigation();
     const { transaction, instructions, callback, isVersioned } = params;
 
     // Set fee payer for legacy transactions only
@@ -43,56 +40,13 @@ export const TransferInstructions = (params: TransferInstructionsProps) => {
 
     const registerPending = useRegisterPendingSolana(solanaAddress);
 
-    const submission = useRef(new SolanaSubmission()).current;
-    const doSend = useCallback(async () => {
-        try {
-            const pending = await submission.submit(() => isVersioned
-                ? signAndSendSolanaVersionedTransaction({
-                    solanaClients,
-                    theme,
-                    authContext,
-                    transaction: transaction as VersionedTransaction
-                })
-                : signAndSendSolanaTransaction({
-                    solanaClients,
-                    theme,
-                    authContext,
-                    transaction: transaction as Transaction
-                }));
-            if (!pending) {
-                return;
-            }
-            registerPending({ ...pending, id: pending.base58Signature });
-            callback?.(true, pending.id);
-        } catch (error) {
-            if (submission.sent) {
-                warn('Failed to process a successful Solana transfer');
-            } else {
-                Alert.alert(
-                    t('transfer.solana.error.title'),
-                    (error as Error).message,
-                    [
-                        {
-                            text: t('common.ok'),
-                            onPress: () => {
-                                navigation.goBack();
-                            }
-                        }
-                    ]
-                );
-                return;
-            }
-        }
-        leaveWhenFocused(navigation);
-    }, [submission, theme, authContext, transaction, isVersioned, solanaAddress, navigation, registerPending, callback]);
-
-    useEffect(() => {
-        return () => {
-            if (!submission.sent) {
-                callback?.(false, null);
-            }
-        }
-    }, [submission]);
+    const submit = useSolanaSubmission(callback);
+    const doSend = () => submit(
+        () => isVersioned
+            ? signAndSendSolanaVersionedTransaction({ solanaClients, theme, authContext, transaction })
+            : signAndSendSolanaTransaction({ solanaClients, theme, authContext, transaction }),
+        pending => registerPending({ ...pending, id: pending.base58Signature })
+    );
 
     return (
         <View style={{ flexGrow: 1 }}>

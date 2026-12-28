@@ -13,14 +13,23 @@ export function leaveWhenFocused(navigation: TypedNavigation, leave: () => void 
     });
 }
 
+type RequestRoute = { key: string, params?: object };
+
 // One instance per confirmation screen. Button loading alone cannot guard
 // against a delayed dismissal or a second call before React has rendered.
 export class SolanaSubmission {
     private state: 'ready' | 'sending' | 'sent' = 'ready';
 
-    closed = false;
+    private closed = false;
 
     constructor(private reply?: (ok: boolean, signature: string | null) => void) { }
+
+    // A focused route can already represent a different request before React unmounts us.
+    isCurrent(navigation: TypedNavigation, route: RequestRoute) {
+        return !this.closed && navigation.base.getState().routes.some(
+            (item: RequestRoute) => item.key === route.key && item.params === route.params
+        );
+    }
 
     private answer(signature: string | null) {
         const callback = this.reply;

@@ -23,12 +23,7 @@ export function useSolanaSubmission(callback?: Reply) {
     const [submission] = useState(() => new SolanaSubmission(callback));
     useLayoutEffect(() => () => submission.close(), [submission]);
 
-    // Navigation can replace params before React has committed the new screen.
-    function current() {
-        return !submission.closed && navigation.base.getState().routes.some(
-            (item: { key: string, params?: object }) => item.key === route.key && item.params === route.params
-        );
-    }
+    const current = () => submission.isCurrent(navigation, route);
 
     function leave(action: () => void) {
         if (current()) {

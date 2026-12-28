@@ -60,7 +60,7 @@ export const ChangellyOrderFragment = fragment(() => {
     const { onSupport } = useSupport();
     
     const { changellyTransaction, isAfterCreation } = useParams<ChangellyOrderFragmentParams>()
-    const { data: order } = useQuery({
+    const { data } = useQuery({
         queryKey: ['changelly', 'transaction', changellyTransaction.id],
         queryFn: () => fetchChangellyTransactionDetails({ transactionId: changellyTransaction.id }),
         initialData: changellyTransaction,
@@ -69,6 +69,10 @@ export const ChangellyOrderFragment = fragment(() => {
         refetchOnWindowFocus: query => !!query.state.data && shouldRefreshOrder(query.state.data.status),
         cacheTime: 0,
     });
+    // A cached payment prompt must not override a held route, even if refresh fails.
+    const order = changellyTransaction.status === 'hold' && getOrderState(data.status).isInitial
+        ? changellyTransaction
+        : data;
     const { amountExpectedFrom,
         fromCurrency,
         network,

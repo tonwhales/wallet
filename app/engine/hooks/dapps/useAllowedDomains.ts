@@ -35,7 +35,9 @@ export function useAllowedDomains(): AllowedDomains {
         queryKey: Queries.AllowedDomains(),
         queryFn: fetchAllowedDomains,
         staleTime: 5 * 60 * 1000, // 5 minutes
-        refetchOnMount: true,
+        retry: true, // Keep retrying with React Query backoff, including after a cold failure.
+        refetchOnReconnect: true,
+        refetchOnMount: query => query.state.data === null ? 'always' : true, // Legacy cached null
         refetchOnWindowFocus: true,
     }).data ?? null;
 

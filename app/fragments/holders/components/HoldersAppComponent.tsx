@@ -318,7 +318,9 @@ export const HoldersAppComponent = memo((
         // Resolve internal url
         const resolved = resolveUrl(event.url, isTestnet);
         if (resolved) {
-            linkNavigator(resolved);
+            if (event.isTopFrame !== false) {
+                linkNavigator(resolved);
+            }
             return false;
         }
 
@@ -328,7 +330,8 @@ export const HoldersAppComponent = memo((
             return true;
         }
 
-        if (event.url === 'about:blank') {
+        // Never send rejected iframe navigations to Safari.
+        if (event.isTopFrame === false || event.url === 'about:blank') {
             return false;
         }
 

@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Typography } from "../styles";
 import { bridgeSources, BridgeSource, BridgeTarget, fetchSolanaBridgeQuote } from "../../engine/api/solana/fetchSolanaBridgeQuote";
 import { useTheme } from "../../engine/hooks";
 import { t } from "../../i18n/t";
+import { warn } from "../../utils/log";
 import { openWithInApp } from "../../utils/openWithInApp";
 
 type Quote = Awaited<ReturnType<typeof fetchSolanaBridgeQuote>> & { network: string };
@@ -15,6 +16,13 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
     const { showActionSheetWithOptions } = useActionSheet();
     const [state, setState] = useState<'idle' | 'loading' | 'error' | Quote>('idle');
     const [request, setRequest] = useState<{ source: BridgeSource } | null>(null);
+    const revealed = useRef(false);
+
+    function revealResult() {
+        if (revealed.current) return;
+        revealed.current = true;
+        onResult();
+    }
 
     useEffect(() => {
         if (!request) return;
@@ -24,8 +32,12 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
             .then(quote => {
                 if (!signal.aborted) setState({ ...quote, network: request.source.name });
             })
-            .catch(() => {
-                if (!signal.aborted) setState('error');
+            .catch((error: unknown) => {
+                if (signal.aborted) return;
+                // Keep request headers, payloads and provider responses out of logs.
+                const kind = error instanceof Error ? error.name : 'Unknown';
+                warn(`Solana bridge quote failed (${request.source.name} → ${target}, ${kind})`);
+                setState('error');
             });
         return () => controller.abort();
     }, [request, target]);
@@ -46,6 +58,7 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
         }, index => {
             const source = index === undefined ? undefined : bridgeSources[index];
             if (!source) return;
+            revealed.current = false;
             setState('loading');
             setRequest({ source });
         });
@@ -59,12 +72,12 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
                 </Text>
             </Pressable>
             {state === 'error' && (
-                <Text onLayout={onResult} accessibilityRole="alert" style={[Typography.regular15_20, { color: theme.textPrimary }]}>
+                <Text onLayout={revealResult} accessibilityRole="alert" style={[Typography.regular15_20, { color: theme.textPrimary }]}>
                     {t('receive.bridge.error')}
                 </Text>
             )}
             {typeof state === 'object' && state.expiresAt > Date.now() && (
-                <View onLayout={onResult} style={{ padding: 16, borderRadius: 20, backgroundColor: theme.surfaceOnElevation, gap: 8 }}>
+                <View onLayout={revealResult} style={{ padding: 16, borderRadius: 20, backgroundColor: theme.surfaceOnElevation, gap: 8 }}>
                     <Text accessibilityLiveRegion="polite" style={[Typography.semiBold15_20, { color: theme.textPrimary }]}>
                         {t('receive.bridge.estimate', { network: state.network, minimum: state.minimum })}
                     </Text>

@@ -12,7 +12,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HoldersAppParams, HoldersAppParamsType } from '../HoldersAppFragment';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useBounceableWalletFormat, useDAppBridge, useLanguage, usePrimaryCurrency, useSupport } from '../../../engine/hooks';
-import { useTheme } from '../../../engine/hooks';
+import { useAllowedDomains, useTheme } from '../../../engine/hooks';
 import { useNetwork } from '../../../engine/hooks';
 import { HoldersUserState, holdersUrl } from '../../../engine/api/holders/fetchUserState';
 import { HoldersAccountStatus } from '../../../engine/hooks/holders/useHoldersAccountStatus';
@@ -345,6 +345,14 @@ export const HoldersAppComponent = memo((
     //
     const { ref: webViewRef, isConnected, disconnect, ...tonConnectWebViewProps } = useDAppBridge(url, navigation, address?.toString({ testOnly: isTestnet }), isLedger);
 
+    const { hasConfig } = useAllowedDomains();
+    const notifyReady = useCallback(() => {
+        if (hasConfig) {
+            webViewRef.current?.injectJavaScript("window.tonhubCardDomainsReady = true; window.dispatchEvent(new Event('tonhub-card-domains-ready')); true;");
+        }
+    }, [hasConfig, webViewRef]);
+    useEffect(notifyReady, [notifyReady]);
+
     const injectSource = useMemo(() => {
         if (!address) {
             throw new Error('No account selected');
@@ -371,9 +379,10 @@ export const HoldersAppComponent = memo((
         ${tonConnectWebViewProps.injectedJavaScriptBeforeContentLoaded || ''}
         (() => {
             window.initialState = ${JSON.stringify(initialState)};
+            window.tonhubCardDomainsReady = ${hasConfig};
         })();
         `
-    }, [status, accounts, tonConnectWebViewProps]);
+    }, [status, accounts, tonConnectWebViewProps, hasConfig]);
 
     const onClose = useCallback(() => {
         if (!address) {
@@ -414,6 +423,7 @@ export const HoldersAppComponent = memo((
             useDappClient: true,
             useSupportAPI: true,
 
+            onLoad: notifyReady,
             onShouldStartLoadWithRequest: loadWithRequest,
             onContentProcessDidTerminate,
             onClose,
@@ -423,6 +433,7 @@ export const HoldersAppComponent = memo((
         isTestnet,
         tonConnectWebViewProps,
         loadWithRequest,
+        notifyReady,
         onContentProcessDidTerminate,
         onClose,
         injectSource

@@ -39,7 +39,7 @@ import { WalletVersions } from '../../engine/types';
 import { resolveBounceableTag } from '../../utils/resolveBounceableTag';
 import { failableTransferBackoff } from '../secure/components/TransferSingle';
 import { useAddressFormatsHistory } from '../../engine/hooks';
-import { leaveWhenFocused, TransferCallback, TransferRequest, TransferRequestGuard, transferRequestKey } from '../secure/transfer/transferRequest';
+import { leaveAfterSend, leaveWhenFocused, TransferCallback, TransferRequest, TransferRequestGuard, transferRequestKey } from '../secure/transfer/transferRequest';
 import { isAppConnected } from '../../engine/tonconnect/requestOwner';
 
 export type LedgerSignTransferParams = {
@@ -290,12 +290,12 @@ const LedgerTransferLoaded = memo((props: ConfirmLoadedProps) => {
             if (!!callback) {
                 callback(true, signed);
                 if (!guard?.closed) {
-                    navigation.goBack();
+                    leaveAfterSend(navigation, navigation.goBack);
                 }
                 return;
             }
 
-            navigation.popToTop();
+            leaveAfterSend(navigation, navigation.popToTop);
 
         } catch {
             if (!!callback) {

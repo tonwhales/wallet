@@ -215,9 +215,12 @@ async function launch(messages = 1) {
     const navigation = new TypedNavigation({ navigate: (to: any) => navRef.navigate(to), reset: (state: any) => navRef.reset(state) });
     const settle = () => act(async () => { await advanceClock(100); });
     const select = (id: number) => updateAppState({ ...getAppState(), selected: id - 1 }, false);
-    const press = async () => {
+    const confirmAction = () => {
         const [single] = findAll(app.container, 'TransferSingleView').filter(({ props }) => props.doSend);
-        const send = single ? single.props.doSend : findAll(app.container, 'RoundButton')[0].props.action;
+        return single ? single.props.doSend : findAll(app.container, 'RoundButton')[0].props.action;
+    };
+    const press = async () => {
+        const send = confirmAction();
         await act(async () => { void Promise.resolve(send()).catch(() => { }); });
         await settle();
     };
@@ -266,6 +269,7 @@ async function launch(messages = 1) {
         requests: () => requests.map(({ id }) => id),
         open: async () => { await act(async () => { findAll(app.container, 'DappRequestButton')[0].props.onPress(); }); await settle(); },
         confirm: press,
+        confirmAction,
         finishAuth: async () => { await act(async () => { auth.splice(0).forEach((done) => done()); }); await settle(); },
         // As WalletItem and most links do
         selectAccount: async (id: number) => { await act(async () => { select(id); navigation.navigateAndReplaceHome(); }); await settle(); },
@@ -649,12 +653,14 @@ describe.each([['single', 1], ['batch', 2]])('a %s request and the app lock', (_
         holdAuth = true;
         const app = await launch(messages);
         await app.open();
+        const originalConfirm = app.confirmAction();
         await app.confirm();
         await app.lock();
         await app.finishAuth();
         expect(app.routes()).toEqual(['Home', 'Transfer', 'AppAuth']);
         await app.enterPin();
-        await app.confirm();
+        expect(app.routes()).toEqual(['Home']);
+        await act(async () => { await originalConfirm(); });
         expect(sent).toEqual([{ key: A, wallet: A }]);
         expect(answers).toEqual(['session-1 result 1']);
         expect(app.routes()).toEqual(['Home']);
@@ -770,5 +776,51 @@ describe('transfer errors after dismissal and Ledger unlock', () => {
         await app.finishDevice(true);
         expect(sent.length).toBe(1);
         expect(callback.mock.calls.map(([ok]) => ok)).toEqual([true]);
+    });
+});
+
+it.each([1, 2])('does not offer an already delivered wallet transfer again after unlock (message count %i)', async count => {
+    network = 'held';
+    const app = await launch(count);
+    const target = { target: address(8).toString(), amount: 1000n, amountAll: false, payload: null, stateInit: null };
+    await app.openTransfer({ order: { type: 'order', messages: Array.from({ length: count }, (_, i) => ({ ...target, target: address(8 - i).toString() })) } });
+    await app.confirm();
+    await app.lock();
+    await app.deliver();
+    expect(sent).toHaveLength(1);
+    expect(app.routes()).toEqual(['Home', 'Transfer', 'AppAuth']);
+    await app.enterPin();
+    if (app.routes().includes('Transfer')) {
+        await app.confirm();
+        await app.deliver();
+    }
+    expect(sent).toHaveLength(1);
+    expect(app.routes()).toEqual(['Home']);
+});
+describe('successful transfers covered by the app lock', () => {
+    it('started by a page, going back to it', async () => {
+        network = 'held';
+        const app = await launch();
+        await app.openChangellyLink(A);
+        await app.openTransfer({ back: 1, callback: jest.fn(), request: { owner: { account: address(A).toString() }, from: '', id: '9', appUrl: URL } });
+        await app.confirm();
+        await app.lock();
+        await app.deliver();
+        await app.enterPin();
+        expect(app.routes()).toEqual(['Home', 'ChangellyOrder']);
+    });
+
+    it.each([[{}, ['Home']], [{ callback: () => { } }, ['Home', 'ChangellyOrder']]])('on a Ledger', async (extra, routes) => {
+        network = 'held';
+        const app = await launch();
+        await app.openChangellyLink(A);
+        await app.openLedger(extra);
+        await app.confirm();
+        await app.finishDevice(true);
+        await app.lock();
+        await app.deliver();
+        await app.enterPin();
+        expect(app.routes()).toEqual(routes);
+        expect(sent).toHaveLength(1);
     });
 });

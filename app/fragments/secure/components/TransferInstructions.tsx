@@ -2,6 +2,7 @@ import { parseTransactionInstructions } from "../../../utils/solana/parseInstruc
 import { useRegisterPendingSolana, useSolanaClients, useSolanaSelectedAccount, useTheme } from "../../../engine/hooks";
 import { useKeysAuth } from "../../../components/secure/AuthWalletKeys";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
+import { leaveAfterSend } from "../transfer/transferRequest";
 import { PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
 import { Alert, ScrollView, View } from "react-native";
 import { TransferInstructionView } from "../../solana/transfer/components/TransferInstructionView";
@@ -77,7 +78,7 @@ export const TransferInstructions = (params: TransferInstructionsProps) => {
             );
             return;
         }
-        navigation.goBack();
+        leaveAfterSend(navigation, navigation.goBack);
     }, [theme, authContext, transaction, isVersioned, solanaAddress, navigation, registerPending, callback]);
 
     useEffect(() => {

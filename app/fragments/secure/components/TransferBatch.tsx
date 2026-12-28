@@ -13,6 +13,7 @@ import { warn } from "../../../utils/log";
 import { backoff } from "../../../utils/time";
 import { failableTransferBackoff } from "./TransferSingle";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
+import { leaveAfterSend } from "../transfer/transferRequest";
 import { ItemCollapsible } from "../../../components/ItemCollapsible";
 import { ItemGroup } from "../../../components/ItemGroup";
 import { PriceComponent } from "../../../components/PriceComponent";
@@ -423,7 +424,7 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
             const returnStrategy = props.source?.returnStrategy;
 
             // close modal
-            navigation.goBack();
+            leaveAfterSend(navigation, navigation.goBack);
 
             // resolve return strategy
             if (!!returnStrategy) {
@@ -434,13 +435,15 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
         }
 
         // Reset stack to root
-        if (back && back > 0) {
-            for (let i = 0; i < back; i++) {
-                navigation.goBack();
+        leaveAfterSend(navigation, () => {
+            if (back && back > 0) {
+                for (let i = 0; i < back; i++) {
+                    navigation.goBack();
+                }
+            } else {
+                navigation.popToTop();
             }
-        } else {
-            navigation.popToTop();
-        }
+        });
     }, [registerPending]);
 
     const doSend = useCallback(async () => {

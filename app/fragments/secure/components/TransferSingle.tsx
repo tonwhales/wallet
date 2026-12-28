@@ -10,6 +10,7 @@ import { WalletKeys } from "../../../storage/walletKeys";
 import { warn } from "../../../utils/log";
 import { backoff, createBackoffFailaible } from "../../../utils/time";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
+import { leaveAfterSend } from "../transfer/transferRequest";
 import { MixpanelEvent, trackEvent } from "../../../analytics/mixpanel";
 import { useKeysAuth } from "../../../components/secure/AuthWalletKeys";
 import { TransferSingleView } from "./TransferSingleView";
@@ -599,7 +600,7 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
             const returnStrategy = props.source?.returnStrategy;
 
             // close modal
-            navigation.goBack();
+            leaveAfterSend(navigation, navigation.goBack);
 
             // resolve return strategy
             if (!!returnStrategy) {
@@ -610,13 +611,15 @@ export const TransferSingle = memo((props: ConfirmLoadedPropsSingle) => {
         }
 
         // Reset stack to root
-        if (props.back && props.back > 0) {
-            for (let i = 0; i < props.back; i++) {
-                navigation.goBack();
+        leaveAfterSend(navigation, () => {
+            if (props.back && props.back > 0) {
+                for (let i = 0; i < props.back; i++) {
+                    navigation.goBack();
+                }
+            } else {
+                navigation.popToTop();
             }
-        } else {
-            navigation.popToTop();
-        }
+        });
     }, [registerPending, jettonAmountString, jetton, fees]);
 
     const doSend = useCallback(async () => {

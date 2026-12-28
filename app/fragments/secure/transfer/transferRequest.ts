@@ -36,9 +36,23 @@ export function leaveWhenFocused(navigation: TypedNavigation) {
         navigation.goBack();
         return;
     }
+    onNextFocus(navigation, navigation.goBack);
+}
+
+// AppAuth blocks stack changes until unlock. Retry only when this transfer
+// regains focus so we never dismiss a link opened during authentication.
+export function leaveAfterSend(navigation: TypedNavigation, leave: () => void) {
+    if (navigation.base.getState().routes.some((route: { name: string }) => route.name === 'AppAuth')) {
+        onNextFocus(navigation, leave);
+    } else {
+        leave();
+    }
+}
+
+function onNextFocus(navigation: TypedNavigation, leave: () => void) {
     const unsubscribe = navigation.base.addListener('focus', () => {
         unsubscribe();
-        navigation.goBack();
+        leave();
     });
 }
 

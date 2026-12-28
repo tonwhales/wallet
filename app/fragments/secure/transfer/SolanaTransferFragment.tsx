@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { ScreenHeader } from "../../../components/ScreenHeader";
 import { useSolanaClients, useSolanaSelectedAccount, useSolanaToken, useTheme, useRegisterPendingSolana, useSolanaTransactionFromOrder, useCurrentAddress, useNetwork, useForcedAvatarType } from "../../../engine/hooks";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
+import { leaveAfterSend } from "./transferRequest";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ItemGroup } from "../../../components/ItemGroup";
 import { Typography } from "../../../components/styles";
@@ -100,7 +101,7 @@ const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, sig
             return;
         }
         // Reset stack to root
-        navigation.popToTop();
+        leaveAfterSend(navigation, navigation.popToTop);
     }, [theme, authContext, order, solanaAddress, navigation, registerPending, callback]);
 
     return (

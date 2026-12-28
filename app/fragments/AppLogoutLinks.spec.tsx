@@ -88,7 +88,7 @@ const proof = {
 };
 const latest = jest.fn(async () => ({ last: { seqno: sendMessage.mock.calls.length ? 2 : 1 } }));
 const history = jest.fn(async () => [{ tx: proof }]);
-const sendMessage = jest.fn(async () => undefined);
+const sendMessage = jest.fn(async () => ({ status: 1 }));
 const authenticate = jest.fn(async () => ({ keyPair: { publicKey: A.publicKey } }));
 jest.doMock('../engine/hooks', () => ({
     useTheme: () => ({}), useNetwork: () => ({ isTestnet: false }), useSupport: () => ({}), useWalletName: () => ({}),
@@ -317,10 +317,10 @@ describe('the dogs invitation without a wallet', () => {
 describe('DeleteAccount completion', () => {
     async function start(two = false, exitCode = 0) {
         authenticate.mockClear();
-        sendMessage.mockClear();
+        sendMessage.mockReset().mockResolvedValue({ status: 1 });
         createTransfer.mockClear();
         latest.mockClear();
-        history.mockClear();
+        history.mockReset().mockResolvedValue([{ tx: proof }]);
         runMethod.mockReset().mockResolvedValueOnce(seq(7n))
             .mockResolvedValueOnce(exitCode ? { exitCode, result: [] } : seq(0n))
             .mockImplementation(() => new Promise(() => {}));
@@ -331,6 +331,107 @@ describe('DeleteAccount completion', () => {
         return app;
     }
     const finish = () => act(async () => { await advanceClock(2100); });
+
+    const tick = (ms: number) => act(async () => { await advanceClock(ms); });
+    const rejection = { response: { status: 406 } };
+    const warning = jest.spyOn(require('react-native').Alert, 'alert');
+    beforeEach(() => { warning.mockClear(); });
+
+    it('stops on final rejection without signing twice', async () => {
+        const app = await start();
+        sendMessage.mockRejectedValueOnce(rejection);
+        await app.confirm();
+        await tick(120000);
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+        expect(authenticate).toHaveBeenCalledTimes(1);
+        expect(createTransfer).toHaveBeenCalledTimes(1);
+        expect(warning).toHaveBeenCalledWith('transfer.error.gaslessFailed');
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it('never retries authorization when reading the signing block fails', async () => {
+        const app = await start();
+        latest.mockResolvedValueOnce({ last: { seqno: 1 } }).mockRejectedValueOnce(Error('offline'));
+        await app.confirm();
+        await tick(65000);
+        expect(authenticate).toHaveBeenCalledTimes(1);
+        expect(sendMessage).not.toHaveBeenCalled();
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it('keeps an ambiguous result after a lost response followed by 406', async () => {
+        const app = await start();
+        sendMessage.mockRejectedValueOnce(Error('offline')).mockRejectedValueOnce(rejection);
+        await app.confirm();
+        await tick(65000);
+        expect(sendMessage).toHaveBeenCalledTimes(2);
+        expect(warning).toHaveBeenCalledWith('transfer.error.statusUnknown');
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it('stops retries on a non-success status', async () => {
+        const app = await start();
+        sendMessage.mockResolvedValueOnce({ status: 0 });
+        await app.confirm();
+        await tick(65000);
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+        expect(warning).toHaveBeenCalledWith('transfer.error.statusUnknown');
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it('holds a timeout warning behind AppAuth and ignores late proof', async () => {
+        const app = await start();
+        let complete!: () => void;
+        history.mockImplementationOnce(() => new Promise(resolve => {
+            complete = () => resolve([{ tx: proof }]);
+        }));
+        await app.confirm();
+        await app.navigate('AppAuth');
+        await tick(60001);
+        await act(async () => complete());
+        await app.wrongPin();
+        expect(warning).not.toHaveBeenCalled();
+        await app.enterPin();
+        await tick(4000);
+        expect(warning).toHaveBeenCalledTimes(1);
+        expect(warning).toHaveBeenCalledWith('transfer.error.statusUnknown');
+        expect(wallet.state.addresses).toEqual([A]);
+    });
+
+    it('accepts proof before deadline and waits for normal unlock even after deadline', async () => {
+        const app = await start();
+        let complete!: () => void;
+        history.mockImplementationOnce(() => new Promise(resolve => {
+            complete = () => resolve([{ tx: proof }]);
+        }));
+        await app.confirm();
+        await app.navigate('AppAuth');
+        await tick(59900);
+        await act(async () => complete());
+        await tick(30100);
+        expect(wallet.state.addresses).toEqual([A]);
+        await app.enterPin();
+        expect(wallet.state.addresses).toEqual([]);
+        expect(warning).not.toHaveBeenCalled();
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['hang', 'slow', 'retry'])('shares one deadline across dispatch and confirmation %s', async mode => {
+        const app = await start();
+        sendMessage.mockImplementationOnce(() => new Promise((resolve, reject) => {
+            if (mode === 'slow') setTimeout(() => resolve({ status: 1 }), 55000);
+            if (mode === 'retry') setTimeout(() => reject(Error('offline')), 59000);
+        }));
+        history.mockImplementationOnce(() => new Promise(() => {}));
+        await app.confirm();
+        await tick(59999);
+        expect(warning).not.toHaveBeenCalled();
+        await tick(1);
+        expect(warning).toHaveBeenCalledWith('transfer.error.statusUnknown');
+        await tick(5000);
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+        expect(wallet.state.addresses).toEqual([A]);
+    });
 
     it('waits for a new block instead of polling the same counter', async () => {
         const app = await start();

@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { getOrderState, shouldRefreshOrder } from "../../utils/orders";
+import { replaceEqualDeep, useQuery } from "@tanstack/react-query";
 import { Queries } from "../../queries";
 import { useCurrentAddress } from "../appstate";
 import { 
@@ -41,6 +42,16 @@ export function useChangellyTransactions(params?: UseChangellyTransactionsParams
             removeObsoleteEvents(validTransactionIds);
             
             return result.data;
+        },
+        // A stale poll must not reopen payment on hold or undo a final status.
+        structuralSharing: (previous, incoming) => {
+            if (!previous) return incoming;
+            const byId = new Map(previous.map(item => [item.id, item]));
+            return replaceEqualDeep(previous, incoming.map(item => {
+                const known = byId.get(item.id);
+                if (known?.status === 'hold' && getOrderState(item.status).isInitial) return known;
+                return known && !shouldRefreshOrder(known.status) && shouldRefreshOrder(item.status) ? known : item;
+            }));
         },
         enabled: !!tonAddressString,
         refetchOnWindowFocus: true,

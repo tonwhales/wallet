@@ -1,6 +1,6 @@
-import { MutableRefObject } from "react";
+import { remoteTransfer } from '../../engine/tonconnect/transferHistory';
 import { ToastDuration, Toaster } from "../../components/toast/ToastProvider";
-import { checkTonconnectTxRequest, ConnectedAppConnectionRemote, ConnectPushQuery, PendingTonconnectRequest, SendTransactionError, SignRawTxParams, TonConnectBridgeType, tonconnectRpcReqScheme } from "../../engine/tonconnect";
+import { checkTonconnectTxRequest, ConnectedAppConnectionRemote, ConnectPushQuery, SendTransactionError, SignRawTxParams, TonConnectBridgeType, tonconnectRpcReqScheme } from "../../engine/tonconnect";
 import { TypedNavigation } from "../useTypedNavigation";
 import { AppState, getAppState } from "../../storage/appState";
 import { Address, Cell, fromNano, toNano } from "@ton/core";
@@ -13,6 +13,7 @@ import { TransferFragmentParams } from "../../fragments/secure/transfer/Transfer
 import { extractDomain } from "../../engine/utils/extractDomain";
 import { warn } from "../log";
 import { t } from "../../i18n/t";
+import { findRequestSigner } from "../../engine/tonconnect/requestOwner";
 
 export function tryResolveTonconnectRequest(
     params: {
@@ -20,7 +21,6 @@ export function tryResolveTonconnectRequest(
         isTestnet: boolean,
         toaster: Toaster,
         navigation: TypedNavigation,
-        pendingReqsUpdaterRef: MutableRefObject<(updater: (currVal: PendingTonconnectRequest[]) => PendingTonconnectRequest[]) => void>,
         updateAppState: (value: AppState, isTestnet: boolean) => void,
         toastProps?: { duration?: ToastDuration, marginBottom?: number }
     }
@@ -30,7 +30,6 @@ export function tryResolveTonconnectRequest(
         toaster, toastProps,
         navigation,
         isTestnet,
-        pendingReqsUpdaterRef,
         updateAppState
     } = params;
 
@@ -111,11 +110,14 @@ export function tryResolveTonconnectRequest(
 
         // transaction request
         if (request.method === 'sendTransaction') {
+            if (remoteTransfer(address.toString({ testOnly: isTestnet }), from, appConnection.session.sessionKeyPair.publicKey, request.id.toString()).status() === 'handled') {
+                return;
+            }
             const callback = (response: WalletResponse<RpcMethod>) => sendTonConnectResponse({ response, sessionCrypto, clientSessionId: from });
             const params = JSON.parse(request.params[0]) as SignRawTxParams;
 
             // check if request is valid
-            const isValidRequest = checkTonconnectTxRequest(request.id.toString(), params, callback, isTestnet, toaster);
+            const isValidRequest = checkTonconnectTxRequest(request.id.toString(), params, callback, isTestnet, toaster, to);
 
             if (!isValidRequest) {
                 return;
@@ -157,21 +159,36 @@ export function tryResolveTonconnectRequest(
                 }
             }
 
-            // clear all current requests for this clientSessionId
-            const clearFromRequests = () => {
-                const updater = pendingReqsUpdaterRef.current;
-                updater((prev) => prev.filter((req) => req.from !== from));
+            const appUrl = appConnection.app.url;
+            const owner = {
+                account: address.toString({ testOnly: isTestnet }),
+                sessionPublicKey: appConnection.session.sessionKeyPair.publicKey
+            };
+
+            if (!findRequestSigner(owner, from, appUrl)) {
+                toaster.show({
+                    message: t('products.transactionRequest.noConnection'),
+                    ...toastProps, type: 'error'
+                });
+                callback({
+                    error: {
+                        code: SEND_TRANSACTION_ERROR_CODES.UNKNOWN_APP_ERROR,
+                        message: 'Unknown account',
+                    },
+                    id: request.id.toString(),
+                });
+                return;
             }
 
             // result callback
-            const responseCallback = async (ok: boolean, result: Cell | null) => {
+            const responseCallback = async (ok: boolean, result: Cell | null, unknown?: boolean) => {
                 try {
                     await sendTonConnectResponse({
                         response: !ok
                             ? new SendTransactionError(
                                 request.id,
-                                SEND_TRANSACTION_ERROR_CODES.USER_REJECTS_ERROR,
-                                'Wallet declined the request',
+                                unknown ? SEND_TRANSACTION_ERROR_CODES.UNKNOWN_ERROR : SEND_TRANSACTION_ERROR_CODES.USER_REJECTS_ERROR,
+                                unknown ? 'Transaction status is unknown' : 'Wallet declined the request',
                             )
                             : { result: result?.toBoc({ idx: false }).toString('base64') ?? '', id: request.id },
                         sessionCrypto,
@@ -186,8 +203,6 @@ export function tryResolveTonconnectRequest(
                         type: 'error'
                     });
                 }
-                // avoid double sending
-                clearFromRequests();
             };
 
             const prepared: TransferFragmentParams = {
@@ -197,6 +212,7 @@ export function tryResolveTonconnectRequest(
                     messages: orderMessages,
                     app: { title: appConnection.app.name, domain: extractDomain(appConnection.app.url), url: appConnection.app.url }
                 },
+                request: { owner, from, id: request.id.toString(), appUrl },
                 callback: responseCallback
             };
 

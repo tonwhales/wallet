@@ -424,7 +424,8 @@ export function createInjectSource(sourceProps: InjectSourceProps) {
     ${useMainButtonAPI ? mainButtonAPI : ''}
     ${useStatusBarAPI ? statusBarAPI(safeArea) : ''}
     window['ton-x'] = (() => {
-        let requestId = 0;
+        // An answer to the page that was loaded here before must not match a request of this one
+        let requestId = Date.now();
         let callbacks = {};
         let config = ${JSON.stringify(config)};
         let __IS_TON_X = true;
@@ -467,7 +468,8 @@ type TonhubBridgeSourceProps = {
 export function tonhubBridgeSource(props: TonhubBridgeSourceProps) {
     return `
     window['tonhub-bridge'] = (() => {
-        let requestId = 0;
+        // An answer to the page that was loaded here before must not match a request of this one
+        let requestId = Date.now();
         let callbacks = {};
         let __TONHUB_BRIDGE_AVAILIBLE = true;
 

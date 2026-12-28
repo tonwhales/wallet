@@ -185,8 +185,8 @@ export const DAppWebViewFragment = fragment(() => {
 
     // ton-connect
     const { ref: webViewRef, isConnected, disconnect, ...tonConnectWebViewProps } = useDAppBridge(currentUrl, navigation);
-    // ton-x
-    const injectionEngine = useInjectEngine(domain, title ?? '', isTestnet, endpoint);
+    // ton-x. The account of this page can change when it is loaded again, so it gets no transfers
+    const injectionEngine = useInjectEngine(domain, title ?? '', isTestnet, endpoint, null);
 
     const webViewProps: DAppWebViewProps = useMemo(() => {
         if (engine === 'ton-connect') {

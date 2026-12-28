@@ -6,7 +6,7 @@ import { CHAIN, RpcMethod, SEND_TRANSACTION_ERROR_CODES, WalletResponse } from '
 import { t } from '../../i18n/t';
 import { saveErrorLog } from '../../storage';
 
-export function checkTonconnectTxRequest(id: string, params: SignRawTxParams, callback: (response: WalletResponse<RpcMethod>) => void, isTestnet: boolean, toaster: Toaster) {
+export function checkTonconnectTxRequest(id: string, params: SignRawTxParams, callback: (response: WalletResponse<RpcMethod>) => void, isTestnet: boolean, toaster: Toaster, expectedSender?: string) {
     let errorMessage = 'Bad request';
     const validParams = !!params
         && Array.isArray(params.messages)
@@ -93,7 +93,20 @@ export function checkTonconnectTxRequest(id: string, params: SignRawTxParams, ca
             return true;
         });
 
-    if (!validParams) {
+    let senderMatches = true;
+    if (validParams && expectedSender !== undefined && params.from !== undefined) {
+        try {
+            senderMatches = typeof params.from === 'string'
+                && Address.parse(params.from).equals(Address.parse(expectedSender));
+        } catch {
+            senderMatches = false;
+        }
+        if (!senderMatches) {
+            errorMessage = 'Invalid from address';
+        }
+    }
+
+    if (!validParams || !senderMatches) {
         toaster.show({
             message: t('common.errorOccurred', { error: errorMessage }),
             type: 'error',

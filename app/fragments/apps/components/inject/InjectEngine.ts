@@ -12,6 +12,16 @@ const msgCodec = t.type({
 export class InjectEngine {
     #methods = new Map<string, { argCodec: t.Type<any>, responseCodec: t.Type<any>, handler: (src: any) => Promise<any> }>();
     name?: string
+    #document = 0;
+
+    invalidateDocument() {
+        this.#document++;
+    }
+
+    documentGuard() {
+        const document = this.#document;
+        return () => this.#document === document;
+    }
 
     constructor(name?: string) {
         this.name = name;

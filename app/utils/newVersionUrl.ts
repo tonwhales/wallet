@@ -31,9 +31,8 @@ export type ForceUpdateState = {
     config: AppVersionsConfig | null | undefined,
     // react-query state of the versions request
     isSuccess: boolean,
-    dataUpdatedAt: number,
-    // when the gate mounted — anything older than this came off disk, not the network
-    mountedAt: number,
+    // the config was received in this session — otherwise it came off disk, not the network
+    isConfirmed: boolean,
     // the app has finished starting up (splash gone)
     ready: boolean
 };
@@ -42,8 +41,8 @@ export type ForceUpdateState = {
 // conditions that lock a user out of their wallet are testable rather than implied.
 // Every uncertain state resolves to "do not block": a config that only exists in the
 // persisted cache, a request that failed, or an app that is still starting.
-export function forceUpdateState({ config, isSuccess, dataUpdatedAt, mountedAt, ready }: ForceUpdateState): string | null {
-    if (!ready || !isSuccess || dataUpdatedAt <= mountedAt) {
+export function forceUpdateState({ config, isSuccess, isConfirmed, ready }: ForceUpdateState): string | null {
+    if (!ready || !isSuccess || !isConfirmed) {
         return null;
     }
     return forceUpdateUrl(config);

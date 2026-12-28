@@ -1,7 +1,9 @@
 import { useConnectAppByClientSessionId } from "./useConnectApp";
 import { SEND_TRANSACTION_ERROR_CODES, SessionCrypto } from "@tonconnect/protocol";
 import { sendTonConnectResponse } from "../../api/sendTonConnectResponse";
-import { useDeleteActiveRemoteRequests } from "./useDeleteActiveRemoteRequests";
+import { useRemovePendingRequest } from "./useUpdatePendingRequests";
+import { useSelectedAccount } from "../appstate/useSelectedAccount";
+import { findRequestSigner, RequestOwner } from "../../tonconnect/requestOwner";
 import { SignDataPayload, SignDataRawRequest, SignDataRequest } from '../../tonconnect/types';
 import { ConnectedApp } from "./useTonConnectExtenstions";
 import { Toaster } from "../../../components/toast/ToastProvider";
@@ -13,22 +15,31 @@ export type PreparedConnectSignRequest = {
   request: SignDataRequest,
   sessionCrypto: SessionCrypto,
   app: ConnectedApp,
+  // The account the request was made to: the only one that may sign it
+  owner: RequestOwner,
   from?: string
 }
 
 // check if the request is valid and prepare the request for sign fragment navigation
 export function usePrepareConnectSignRequest(config: { toaster: Toaster, toastProps?: { marginBottom: number } }): (request: SignDataRawRequest) => PreparedConnectSignRequest | undefined {
   const findConnectedAppByClientSessionId = useConnectAppByClientSessionId();
-  const deleteActiveRemoteRequest = useDeleteActiveRemoteRequests();
+  const selectedAccount = useSelectedAccount();
+  const removePendingRequest = useRemovePendingRequest();
   const { toaster, toastProps } = config;
 
   return (request: SignDataRawRequest) => {
+    // The list shows the requests of the selected account only
+    const account = selectedAccount?.addressString;
+    if (!account) {
+      return;
+    }
+
     const params = JSON.parse(request.params[0]) as SignDataPayload;
 
     const { session } = findConnectedAppByClientSessionId(request.from);
 
     if (!session) {
-      deleteActiveRemoteRequest(request.from);
+      removePendingRequest(account, request);
       return;
     }
 
@@ -37,7 +48,7 @@ export function usePrepareConnectSignRequest(config: { toaster: Toaster, toastPr
 
     const deleteAndReportError = async (message: string, code: SEND_TRANSACTION_ERROR_CODES, toastMessage: string) => {
       // remove request from active requests locally
-      deleteActiveRemoteRequest(request.from);
+      removePendingRequest(account, request);
 
       // show error message to the user
       toaster.show({ ...toasterErrorProps, message: toastMessage });
@@ -89,6 +100,17 @@ export function usePrepareConnectSignRequest(config: { toaster: Toaster, toastPr
       return;
     }
 
+    const owner = { account, sessionPublicKey: session.sessionKeyPair.publicKey };
+
+    if (!findRequestSigner(owner, request.from, connectedApp.url)) {
+      deleteAndReportError(
+        'Unknown account',
+        SEND_TRANSACTION_ERROR_CODES.UNKNOWN_APP_ERROR,
+        t('products.tonConnect.errors.unknown')
+      );
+      return;
+    }
+
     return {
       request: {
         method: 'signData',
@@ -98,6 +120,7 @@ export function usePrepareConnectSignRequest(config: { toaster: Toaster, toastPr
       },
       sessionCrypto,
       app: connectedApp,
+      owner,
       from: request.from
     }
   }

@@ -39,17 +39,19 @@ export const DedustFragment = fragment(() => {
     const [, currency] = usePrice();
     const [accepted, setAccepted] = useState(sharedStoragePersistence.getBoolean(skipLegalDeDust));
 
+    // The page keeps the account it was opened with, also when it is loaded again
+    const [account] = useState(getCurrentAddress);
+
     const webViewRef = useRef<WebView>(null);
     const deDustUrl = 'https://tonhub.dedust.io/';
     const domain = extractDomain(deDustUrl);
     const endpoint = useMemo(() => {
         try {
-            const selected = getCurrentAddress();
             const pushNotifications = pushPemissions?.granted && pushPemissions?.status === 'granted';
 
             const source = new URL(deDustUrl);
 
-            source.searchParams.set('address', encodeURIComponent(selected.addressString));
+            source.searchParams.set('address', encodeURIComponent(account.addressString));
             source.searchParams.set('utm_source', 'tonhub');
             source.searchParams.set('utm_content', 'extension');
             source.searchParams.set('ref', 'tonhub');
@@ -69,7 +71,7 @@ export const DedustFragment = fragment(() => {
         }
     }, [pushPemissions, currency, theme.style]);
 
-    const bridgeEngine = useTonhubBridgeEngine(domain, 'DeDust.io', isTestnet, endpoint);
+    const bridgeEngine = useTonhubBridgeEngine(domain, 'DeDust.io', isTestnet, endpoint, account.address);
     const linkNavigator = useLinkNavigator(isTestnet);
     const loadWithRequest = useCallback((event: ShouldStartLoadRequest): boolean => {
         try {
@@ -118,8 +120,8 @@ export const DedustFragment = fragment(() => {
         const injectionSource = tonhubBridgeSource({
             platform,
             wallet: {
-                address: getCurrentAddress().address.toString({ testOnly: isTestnet, bounceable: bounceableFormat }),
-                publicKey: getCurrentAddress().publicKey.toString('base64'),
+                address: account.address.toString({ testOnly: isTestnet, bounceable: bounceableFormat }),
+                publicKey: account.publicKey.toString('base64'),
             },
             version: 1,
             network: isTestnet ? 'testnet' : 'mainnet',

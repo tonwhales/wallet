@@ -14,7 +14,7 @@ import { useBiometricsState, useSetBiometricsState } from "../engine/hooks/appst
 import { markBiometricsReenablePending, offerBiometricsReenable } from "../utils/biometricsReenable";
 import { Alert, AppState, NativeEventSubscription, Platform, View } from "react-native";
 import { useLogoutAndReset } from "../engine/hooks/accounts/useLogoutAndReset";
-import { useRoute } from "@react-navigation/native";
+import { UNSTABLE_usePreventRemove as usePreventRemove, useRoute } from "@react-navigation/native";
 import { updateLastAuthTimestamp } from "../components/secure/AuthWalletKeys";
 import { useAppBlur } from "../components/AppBlurContext";
 import { CachedLinking } from "../utils/CachedLinking";
@@ -30,10 +30,50 @@ export const AppAuthFragment = fragment(() => {
     const setBiometricsState = useSetBiometricsState();
     const useBiometrics = (biometricsState === BiometricsState.InUse);
     const logOutAndReset = useLogoutAndReset();
-    const isAppStart = useRoute().name !== 'AppAuth';
+    const route = useRoute();
+    const isAppStart = route.name !== 'AppAuth';
     const { blur, setBlur, setAuthInProgress } = useAppBlur();
 
     const [attempts, setAttempts] = useState(0);
+
+    // A covered screen can also dispatch Back. Guard the route itself, including native
+    // dismissals, and replay only an action requested by this screen during a valid exit.
+    const leaving = React.useRef(false);
+    usePreventRemove(true, ({ data }) => {
+        if (leaving.current) {
+            leaving.current = false;
+            navigation.base.dispatch(data.action);
+        }
+    });
+
+    const exitLock = useCallback((leave: () => void) => {
+        if (!navigation.base.isFocused() || leaving.current) {
+            return false;
+        }
+        leaving.current = true;
+        try {
+            leave();
+            // Another route may have prevented a reset. Keep the lock and pending link intact.
+            return !navigation.base.getState().routes.some((item: { key: string }) => item.key === route.key);
+        } finally {
+            leaving.current = false;
+        }
+    }, [navigation, route.key]);
+
+    // A partial reset is only rehydrated on the next render. Preserve the initialized
+    // stack so exitLock can confirm immediately that no listener cancelled the reset.
+    const resetTo = useCallback((name: string) => {
+        navigation.base.reset({ ...navigation.base.getState(), index: 0, routes: [{ name }] });
+    }, [navigation]);
+
+    // A delayed navigation request can push a screen without removing the lock.
+    // Return to this exact route while it is still mounted in the stack.
+    React.useLayoutEffect(() => navigation.base.addListener('blur', () => {
+        const state = navigation.base.getState();
+        if (state.routes.some((item: { key: string }) => item.key === route.key)) {
+            navigation.base.navigate({ key: route.key });
+        }
+    }), [navigation, route.key]);
 
     const fullResetActionSheet = useCallback(() => {
         const options = [t('common.cancel'), t('deleteAccount.logOutAndDelete')];
@@ -49,8 +89,11 @@ export const AppAuthFragment = fragment(() => {
         }, (selectedIndex?: number) => {
             switch (selectedIndex) {
                 case 1:
-                    navigation.navigateAndReplaceAll('Welcome');
-                    logOutAndReset(true);
+                    if (exitLock(() => resetTo('Welcome'))) {
+                        logOutAndReset(true);
+                    } else {
+                        Alert.alert(t('common.somethingWentWrong'));
+                    }
                     break;
                 case cancelButtonIndex:
                 // Canceled
@@ -58,36 +101,35 @@ export const AppAuthFragment = fragment(() => {
                     break;
             }
         });
-    }, [logOutAndReset]);
+    }, [logOutAndReset, resetTo, exitLock, showActionSheetWithOptions]);
 
     const onConfirmed = useCallback(() => {
+        const left = exitLock(() => {
+            if (isAppStart) {
+                resetTo(resolveOnboarding(network.isTestnet, false));
+            } else {
+                navigation.goBack();
+            }
+        });
+        if (!left) return false;
         updateLastAuthTimestamp();
-
-        // just in case
         setBlur(false);
-
-        if (!isAppStart) {
-            navigation.goBack();
-            CachedLinking.openLastLink();
-            return;
-        }
-        const route = resolveOnboarding(network.isTestnet, false);
-        navigation.navigateAndReplaceAll(route);
-    }, []);
+        CachedLinking.openLastLink();
+        return true;
+    }, [exitLock, isAppStart, navigation, network.isTestnet, resetTo, setBlur]);
 
     useEffect(() => {
         if (isAppStart) {
             return;
         }
 
-        // lock native android navigation
         const subscription: NativeEventSubscription = AppState.addEventListener('change', (newState) => {
             if (newState === 'active') {
                 setBlur(false);
             }
         });
 
-        const transitionEndListener = navigation.base.addListener('transitionEnd', (e: any) => {
+        const unsubscribeTransition = navigation.base.addListener('transitionEnd', (e: any) => {
             // hide blur on screen enter animation end
             if (!e.data.closing) {
                 const current = AppState.currentState;
@@ -99,14 +141,13 @@ export const AppAuthFragment = fragment(() => {
         });
 
         return () => {
-            // Don't forget to remove the listener when the component is unmounted
-            transitionEndListener.remove();
+            unsubscribeTransition();
             subscription.remove();
         };
     }, []);
 
     const authenticateWithBiometrics = useCallback(async () => {
-        if (!useBiometrics) {
+        if (!useBiometrics || !navigation.base.isFocused()) {
             return;
         }
         try {
@@ -128,7 +169,7 @@ export const AppAuthFragment = fragment(() => {
         } finally {
             setAuthInProgress(false);
         }
-    }, [useBiometrics]);
+    }, [useBiometrics, navigation, onConfirmed, setAuthInProgress, setBiometricsState]);
 
     const shouldShowLogoutAndReset = attempts > 4;
 
@@ -155,18 +196,20 @@ export const AppAuthFragment = fragment(() => {
                     title={t('security.passcodeSettings.enterCurrent')}
                     description={t('appAuth.description')}
                     onEntered={async (pass) => {
-                        setAuthInProgress?.(true);
                         if (!pass) {
                             return;
                         }
+                        setAuthInProgress(true);
                         try {
                             await loadCurrentWalletKeysWithDelay(pass);
-                            onConfirmed();
-                            void offerBiometricsReenable(pass, setBiometricsState);
+                            if (onConfirmed()) {
+                                void offerBiometricsReenable(pass, setBiometricsState);
+                            }
                         } catch (e) {
-                            setAuthInProgress?.(false);
-                            setAttempts(attempts + 1);
+                            setAttempts(previous => previous + 1);
                             throw Error('Failed to load keys');
+                        } finally {
+                            setAuthInProgress(false);
                         }
                     }}
                     onMount={useBiometrics ? authenticateWithBiometrics : undefined}

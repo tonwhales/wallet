@@ -38,4 +38,25 @@ describe('compareVersions', () => {
 
         expect(() => compareVersions(a, b)).toThrow();
     });
+
+    it('compares versions of a different length', () => {
+        expect(compareVersions('2.5', '2.5.0')).toBe(0);
+        expect(compareVersions('2.5.46.1', '2.5.46')).toBe(1);
+        expect(compareVersions('2.9.9', '2.10')).toBe(-1);
+    });
+
+    // '2.5.46-rc.1' used to read as 2.5.46.1, which is above the release it precedes
+    it.each(['2.5.46-rc1', '2.5.46-rc.1', '2.5.46-beta.2.3', '2.5.46+1921', '2.5.46+build.7', '2.5.46 (1921)'])(
+        'reads %s as its numeric release version', (version) => {
+            expect(compareVersions(version, '2.5.46')).toBe(0);
+            expect(compareVersions('2.5.46', version)).toBe(0);
+            expect(compareVersions('2.5.45', version)).toBe(-1);
+        }
+    );
+
+    it('throws on empty and prefixed versions', () => {
+        expect(() => compareVersions('', '2.5.46')).toThrow();
+        expect(() => compareVersions('v2.5.46', '2.5.46')).toThrow();
+        expect(() => compareVersions('2..46', '2.5.46')).toThrow();
+    });
 });

@@ -207,7 +207,7 @@ function getSendTransactionRequestsMap() {
   return res;
 }
 
-const pendingRequestsState = atom<PendingRequestsMap>({
+export const pendingRequestsState = atom<PendingRequestsMap>({
   key: 'tonconnect/pendingRequests/state',
   default: getSendTransactionRequestsMap(),
   effects: [({ onSet }) => {

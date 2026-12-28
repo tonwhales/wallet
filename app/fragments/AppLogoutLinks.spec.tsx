@@ -1,0 +1,263 @@
+import { closeApp, correctPin, device, resetDevice } from '../utils/testing/lockHarness';
+import { act } from 'react';
+import { findAll, render } from '../utils/testing/renderer';
+
+// A link that waits for the PIN, and what is left of it after the wallet is erased.
+// Real: the lock screen, native-stack, both logout hooks, CachedLinking, the link subscription,
+// resolveUrl, Welcome, DogsInvite, resolveOnboarding and the Recoil lock setting.
+// Replaced on top of lockHarness: storages, native modules and the screens a link opens
+
+// doMock is not hoisted, so these replace what lockHarness has set
+const kv = () => {
+    const values = new Map<string, any>();
+    const get = (key: string) => values.get(key);
+    return { getBoolean: get, getString: get, getNumber: get, set: (key: string, value: any) => { values.set(key, value); }, delete: (key: string) => { values.delete(key); }, clearAll: () => values.clear() };
+};
+const stores = { storage: kv(), sharedStoragePersistence: kv(), storagePersistence: kv() };
+const WALLET = { address: { toString: () => 'A', equals: () => true } };
+const wallet = { state: { addresses: [WALLET] as any[], selected: 0 } };
+const setWallet = (state: typeof wallet.state) => { wallet.state = state; };
+const opened: string[] = [];
+
+const actual = (path: string) => jest.doMock(path, () => jest.requireActual(path));
+actual('../engine/hooks/accounts/useLogoutAndReset');
+actual('../engine/state/lockAppWithAuthState');
+actual('./resolveOnboarding');
+actual('../utils/CachedLinking');
+jest.doMock('../storage/storage', () => stores);
+jest.doMock('../storage', () => ({ saveErrorLog: () => { } }));
+jest.doMock('../storage/holders', () => ({ deleteHoldersToken: () => { } }));
+jest.doMock('../storage/appState', () => ({
+    getAppState: () => wallet.state, getCurrentAddress: () => wallet.state.addresses[0],
+    getLedgerSelected: () => null, isAddressSecured: () => true, canUpgradeAppState: () => false
+}));
+jest.doMock('../storage/secureStorage', () => ({
+    BiometricsState: { InUse: 'in-use', NotSet: 'not-set' }, PasscodeState: { Set: 'set', NotSet: 'not-set' },
+    getPasscodeState: () => 'set', getPasscodeLength: () => 6, loadKeyStorageType: () => 'secure-store'
+}));
+const setters = {
+    useBiometricsState: () => null, useSetBiometricsState: () => () => { }, useSetPasscodeState: () => () => { },
+    useSetAppState: () => setWallet
+};
+jest.doMock('../engine/hooks/appstate', () => setters);
+jest.doMock('../engine/hooks/appstate/useSetAppState', () => setters);
+jest.doMock('../engine/hooks/appstate/useSetBiometricsState', () => setters);
+jest.doMock('../engine/hooks/appstate/useSetPasscodeState', () => setters);
+jest.doMock('../engine/hooks/network', () => ({ useNetwork: () => ({ isTestnet: false }) }));
+jest.doMock('../engine/hooks/holders', () => ({ useClearHolders: () => () => { } }));
+jest.doMock('../engine/clients', () => ({ queryClient: { cancelQueries: () => { }, invalidateQueries: () => { } } }));
+jest.doMock('../engine/state/domainKeys', () => ({ clearDomainKeysState: () => { } }));
+const setReturnStrategy = jest.fn();
+jest.doMock('../engine/tonconnect', () => ({ setLastReturnStrategy: setReturnStrategy }));
+jest.doMock('../engine/types', () => ({ isMaestraPushDataIOS: () => false }));
+jest.doMock('../analytics/mixpanel', () => ({ MixpanelEvent: {}, trackEvent: () => { }, mixpanelReset: () => { }, mixpanelFlush: () => { } }));
+jest.doMock('../components/WebViewPreloaderContext', () => ({ useWebViewPreloader: () => ({ clearWebViewLocalStorage: () => { } }) }));
+jest.doMock('./ledger/components/TransportContext', () => ({ useLedgerTransport: () => ({ reset: () => { } }) }));
+jest.doMock('../components/secure/AuthWalletKeys', () => ({
+    updateLastAuthTimestamp: () => stores.storage.set('lastAuth', Date.now()), getLastAuthTimestamp: () => stores.storage.getNumber('lastAuth')
+}));
+jest.doMock('../utils/link-navigator/useLinkNavigator', () => ({ useLinkNavigator: () => (link: any) => { opened.push(link.invitationId ?? link.type); } }));
+jest.doMock('./secure/dapps/TonConnectAuthenticateFragment', () => ({ TonConnectAuthType: { Link: 'link' } }));
+jest.doMock('../systemFragment', () => ({ systemFragment: (component: any) => component }));
+jest.doMock('../components/RoundButton', () => ({ RoundButton: 'RoundButton' }));
+jest.doMock('../components/slider/WelcomeSlider', () => ({ WelcomeSlider: 'WelcomeSlider' }));
+jest.doMock('../components/styles', () => ({ Typography: {} }));
+jest.doMock('expo-notifications', () => ({ addNotificationResponseReceivedListener: () => { }, getLastNotificationResponseAsync: async () => null }));
+jest.doMock('expo-splash-screen', () => ({ hideAsync: () => { } }));
+jest.doMock('expo-status-bar', () => ({ StatusBar: 'StatusBar' }));
+jest.doMock('expo-image', () => ({ Image: 'Image' }));
+jest.doMock('expo-linear-gradient', () => ({ LinearGradient: 'LinearGradient' }));
+jest.doMock('@shopify/react-native-skia', () => ({ Canvas: 'Canvas', RadialGradient: 'RadialGradient', Rect: 'Rect', vec: () => ({}) }));
+jest.doMock('@assets/banners/dogs-card-banner.webp', () => 1, { virtual: true });
+Object.assign(require('react-native'), { NativeModules: { WebViewCacheModule: { clearCache: () => { } } }, useWindowDimensions: () => ({ width: 400, height: 800 }) });
+
+const WALLET_LINK = 'https://tonhub.com/swap';
+const DOGS_LINK = 'https://tonhub.com/holders/i/dogs';
+const links = require('../utils/CachedLinking') as typeof import('../utils/CachedLinking');
+let unmount: (() => Promise<void>) | null = null;
+
+async function launch(initial: string) {
+    const { NavigationContainer, createNavigationContainerRef } = require('@react-navigation/native') as typeof import('@react-navigation/native');
+    const { createNativeStackNavigator } = require('@react-navigation/native-stack') as typeof import('@react-navigation/native-stack');
+    const { RecoilRoot } = require('recoil') as typeof import('recoil');
+    const { AppAuthFragment } = require('./AppAuthFragment');
+    const { WelcomeFragment } = require('./onboarding/WelcomeFragment');
+    const { DogsInviteFragment } = require('./holders/DogsInviteFragment');
+    const { useLinksSubscription } = require('../engine/hooks/appstate/useLinksSubscription');
+    const { useDeleteCurrentAccount } = require('../engine/hooks/appstate/useDeleteCurrentAccount');
+    const { useLockAppWithAuthState } = require('../engine/hooks/settings/useLockAppWithAuthState');
+    const Stack = createNativeStackNavigator<any>();
+    const navRef = createNavigationContainerRef<any>();
+    let deleteAccount = () => { };
+    let lockSetting: [boolean, (value: boolean) => void];
+    const Home = () => { useLinksSubscription(); deleteAccount = useDeleteCurrentAccount(); return null; };
+    const Busy = ({ navigation }: any) => {
+        const { useEffect } = require('react') as typeof import('react');
+        useEffect(() => navigation.addListener('beforeRemove', (e: any) => e.preventDefault()), [navigation]);
+        return null;
+    };
+    const Setting = () => { lockSetting = useLockAppWithAuthState(); return null; };
+
+    const app = await render(
+        <RecoilRoot>
+            <Setting />
+            <NavigationContainer ref={navRef}>
+                <Stack.Navigator initialRouteName={initial}>
+                    <Stack.Screen name={'Home'} component={Home} />
+                    <Stack.Screen name={'Busy'} component={Busy} />
+                    <Stack.Screen name={'Welcome'} component={WelcomeFragment} />
+                    <Stack.Screen name={'DogsInvite'} component={DogsInviteFragment} />
+                    <Stack.Screen name={'AppStartAuth'} component={AppAuthFragment} />
+                    <Stack.Screen name={'AppAuth'} component={AppAuthFragment} options={{ presentation: 'fullScreenModal' }} />
+                </Stack.Navigator>
+            </NavigationContainer>
+        </RecoilRoot>
+    );
+    unmount = app.unmount;
+    const pinPad = () => findAll(app.container, 'PasscodeInput').pop()!;
+    return {
+        routes: () => navRef.getRootState().routes.map((route: any) => route.name),
+        lockSetting: () => lockSetting[0],
+        turnLockOn: () => act(async () => { lockSetting[1](true); }),
+        navigate: (name: string) => act(async () => { navRef.navigate(name); }),
+        receive: (link: string) => act(async () => { links.handleLinkReceived(link); }),
+        enterPin: () => act(async () => { await pinPad().props.onEntered(correctPin); }),
+        // Offered after five wrong PINs
+        forgetPin: async () => {
+            for (let i = 0; i < 5; i++) {
+                await act(async () => { await pinPad().props.onEntered('000000').catch(() => { }); });
+            }
+            await act(async () => { pinPad().props.onLogoutAndReset(); });
+            await act(async () => { device.action!(1); });
+        },
+        deleteAccount: () => act(async () => { deleteAccount(); }),
+        pressContinue: () => act(async () => { findAll(app.container, 'RoundButton').find((b) => b.props.title === 'common.continue')!.props.onPress(); }),
+        // As WalletSecurePasscodeComponent does when a wallet is created or imported
+        createWallet: () => act(async () => {
+            wallet.state = { addresses: [WALLET], selected: 0 };
+            navRef.reset({ index: 0, routes: [{ name: 'Home' }] });
+        })
+    };
+}
+
+beforeEach(() => {
+    resetDevice();
+    Object.values(stores).forEach((store) => store.clearAll());
+    wallet.state = { addresses: [WALLET], selected: 0 };
+    links.CachedLinking.setListener(() => null)();
+    opened.length = 0;
+});
+afterEach(async () => {
+    await unmount?.();
+    unmount = null;
+    await closeApp();
+});
+
+async function locked(route: string) {
+    const app = await launch(route === 'AppAuth' ? 'Home' : route);
+    await app.turnLockOn();
+    if (route === 'AppAuth') {
+        await app.navigate('AppAuth');
+    }
+    return app;
+}
+
+describe.each(['AppAuth', 'AppStartAuth'])('a link waiting for the PIN on %s', (route) => {
+    it('opens once after the PIN', async () => {
+        const app = await locked(route);
+        await app.receive(WALLET_LINK);
+        expect(opened).toEqual([]);
+        await app.enterPin();
+        expect(app.routes()).toEqual(['Home']);
+        expect(opened).toEqual(['swap']);
+        expect(links.CachedLinking.getLastLink()).toBeNull();
+    });
+
+    it('is not opened in the next wallet after the reset', async () => {
+        const app = await locked(route);
+        await app.receive(WALLET_LINK);
+        await app.forgetPin();
+        expect(app.routes()).toEqual(['Welcome']);
+        await app.createWallet();
+        expect(opened).toEqual([]);
+    });
+
+    it('keeps the dogs invitation: shown once, then opened in the new wallet', async () => {
+        const app = await locked(route);
+        await app.receive(DOGS_LINK);
+        await app.forgetPin();
+        expect(app.routes()).toEqual(['Welcome', 'DogsInvite']);
+        await app.pressContinue();
+        expect(app.routes()).toEqual(['Welcome']);
+        await app.createWallet();
+        expect(opened).toEqual(['dogs']);
+        expect(stores.storage.getBoolean('dogsRef')).toBe(true);
+        expect(links.CachedLinking.getLastLink()).toBeNull();
+    });
+});
+
+describe('the reset', () => {
+    it('keeps the link and the wallet when another screen refuses to close', async () => {
+        const app = await launch('Home');
+        await app.turnLockOn();
+        await app.navigate('Busy');
+        await app.navigate('AppAuth');
+        await app.receive(WALLET_LINK);
+        await app.forgetPin();
+        expect(app.routes()).toEqual(['Home', 'Busy', 'AppAuth']);
+        expect(device.alerts).toBe(1);
+        expect(wallet.state.addresses).toHaveLength(1);
+        expect(links.CachedLinking.getLastLink()).toBe(WALLET_LINK);
+    });
+
+    it('discards the pending link without applying a return strategy during reset', async () => {
+        const app = await locked('AppAuth');
+        await app.receive('https://tonhub.com/ton-connect?ret=back');
+        setReturnStrategy.mockClear();
+        await app.forgetPin();
+        expect(setReturnStrategy).not.toHaveBeenCalled();
+        expect(links.CachedLinking.getLastLink()).toBeNull();
+    });
+
+    it('leaves the lock setting off both in memory and on disk', async () => {
+        const app = await locked('AppAuth');
+        expect(app.lockSetting()).toBe(true);
+        await app.forgetPin();
+        const { getLockAppWithAuthState } = require('../engine/state/lockAppWithAuthState');
+        expect([app.lockSetting(), getLockAppWithAuthState()]).toEqual([false, false]);
+    });
+
+    it('does not drop a link received afterwards, before the next wallet exists', async () => {
+        const app = await locked('AppAuth');
+        await app.forgetPin();
+        await app.receive(WALLET_LINK);
+        await app.createWallet();
+        expect(opened).toEqual(['swap']);
+    });
+});
+
+describe('deleting the last account from settings', () => {
+    it('does not open its waiting link in the next wallet', async () => {
+        const app = await launch('Home');
+        await app.turnLockOn();
+        await app.receive(WALLET_LINK);
+        await app.deleteAccount();
+        expect(links.CachedLinking.getLastLink()).toBeNull();
+        expect(app.routes()).toEqual(['Welcome']);
+        await app.createWallet();
+        expect(opened).toEqual([]);
+    });
+});
+
+describe('the dogs invitation without a wallet', () => {
+    it('is shown once, and Continue leads to Welcome', async () => {
+        wallet.state = { addresses: [], selected: -1 };
+        links.handleLinkReceived(DOGS_LINK);
+        const app = await launch('Welcome');
+        expect(app.routes()).toEqual(['Welcome', 'DogsInvite']);
+        await app.pressContinue();
+        expect(app.routes()).toEqual(['Welcome']);
+        await app.createWallet();
+        expect(opened).toEqual(['dogs']);
+    });
+});

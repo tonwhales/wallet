@@ -1,0 +1,36 @@
+opt_out_usage
+default_platform(:android)
+
+PACKAGE_NAMES = {
+  "netmain" => "com.tonhub.wallet",
+  "nettest" => "com.tonhub.wallet.testnet",
+}.freeze
+
+platform :android do
+  desc "Upload a signed AAB to a Play testing track (internal by default)"
+  lane :upload do |options|
+    flavor = options.fetch(:flavor, "netmain")
+    package_name = PACKAGE_NAMES.fetch(flavor) { UI.user_error!("Unknown flavor: #{flavor}") }
+    track = options.fetch(:track, "internal")
+    unless %w[internal alpha beta].include?(track)
+      UI.user_error!("Use a testing track: internal, alpha, or beta")
+    end
+
+    upload_to_play_store(
+      package_name: package_name,
+      track: track,
+      aab: File.expand_path("../app/build/outputs/bundle/#{flavor}Release/app-#{flavor}-release.aab", __dir__),
+      release_status: "completed",
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+  end
+
+  desc "Check that the Play service account key can authenticate"
+  lane :validate_key do
+    validate_play_store_json_key(json_key: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON_FILE"))
+  end
+end

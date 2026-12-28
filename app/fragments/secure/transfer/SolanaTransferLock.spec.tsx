@@ -100,6 +100,27 @@ describe.each([
         };
     }
 
+    it('shows only status actions after an uncertain submission and returns without signing again', async () => {
+        const { UncertainPayment } = require('../../../engine/solana/paymentJournal');
+        const alert = jest.spyOn(require('react-native').Alert, 'alert');
+        try {
+            const reply = jest.fn();
+            const screen = await launch(reply);
+            await screen.press();
+            await act(async () => { failures[0](new UncertainPayment({ signature: 'original' }, true)); });
+            expect(reply.mock.calls).toEqual([[false, null, true]]);
+            const [title, , actions] = alert.mock.calls[0] as [string, string, any[]];
+            expect(title).toBe('solana.checkingPayment');
+            expect(actions.map(action => action.text)).toEqual(['common.done', 'solana.viewPayment']);
+            await act(async () => { actions[0].onPress(); });
+            expect(screen.names()).toEqual(routes);
+            expect(sends).toHaveLength(1);
+            expect(reply).toHaveBeenCalledTimes(1);
+        } finally {
+            alert.mockRestore();
+        }
+    });
+
     it.each(['locked', 'link after unlock', 'link without lock'])('finishes once with %s', async scenario => {
         const { app, button, names, open, navRef } = await launch();
         const confirm = button().props.onPress;

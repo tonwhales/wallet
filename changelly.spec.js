@@ -41,24 +41,29 @@ const empty = () => ({});
 const identity = x => x;
 const order = status => ({ id: 'fixture', fromCurrency: 'ton', toCurrency: 'sol', status });
 let route, root, client;
+let wallet;
+const useCurrentAddress = () => ({ tonAddressString: wallet });
+const queries = load('engine/queries.ts');
+let pressRow;
 const imports = {
+    '../../engine/queries': queries,
     '@ton/core': {},
     '@tanstack/react-query': query,
-    'react-native': { View: children, ScrollView: children, Pressable: children,
+    'react-native': { View: children, ScrollView: children, Pressable: props => { pressRow = props.onPress; return props.children; },
         KeyboardAvoidingView: children, Text: Label, Platform: { select: empty } },
     'react-native-safe-area-context': { useSafeAreaInsets: empty },
     'expo-status-bar': { StatusBar: () => null },
     '../../fragment': { fragment: identity },
     '../../i18n/t': { t: key => key.split('.').reduce((s, k) => s[k], ru) },
     '../../utils/useParams': { useParams: () => route },
-    '../../utils/useTypedNavigation': { useTypedNavigation: empty },
+    '../../utils/useTypedNavigation': { useTypedNavigation: () => ({ navigateChangellyOrder: params => { route = params; } }) },
     '../../utils/holders/humanize': { humanizeNumber: identity, humanizeNumberAdaptive: identity, addSpaceSeparators: identity },
     '../../utils/ton/address': { isTonAddress: () => false },
     '../../utils/shortAddress': { shortAddress: () => '' },
     '../../utils/solana/address': {}, '../../utils/withDecimals': {},
     '../../secure/KnownWallets': { useKnownWallets: empty },
     '../../engine/hooks': { useTheme: empty, useAppState: empty, useNetwork: empty, useSupport: empty,
-        useWalletsSettings: () => [], useBounceableWalletFormat: () => [], useCurrentAddress: empty, useSolanaToken: empty },
+        useWalletsSettings: () => [], useBounceableWalletFormat: () => [], useCurrentAddress, useSolanaToken: empty },
     '../../engine/hooks/theme/useTheme': { useTheme: empty },
     '../../engine/hooks/changelly/useChangellyEvents': { useChangellyEvents: empty },
     '../../engine/hooks/changelly/useResolveChangellyTransaction': { useResolveChangellyTransaction: empty },
@@ -77,11 +82,21 @@ const imports = {
 };
 const { ChangellyOrderFragment } = load('fragments/integrations/ChangellyOrderFragment.tsx', imports);
 const { OrderItemView } = load('components/orders/OrderItemView.tsx', imports);
+const list = jest.fn();
+const transactions = load('engine/hooks/changelly/useChangellyTransactions.ts', {
+    '@tanstack/react-query': query, '../../queries': queries, '../../utils/orders': imports['../../engine/utils/orders'], '../appstate': { useCurrentAddress },
+    './useChangellyEvents': { useChangellyEvents: () => ({ removeObsoleteEvents: jest.fn() }) },
+    '../../api/changelly/fetchChangellyUserTransactions': { fetchChangellyUserTransactions: list },
+});
+const { OrdersList } = load('components/orders/OrdersList.tsx', {
+    ...imports, './OrderItemView': { OrderItemView }, '../../engine/hooks/changelly/useChangellyTransactions': transactions,
+});
 const tick = ms => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
 const render = element => act(async () => { root.render(h(query.QueryClientProvider, { client }, element)); });
 
 beforeEach(() => {
     jest.useFakeTimers();
+    wallet = 'wallet';
     route = { changellyTransaction: order('hold'), isAfterCreation: true };
     details.mockReset().mockResolvedValue(order('hold'));
     client = new query.QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -92,6 +107,7 @@ beforeEach(() => {
 afterEach(() => {
     act(() => root.unmount());
     client.clear();
+    query.onlineManager.setOnline(true);
     jest.useRealTimers();
 });
 
@@ -145,3 +161,128 @@ test('held route with stale waiting cache', async () => {
     await render(h(ChangellyOrderFragment));
     expectHeld();
 });
+
+test.each([
+    ['finished', 'success', 0], ['failed', 'failure', 0],
+    ['finished', 'success', 5000], ['failed', 'failure', 5000],
+])('return and reopen offline after %s (%s), delay %i ms', async (status, key, delay) => {
+    list.mockReset().mockResolvedValue({ ok: true, data: [order('hold')] });
+    const screen = open => h(require('react').Fragment, null, h(OrdersList), open && h(ChangellyOrderFragment));
+    await render(screen(false));
+    await tick(10);
+    expect(labels()).toContain(ru.order.underReview);
+    pressRow();
+    await render(screen(true));
+    await tick(10);
+    expectHeld();
+    details.mockResolvedValue(order(status));
+    await tick(5000);
+    expect(labels()).toContain(ru.order.info.title[key]);
+    await tick(delay);
+    expect(list).toHaveBeenCalledTimes(delay ? 3 : 2);
+    query.onlineManager.setOnline(false);
+    await render(screen(false));
+    await tick(10);
+    const row = labels().includes(ru.order.info.status[key]);
+    expect(client.getQueryData(['changelly', 'transaction', 'fixture'])).toBeUndefined();
+    pressRow();
+    await render(screen(true));
+    await tick(5001);
+    expect(details).toHaveBeenCalledTimes(2);
+    expect({ row, route: route.changellyTransaction.status, reopened: labels().includes(ru.order.info.title[key]) })
+        .toEqual({ row: true, route: status, reopened: true });
+});
+
+test.each([['finished', 'success'], ['failed', 'failure']])('offline %s route with cached hold', async (status, key) => {
+    query.onlineManager.setOnline(false);
+    route = { changellyTransaction: order(status) };
+    client.setQueryData(['changelly', 'transaction', 'fixture'], order('hold'));
+    await render(h(ChangellyOrderFragment));
+    expect(details).not.toHaveBeenCalled();
+    expect(labels()).toContain(ru.order.info.title[key]);
+});
+
+test.each(['finished', 'failed'])('late %s after wallet switch and older list response', async status => {
+    const first = queries.Queries.Changelly(wallet).Transactions();
+    const second = queries.Queries.Changelly('other').Transactions();
+    const sibling = { ...order('waiting'), id: 'sibling' };
+    const unrelated = { ...order('sending'), id: 'unrelated' };
+    client.setQueryData(first, [order('hold'), sibling]);
+    let resolveList, resolveDetail;
+    list.mockReset().mockImplementationOnce(() => new Promise(resolve => { resolveList = resolve; }))
+        .mockResolvedValue({ ok: true, data: [unrelated] });
+    details.mockImplementation(() => new Promise(resolve => { resolveDetail = resolve; }));
+    const screen = () => h(require('react').Fragment, null,
+        h(OrdersList, { key: wallet }), h(ChangellyOrderFragment));
+    await render(screen());
+    expectHeld();
+    wallet = 'other';
+    await render(screen());
+    await tick(10);
+    expect(list.mock.calls.map(([params]) => params.wallet.ton)).toEqual(['wallet', 'other']);
+    expect(client.getQueryData(second)).toEqual([unrelated]);
+    resolveDetail(order(status));
+    await tick(10);
+    expect(client.getQueryData(second)).toEqual([unrelated]);
+    expect(client.getQueryData(first)).toEqual([order(status), sibling]);
+    const progressed = { ...sibling, status: 'confirming' };
+    resolveList({ ok: true, data: [progressed, order('hold')] });
+    await tick(10);
+    expect(client.getQueryData(first)).toEqual([progressed, order(status)]);
+    expect(client.getQueryData(second)).toEqual([unrelated]);
+});
+
+test.each([['hold', 'new'], ['hold', 'waiting'], ['waiting', 'waiting']])(
+    'list %s, detail hold, stale %s poll cannot restore Send offline', async (start, stale) => {
+        list.mockReset().mockResolvedValueOnce({ ok: true, data: [order(start)] })
+            .mockResolvedValue({ ok: true, data: [order(stale)] });
+        const screen = open => h(require('react').Fragment, null, h(OrdersList), open && h(ChangellyOrderFragment));
+        await render(screen(false));
+        await tick(10);
+        pressRow();
+        await render(screen(true));
+        await tick(10);
+        expectHeld();
+        await tick(5000);
+        expect(list).toHaveBeenCalledTimes(2);
+        expectHeld();
+        query.onlineManager.setOnline(false);
+        await render(screen(false));
+        await tick(10);
+        expect(client.getQueryData(['changelly', 'transaction', 'fixture'])).toBeUndefined();
+        pressRow();
+        await render(null);
+        await tick(10);
+        expect(client.getQueryData(queries.Queries.Changelly(wallet).Transactions())).toBeUndefined();
+        await render(h(ChangellyOrderFragment));
+        await tick(10);
+        expect(details).toHaveBeenCalledTimes(2);
+        expect({ route: route.changellyTransaction.status, send: labels().includes(ru.common.send) })
+            .toEqual({ route: 'hold', send: false });
+        expectHeld();
+    }
+);
+
+test.each([['waiting', 'finished', 'success'], ['new', 'failed', 'failure']])(
+    'mounted waiting route ignores stale %s after hold and reaches %s', async (stale, final, key) => {
+        route = { changellyTransaction: order('waiting') };
+        details.mockResolvedValueOnce(order('waiting')).mockResolvedValueOnce(order('hold'))
+            .mockResolvedValueOnce(order(stale)).mockResolvedValueOnce(order('confirming'))
+            .mockResolvedValueOnce(order(final));
+        await render(h(ChangellyOrderFragment));
+        await tick(10);
+        expect(labels()).toContain(ru.common.send);
+        await tick(5000);
+        expectHeld();
+        await tick(5000);
+        expect(labels()).not.toContain(ru.common.send);
+        expectHeld();
+        await tick(5000);
+        expect(labels()).toContain(ru.order.info.title.pending);
+        expect(labels()).not.toContain(ru.common.send);
+        await tick(5000);
+        expect(labels()).toContain(ru.order.info.title[key]);
+        await tick(10000);
+        expect(details).toHaveBeenCalledTimes(5);
+    }
+);

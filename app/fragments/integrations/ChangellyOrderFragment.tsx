@@ -23,7 +23,8 @@ import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { OrderCloseModal } from "../../components/orders/OrderCloseModal";
 import { useParams } from "../../utils/useParams";
 import { ChangellyTransactionModel } from "../../engine/api/changelly/fetchChangellyUserTransactions";
-import { useQuery } from "@tanstack/react-query";
+import { Queries } from "../../engine/queries";
+import { replaceEqualDeep, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchChangellyTransactionDetails } from "../../engine/api/changelly/fetchChangellyTransactionDetails";
 import { getOrderState, shouldRefreshOrder } from "../../engine/utils/orders";
 import { useResolveChangellyTransaction } from "../../engine/hooks/changelly/useResolveChangellyTransaction";
@@ -54,23 +55,42 @@ export const ChangellyOrderFragment = fragment(() => {
     const [bounceableFormat] = useBounceableWalletFormat()
     const orderCloseModalRef = useRef<BottomSheetModal>(null);
     const { changellyEvents, saveChangellyEvents } = useChangellyEvents()
-    const { tonAddress, solanaAddress, isLedger } = useCurrentAddress()
+    const { tonAddress, tonAddressString, solanaAddress, isLedger } = useCurrentAddress()
     const specialJetton = useSpecialJetton(tonAddress);
     const token = useSolanaToken(solanaAddress!, SOLANA_USDC_MINT_MAINNET);
     const { onSupport } = useSupport();
     
     const { changellyTransaction, isAfterCreation } = useParams<ChangellyOrderFragmentParams>()
+    const client = useQueryClient();
+    // The active wallet can change while this order is still open.
+    const orderWallet = useRef(tonAddressString).current;
     const { data } = useQuery({
         queryKey: ['changelly', 'transaction', changellyTransaction.id],
         queryFn: () => fetchChangellyTransactionDetails({ transactionId: changellyTransaction.id }),
         initialData: changellyTransaction,
+        structuralSharing: (previous, incoming) => {
+            if (previous?.status === 'hold' && getOrderState(incoming.status).isInitial) return previous;
+            return replaceEqualDeep(previous, incoming);
+        },
+        onSuccess: updated => {
+            if (!orderWallet || (updated.status !== 'hold' && shouldRefreshOrder(updated.status))) return;
+            client.setQueryData<ChangellyTransactionModel[]>(Queries.Changelly(orderWallet).Transactions(),
+                orders => {
+                    const current = orders?.find(item => item.id === updated.id);
+                    if (!current || !shouldRefreshOrder(current.status)) return;
+                    if (updated.status === 'hold' && !getOrderState(current.status).isInitial) return;
+                    return orders?.map(item => item === current ? updated : item);
+                }
+            );
+        },
         enabled: shouldRefreshOrder(changellyTransaction.status),
         refetchInterval: data => data && shouldRefreshOrder(data.status) ? 5000 : false,
         refetchOnWindowFocus: query => !!query.state.data && shouldRefreshOrder(query.state.data.status),
         cacheTime: 0,
     });
     // A cached payment prompt must not override a held route, even if refresh fails.
-    const order = changellyTransaction.status === 'hold' && getOrderState(data.status).isInitial
+    const preferFinalRoute = !shouldRefreshOrder(changellyTransaction.status) && shouldRefreshOrder(data.status);
+    const order = preferFinalRoute || (changellyTransaction.status === 'hold' && getOrderState(data.status).isInitial)
         ? changellyTransaction
         : data;
     const { amountExpectedFrom,

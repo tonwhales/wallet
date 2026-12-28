@@ -2,7 +2,7 @@ import { parseTransactionInstructions } from "../../../utils/solana/parseInstruc
 import { useRegisterPendingSolana, useSolanaClients, useSolanaSelectedAccount, useTheme } from "../../../engine/hooks";
 import { useKeysAuth } from "../../../components/secure/AuthWalletKeys";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
-import { leaveAfterSend } from "../transfer/transferRequest";
+import { leaveWhenFocused, SolanaSubmission } from "../transfer/transferCompletion";
 import { PublicKey, Transaction, VersionedTransaction } from "@solana/web3.js";
 import { Alert, ScrollView, View } from "react-native";
 import { TransferInstructionView } from "../../solana/transfer/components/TransferInstructionView";
@@ -43,49 +43,56 @@ export const TransferInstructions = (params: TransferInstructionsProps) => {
 
     const registerPending = useRegisterPendingSolana(solanaAddress);
 
-    const ref = useRef<string | null>(null);
-
+    const submission = useRef(new SolanaSubmission()).current;
     const doSend = useCallback(async () => {
         try {
-            const pending = isVersioned
-                ? await signAndSendSolanaVersionedTransaction({
+            const pending = await submission.submit(() => isVersioned
+                ? signAndSendSolanaVersionedTransaction({
                     solanaClients,
                     theme,
                     authContext,
                     transaction: transaction as VersionedTransaction
                 })
-                : await signAndSendSolanaTransaction({
+                : signAndSendSolanaTransaction({
                     solanaClients,
                     theme,
                     authContext,
                     transaction: transaction as Transaction
-                });
-            ref.current = pending.id;
+                }));
+            if (!pending) {
+                return;
+            }
             registerPending({ ...pending, id: pending.base58Signature });
             callback?.(true, pending.id);
         } catch (error) {
-            Alert.alert(
-                t('transfer.solana.error.title'),
-                (error as Error).message,
-                [
-                    {
-                        text: t('common.ok'),
-                        onPress: () => {
-                            navigation.goBack();
+            if (submission.sent) {
+                warn('Failed to process a successful Solana transfer');
+            } else {
+                Alert.alert(
+                    t('transfer.solana.error.title'),
+                    (error as Error).message,
+                    [
+                        {
+                            text: t('common.ok'),
+                            onPress: () => {
+                                navigation.goBack();
+                            }
                         }
-                    }
-                ]
-            );
-            return;
+                    ]
+                );
+                return;
+            }
         }
-        leaveAfterSend(navigation, navigation.goBack);
-    }, [theme, authContext, transaction, isVersioned, solanaAddress, navigation, registerPending, callback]);
+        leaveWhenFocused(navigation);
+    }, [submission, theme, authContext, transaction, isVersioned, solanaAddress, navigation, registerPending, callback]);
 
     useEffect(() => {
         return () => {
-            callback?.(!!ref.current, ref.current);
+            if (!submission.sent) {
+                callback?.(false, null);
+            }
         }
-    }, []);
+    }, [submission]);
 
     return (
         <View style={{ flexGrow: 1 }}>

@@ -6,12 +6,13 @@ import { StatusBar } from "expo-status-bar";
 import { ScreenHeader } from "../../../components/ScreenHeader";
 import { useSolanaClients, useSolanaSelectedAccount, useSolanaToken, useTheme, useRegisterPendingSolana, useSolanaTransactionFromOrder, useCurrentAddress, useNetwork, useForcedAvatarType } from "../../../engine/hooks";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
-import { leaveAfterSend } from "./transferRequest";
+import { leaveWhenFocused, SolanaSubmission } from "./transferCompletion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ItemGroup } from "../../../components/ItemGroup";
 import { Typography } from "../../../components/styles";
 import { t } from "../../../i18n/t";
-import { useCallback, useMemo } from "react";
+import { useCallback, useRef } from "react";
+import { warn } from "../../../utils/log";
 import { copyText } from "../../../utils/copyText";
 import { ToastDuration, useToaster } from "../../../components/toast/ToastProvider";
 import { RoundButton } from "../../../components/RoundButton";
@@ -63,15 +64,19 @@ const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, sig
     const amount = token ? fromBnWithDecimals(order.amount, token.decimals) : fromNano(order.amount);
     const amountText = amount + ' ' + (token?.symbol ?? 'SOL');
 
+    const submission = useRef(new SolanaSubmission()).current;
     const doSend = useCallback(async () => {
         try {
-            const pending = await signAndSendSolanaOrder({
+            const pending = await submission.submit(() => signAndSendSolanaOrder({
                 solanaClients,
                 theme,
                 authContext,
                 order,
                 sender: solanaAddress
-            });
+            }));
+            if (!pending) {
+                return;
+            }
 
             if (!isTestnet) {
                 trackMaestraSent({
@@ -86,23 +91,27 @@ const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, sig
             registerPending(pending);
             callback?.(true, pending.id);
         } catch (error) {
-            Alert.alert(
-                t('transfer.solana.error.title'),
-                (error as Error).message,
-                [
-                    {
-                        text: t('common.ok'),
-                        onPress: () => {
-                            navigation.goBack();
+            if (submission.sent) {
+                warn('Failed to process a successful Solana transfer');
+            } else {
+                Alert.alert(
+                    t('transfer.solana.error.title'),
+                    (error as Error).message,
+                    [
+                        {
+                            text: t('common.ok'),
+                            onPress: () => {
+                                navigation.goBack();
+                            }
                         }
-                    }
-                ]
-            );
-            return;
+                    ]
+                );
+                return;
+            }
         }
         // Reset stack to root
-        leaveAfterSend(navigation, navigation.popToTop);
-    }, [theme, authContext, order, solanaAddress, navigation, registerPending, callback]);
+        leaveWhenFocused(navigation, navigation.popToTop);
+    }, [submission, theme, authContext, order, solanaAddress, navigation, registerPending, callback]);
 
     return (
         <View style={{ flexGrow: 1 }}>

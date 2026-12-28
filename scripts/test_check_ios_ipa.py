@@ -83,6 +83,13 @@ class CheckIpaTest(unittest.TestCase):
             {"Name": "Sample", **values}) + b"\x00signature"
 
     def sign(self, path, entitlements=None, **changes):
+        if path in (APP, UI, NON_UI):
+            bundle = plistlib.loads(self.files[f"{path}/Info.plist"])["CFBundleIdentifier"]
+            groups = ["group.4CFQ3FG324.com.tonhub.app"]
+            if path == APP:
+                groups.append("group.cloud.Mindbox.com.tonhub.app")
+            entitlements = {"application-identifier": f"4CFQ3FG324.{bundle}",
+                            "com.apple.security.application-groups": groups, **(entitlements or {})}
         code = path if path.endswith(".dylib") else f"{path}/code"
         self.files.setdefault(code, b"code of " + path.encode())
         self.signatures[path] = {"digest": hashlib.sha256(self.files[code]).hexdigest(),
@@ -115,6 +122,24 @@ class CheckIpaTest(unittest.TestCase):
         status, output = self.check()
         self.assertEqual(status, 0, output)
         self.assertIn("1.2.3 (45), 2 extensions, 2 embedded libraries, SHA-256 ", output)
+
+    def test_rejects_incompatible_signed_identity(self):
+        for bundle in (APP, UI, NON_UI):
+            ent = self.signatures[bundle]["entitlements"]
+            for key, value in (("application-identifier", "OTHER.com.example"),
+                               ("keychain-access-groups", ["OTHER.com.example"]),
+                               ("keychain-access-groups", []),
+                               ("com.apple.security.application-groups", []),
+                               ("com.apple.security.application-groups", "not a list")):
+                with self.subTest(bundle=bundle, key=key, value=value):
+                    with mock.patch.dict(ent, {key: value}):
+                        self.assertRejected(key)
+
+    def test_accepts_explicit_default_keychain_group(self):
+        for bundle in (APP, UI, NON_UI):
+            ent = self.signatures[bundle]["entitlements"]
+            ent["keychain-access-groups"] = [ent["application-identifier"]]
+        self.assertEqual(self.check()[0], 0)
 
     def test_rejects_version_mismatches(self):
         self.assertRejected("Tonhub.app: CFBundleVersion is '45', expected '46'", build="46")

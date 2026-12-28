@@ -135,7 +135,8 @@ jest.doMock('../../../secure/KnownWallets', () => ({ useKnownWallets: () => ({})
 jest.doMock('../../../analytics/mixpanel', () => ({ MixpanelEvent: {}, trackEvent: () => { } }));
 jest.doMock('../../../analytics/appsflyer', () => ({ AppsFlyerEvent: {}, trackAppsFlyerEvent: () => { } }));
 jest.doMock('../../../analytics/maestra', () => ({ trackMaestraSent: () => { } }));
-jest.doMock('../../../modules/Minimizer', () => ({}));
+const returnToApp = jest.fn();
+jest.doMock('../../../modules/Minimizer', () => ({ goBack: returnToApp }));
 jest.doMock('../../../utils/copyText', () => ({}));
 jest.doMock('../../../utils/solana/address', () => ({ solanaAddressFromPublicKey: () => 'none' }));
 jest.doMock('../../../components/WebViewPreloaderContext', () => ({ useWebViewPreloader: () => ({ clearWebViewLocalStorage: () => { } }) }));
@@ -823,4 +824,44 @@ describe('successful transfers covered by the app lock', () => {
         expect(app.routes()).toEqual(routes);
         expect(sent).toHaveLength(1);
     });
+});
+
+it.each([[0, A], [0, B], [1, A], [1, B]])('preserves the link when delivery follows unlock (back=%i, account=%i)', async (back, account) => {
+    network = 'held';
+    const app = await launch();
+    await app.openTransfer(back ? {
+        back, callback: jest.fn(),
+        request: { owner: { account: address(A).toString() }, from: '', id: '9', appUrl: URL }
+    } : {});
+    await app.confirm();
+    await app.lock();
+    await app.enterPin();
+    await app.openChangellyLink(account);
+    expect(app.routes()).toEqual(['Home', 'Transfer', 'ChangellyOrder']);
+    await app.deliver();
+    expect(sent).toHaveLength(1);
+    expect(app.routes()).toEqual(['Home', 'Transfer', 'ChangellyOrder']);
+    await app.goBack();
+    expect(app.routes()).toEqual(['Home']);
+});
+
+it.each([1, 2])('defers returning to another app until the transfer is focused (%i)', async count => {
+    returnToApp.mockClear();
+    network = 'held';
+    const app = await launch();
+    const messages = [8, 7].slice(0, count).map(id => ({
+        target: address(id).toString(), amount: 1000n, amountAll: false, payload: null, stateInit: null
+    }));
+    await app.openTransfer({ order: { type: 'order', messages }, source: { type: 'tonconnect', returnStrategy: 'back' } });
+    const confirm = app.confirmAction();
+    await app.confirm();
+    await app.openChangellyLink(A);
+    await app.deliver();
+    expect(returnToApp).not.toHaveBeenCalled();
+    await act(async () => { void confirm(); });
+    await app.deliver();
+    expect(sent).toHaveLength(1);
+    await app.goBack();
+    expect(returnToApp).toHaveBeenCalledTimes(1);
+    expect(app.routes()).toEqual(['Home']);
 });

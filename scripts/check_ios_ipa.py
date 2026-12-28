@@ -92,6 +92,20 @@ def check_bundle(bundle, version, build, is_app):
     for key, expected in (("CFBundleShortVersionString", version), ("CFBundleVersion", build)):
         if info.get(key) != expected:
             errors.append(f"{key} is {info.get(key)!r}, expected {expected!r}")
+    # Release targets use the default keychain group. An absent entitlement
+    # falls back to the signed application identifier. An explicit list must
+    # preserve the same default and must not introduce shared keychain access.
+    identifier = f"{TEAM}.{info.get('CFBundleIdentifier')}"
+    if entitlements.get("application-identifier") != identifier:
+        errors.append("unexpected application-identifier")
+    if entitlements.get("keychain-access-groups", [identifier]) != [identifier]:
+        errors.append("unexpected keychain-access-groups")
+    groups = [f"group.{TEAM}.{APP_ID}"]
+    if is_app:
+        groups.append(f"group.cloud.Mindbox.{APP_ID}")
+    actual = entitlements.get("com.apple.security.application-groups")
+    if not isinstance(actual, list) or not all(isinstance(g, str) for g in actual) or sorted(actual) != sorted(groups):
+        errors.append("unexpected com.apple.security.application-groups")
     if entitlements.get("get-task-allow"):
         errors.append("get-task-allow is enabled")
     aps = entitlements.get("aps-environment")

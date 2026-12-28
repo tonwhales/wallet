@@ -2,7 +2,6 @@ import { getCurrentAddressNullable } from '../../../storage/appState';
 import type { remoteTransfer, TransferStatus } from '../../../engine/tonconnect/transferHistory';
 import { Address, Cell } from '@ton/core';
 import { RequestOwner } from '../../../engine/tonconnect/requestOwner';
-import { TypedNavigation } from '../../../utils/useTypedNavigation';
 
 // A request of an app behind a transfer. Transfers the user starts in the wallet have none
 export type TransferRequest = {
@@ -30,31 +29,7 @@ export function isOwnerSelected(request: TransferRequest) {
     return !!current && !request.from && !!request.isCurrentDocument && Address.parse(request.owner.account).equals(current.address);
 }
 
-// Going back closes the top screen, which may be the lock or one opened by a link
-export function leaveWhenFocused(navigation: TypedNavigation) {
-    if (navigation.base.isFocused()) {
-        navigation.goBack();
-        return;
-    }
-    onNextFocus(navigation, navigation.goBack);
-}
-
-// AppAuth blocks stack changes until unlock. Retry only when this transfer
-// regains focus so we never dismiss a link opened during authentication.
-export function leaveAfterSend(navigation: TypedNavigation, leave: () => void) {
-    if (navigation.base.getState().routes.some((route: { name: string }) => route.name === 'AppAuth')) {
-        onNextFocus(navigation, leave);
-    } else {
-        leave();
-    }
-}
-
-function onNextFocus(navigation: TypedNavigation, leave: () => void) {
-    const unsubscribe = navigation.base.addListener('focus', () => {
-        unsubscribe();
-        leave();
-    });
-}
+export { leaveWhenFocused, leaveWhenFocused as leaveAfterSend } from './transferCompletion';
 
 type State = 'open' | 'approving' | 'sending' | 'answered';
 

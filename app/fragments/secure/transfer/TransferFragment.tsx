@@ -245,7 +245,7 @@ const TransferLoader = memo(() => {
     // Auto-cancel job on unmount
     useEffect(() => {
         const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
-            if (!params.source || !params.source.returnStrategy) {
+            if (!navigation.base.isFocused() || !params.source || !params.source.returnStrategy) {
                 return false;
             }
 

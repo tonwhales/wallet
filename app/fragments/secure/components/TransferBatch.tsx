@@ -423,14 +423,10 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
         if (props.source?.type === 'tonconnect' && !!props.source?.returnStrategy) {
             const returnStrategy = props.source?.returnStrategy;
 
-            // close modal
-            leaveAfterSend(navigation, navigation.goBack);
-
-            // resolve return strategy
-            if (!!returnStrategy) {
+            leaveAfterSend(navigation, () => {
+                navigation.goBack();
                 handleReturnStrategy(returnStrategy);
-            }
-
+            });
             return;
         }
 
@@ -446,17 +442,17 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
         });
     }, [registerPending]);
 
+    const sending = useRef(false);
     const doSend = useCallback(async () => {
-        if (!guard) {
-            return send();
-        }
-        if (!guard.start()) {
+        if (sending.current || success.current || (guard && !guard.start())) {
             return;
         }
+        sending.current = true;
         try {
             await send();
         } finally {
-            guard.stop();
+            sending.current = false;
+            guard?.stop();
         }
     }, [send, guard]);
 

@@ -238,7 +238,12 @@ export const DeleteAccountFragment = fragment(() => {
 
                 if (!isOriginal() || !contract.address.equals(selected.address)) return reset();
                 // Sending transaction
-                await backoff('delete_account', () => client.sendMessage(msg.toBoc({ idx: false })));
+                const dispatched = await backoff('delete_account', async () => {
+                    if (!isOriginal()) return false;
+                    await client.sendMessage(msg.toBoc({ idx: false }));
+                    return true;
+                });
+                if (!dispatched) return reset();
 
                 while (!ended && mounted.current) {
                     let s = await backoff('seqno', async () => fetchSeqno(client, await getLastBlock(), selected!.address));

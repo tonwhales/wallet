@@ -365,6 +365,23 @@ describe('DeleteAccount completion', () => {
         expect(wallet.state.addresses).toEqual([A, B]);
     });
 
+
+    it.each(['dismiss', 'switch', 'stay'])('checks the original account before retry after %s', async mode => {
+        const app = await start(true);
+        sendMessage.mockRejectedValueOnce(new Error('offline'));
+        await app.confirm();
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+        if (mode === 'dismiss') {
+            await act(async () => { device.pressBack!(); });
+            expect(app.routes()).toEqual(['Home']);
+        } else if (mode === 'switch') {
+            wallet.state.selected = 1;
+        }
+        await act(async () => { await advanceClock(8100); });
+        expect(sendMessage).toHaveBeenCalledTimes(mode === 'stay' ? 2 : 1);
+        if (mode !== 'stay') expect(wallet.state.addresses).toEqual([A, B]);
+    });
+
     it('ignores repeated confirmation', async () => {
         const app = await start(true);
         await app.confirm();

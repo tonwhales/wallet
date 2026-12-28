@@ -1378,6 +1378,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "youGet": "Ви отримуєте",
         "closeOrder": "Закрити замовлення",
         "deposit": "Депозит",
+        "underReview": "На перевірці",
+        "reviewDescription": "Changelly перевіряє ваш переказ. Дочекайтеся результату й не надсилайте кошти повторно.",
         "waitingForTransfer": "Очікування переказу",
         "chooseCrypto": "Оберіть криптовалюту",
         "chooseAsset": "Оберіть актив, який хочете отримати:",

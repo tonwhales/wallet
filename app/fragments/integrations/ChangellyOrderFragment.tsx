@@ -23,7 +23,9 @@ import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { OrderCloseModal } from "../../components/orders/OrderCloseModal";
 import { useParams } from "../../utils/useParams";
 import { ChangellyTransactionModel } from "../../engine/api/changelly/fetchChangellyUserTransactions";
-import { getOrderState } from "../../engine/utils/orders";
+import { useQuery } from "@tanstack/react-query";
+import { fetchChangellyTransactionDetails } from "../../engine/api/changelly/fetchChangellyTransactionDetails";
+import { getOrderState, shouldRefreshOrder } from "../../engine/utils/orders";
 import { useResolveChangellyTransaction } from "../../engine/hooks/changelly/useResolveChangellyTransaction";
 import { useSpecialJetton } from "../../engine/hooks/jettons/useSpecialJetton";
 import { toBnWithDecimals } from "../../utils/withDecimals";
@@ -58,6 +60,15 @@ export const ChangellyOrderFragment = fragment(() => {
     const { onSupport } = useSupport();
     
     const { changellyTransaction, isAfterCreation } = useParams<ChangellyOrderFragmentParams>()
+    const { data: order } = useQuery({
+        queryKey: ['changelly', 'transaction', changellyTransaction.id],
+        queryFn: () => fetchChangellyTransactionDetails({ transactionId: changellyTransaction.id }),
+        initialData: changellyTransaction,
+        enabled: shouldRefreshOrder(changellyTransaction.status),
+        refetchInterval: data => data && shouldRefreshOrder(data.status) ? 5000 : false,
+        refetchOnWindowFocus: query => !!query.state.data && shouldRefreshOrder(query.state.data.status),
+        cacheTime: 0,
+    });
     const { amountExpectedFrom,
         fromCurrency,
         network,
@@ -71,9 +82,9 @@ export const ChangellyOrderFragment = fragment(() => {
         status,
         error,
         id: transactionId
-    } = changellyTransaction
+    } = order
     const { mutate: resolveChangellyTransaction, isSuccess: isTransactionResolved, isLoading: isResolvingTransaction } = useResolveChangellyTransaction();
-    const { isInitial, isPending, isSuccess, isFailure } = getOrderState(status);
+    const { isInitial, isPending, isUnderReview, isSuccess, isFailure } = getOrderState(status);
     const isDepositFromTonhubDone = changellyEvents?.[transactionId]?.isDepositFromTonhubDone
 
     const amount = amountExpectedFrom ?? '0'
@@ -121,6 +132,7 @@ export const ChangellyOrderFragment = fragment(() => {
     }, [payoutAddress, isTestnet, appState.addresses, walletsSettings, knownWallets]);
 
     const orderTitle = (() => {
+        if (isUnderReview) return t('order.underReview');
         if (isPending) return t('order.info.title.pending');
         if (isSuccess) return t('order.info.title.success');
         if (isFailure) return t('order.info.title.failure');
@@ -128,6 +140,7 @@ export const ChangellyOrderFragment = fragment(() => {
     })();
 
     const orderDescription = (() => {
+        if (isUnderReview) return t('order.reviewDescription');
         if (isPending) return t('order.info.description.pending');
         if (isSuccess) return t('order.info.description.success');
         if (isFailure) {
@@ -257,20 +270,22 @@ export const ChangellyOrderFragment = fragment(() => {
                     {orderDescription}
                 </Text>
                 <View style={{ backgroundColor: theme.surfaceOnElevation, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 20, gap: 16, marginTop: 16 }}>
-                    <OrderInfoRich
-                        title={t('order.amount')}
-                        value={amountDisplayValue}
-                        tag={originBlockchainTag}
-                        valueType="medium"
-                        withCopy
-                        copyMessage={t('order.info.notifications.amountCopiedSuccess')}
-                    />
-                    <OrderInfoRich
-                        title={t('order.address')}
-                        value={targetAddressDisplayValue}
-                        withCopy
-                        copyMessage={t('order.info.notifications.payAddressCopiedSuccess')}
-                    />
+                    {!isUnderReview && <>
+                        <OrderInfoRich
+                            title={t('order.amount')}
+                            value={amountDisplayValue}
+                            tag={originBlockchainTag}
+                            valueType="medium"
+                            withCopy
+                            copyMessage={t('order.info.notifications.amountCopiedSuccess')}
+                        />
+                        <OrderInfoRich
+                            title={t('order.address')}
+                            value={targetAddressDisplayValue}
+                            withCopy
+                            copyMessage={t('order.info.notifications.payAddressCopiedSuccess')}
+                        />
+                    </>}
                     <OrderInfoRich
                         title={t('common.tx')}
                         value={transactionId}
@@ -301,7 +316,7 @@ export const ChangellyOrderFragment = fragment(() => {
                 ]}
                 keyboardVerticalOffset={Platform.OS === 'ios' ? safeArea.top + 32 : 0}
             >
-                {isAfterCreation ? (
+                {isAfterCreation && isInitial ? (
                     <>
                         {canSend ? <RoundButton
                             title={t('common.send')}
@@ -343,7 +358,7 @@ export const ChangellyOrderFragment = fragment(() => {
                     </>
                 )}
             </KeyboardAvoidingView>
-            <OrderCloseModal ref={orderCloseModalRef} onClose={onCloseOrder} isClosing={isResolvingTransaction} />
+            {isInitial && <OrderCloseModal ref={orderCloseModalRef} onClose={onCloseOrder} isClosing={isResolvingTransaction} />}
         </View>
     );
 });

@@ -1378,6 +1378,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "youGet": "Vous recevez",
         "closeOrder": "Fermer la commande",
         "deposit": "Dépôt",
+        "underReview": "En cours de vérification",
+        "reviewDescription": "Changelly vérifie votre transfert. Veuillez patienter et ne pas renvoyer de fonds.",
         "waitingForTransfer": "En attente de transfert",
         "chooseCrypto": "Choisir crypto",
         "chooseAsset": "Choisissez l'actif que vous voulez recevoir :",

@@ -1,4 +1,4 @@
-import { Platform, View, Text } from "react-native";
+import { Platform, ScrollView, View, Text } from "react-native";
 import { fragment } from "../fragment";
 import { useNetwork, useTheme } from "../engine/hooks";
 import { useBounceableWalletFormat, useSelectedAccount } from "../engine/hooks/appstate";
@@ -56,7 +56,7 @@ export const NewAddressFormatFragment = fragment(() => {
 
     return (
         <View style={{
-            flexGrow: 1,
+            flex: 1,
             paddingBottom: safeArea.bottom
         }}>
             <StatusBar style={Platform.select({
@@ -67,68 +67,71 @@ export const NewAddressFormatFragment = fragment(() => {
                 onClosePressed={navigation.goBack}
                 style={Platform.select({ android: { marginTop: safeArea.top } })}
             />
-            <View style={{ paddingHorizontal: 16, gap: 12, marginTop: 16 }}>
-                <Text style={[{ color: theme.textPrimary, textAlign: 'center' }, Typography.semiBold32_38]}>
-                    {t('newAddressFormat.fragmentTitle')}
-                </Text>
-                <Text style={[{ color: theme.textSecondary, textAlign: 'center' }, Typography.regular17_24]}>
-                    {t('newAddressFormat.shortDescription')}
-                </Text>
-            </View>
-            <View style={{ paddingHorizontal: 16, gap: 16, marginTop: 24 }}>
-                <View style={{
-                    backgroundColor: theme.surfaceOnElevation,
-                    borderRadius: 16,
-                    paddingHorizontal: 16, paddingVertical: 10
-                }}>
-                    <Text style={[{ color: theme.textSecondary, marginBottom: 2 }, Typography.regular13_18]}>
-                        {t('newAddressFormat.oldAddress')}
+            <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+                <View style={{ paddingHorizontal: 16, gap: 12, marginTop: 16 }}>
+                    <Text style={[{ color: theme.textPrimary, textAlign: 'center' }, Typography.semiBold32_38]}>
+                        {t('newAddressFormat.fragmentTitle')}
                     </Text>
-                    <Text style={[{ color: theme.textPrimary }, Typography.regular17_24]}>
-                        <Text style={[{ color: theme.accent }, Typography.medium17_24]}>
-                            {oldAddressString?.slice(0, 2)}
-                        </Text>
-                        {`${oldAddressString?.slice(2, 10)}...${oldAddressString?.slice(-10, -4)}`}
-                        <Text style={[{ color: theme.accent }, Typography.medium17_24]}>
-                            {oldAddressString?.slice(-4)}
-                        </Text>
+                    <Text style={[{ color: theme.textSecondary, textAlign: 'center' }, Typography.regular17_24]}>
+                        {t('newAddressFormat.shortDescription')}
                     </Text>
                 </View>
-                <View style={{
-                    backgroundColor: theme.surfaceOnElevation,
-                    borderRadius: 16,
-                    paddingHorizontal: 16, paddingVertical: 10,
-                }}>
-                    <Text style={[{ color: theme.textSecondary, marginBottom: 2 }, Typography.regular13_18]}>
-                        {t('newAddressFormat.newAddress')}
-                    </Text>
-                    <Text style={[{ color: theme.textPrimary }, Typography.regular17_24]}>
-                        <Text style={[{ color: theme.accent }, Typography.medium17_24]}>
-                            {newAddressString?.slice(0, 2)}
+                <View style={{ paddingHorizontal: 16, gap: 16, marginTop: 24 }}>
+                    <View style={{
+                        backgroundColor: theme.surfaceOnElevation,
+                        borderRadius: 16,
+                        paddingHorizontal: 16, paddingVertical: 10
+                    }}>
+                        <Text style={[{ color: theme.textSecondary, marginBottom: 2 }, Typography.regular13_18]}>
+                            {t('newAddressFormat.oldAddress')}
                         </Text>
-                        {`${newAddressString?.slice(2, 10)}...${newAddressString?.slice(-10, -4)}`}
-                        <Text style={[{ color: theme.accent }, Typography.medium17_24]}>
-                            {newAddressString?.slice(-4)}
+                        <Text style={[{ color: theme.textPrimary }, Typography.regular17_24]}>
+                            <Text style={[{ color: theme.accent }, Typography.medium17_24]}>
+                                {oldAddressString?.slice(0, 2)}
+                            </Text>
+                            {`${oldAddressString?.slice(2, 10)}...${oldAddressString?.slice(-10, -4)}`}
+                            <Text style={[{ color: theme.accent }, Typography.medium17_24]}>
+                                {oldAddressString?.slice(-4)}
+                            </Text>
                         </Text>
-                    </Text>
+                    </View>
+                    <View style={{
+                        backgroundColor: theme.surfaceOnElevation,
+                        borderRadius: 16,
+                        paddingHorizontal: 16, paddingVertical: 10,
+                    }}>
+                        <Text style={[{ color: theme.textSecondary, marginBottom: 2 }, Typography.regular13_18]}>
+                            {t('newAddressFormat.newAddress')}
+                        </Text>
+                        <Text style={[{ color: theme.textPrimary }, Typography.regular17_24]}>
+                            <Text style={[{ color: theme.accent }, Typography.medium17_24]}>
+                                {newAddressString?.slice(0, 2)}
+                            </Text>
+                            {`${newAddressString?.slice(2, 10)}...${newAddressString?.slice(-10, -4)}`}
+                            <Text style={[{ color: theme.accent }, Typography.medium17_24]}>
+                                {newAddressString?.slice(-4)}
+                            </Text>
+                        </Text>
+                    </View>
                 </View>
-            </View>
-            <View style={{ flexGrow: 1 }} />
-            <View style={{ padding: 16 }}>
-                <RoundButton
-                    style={{ marginBottom: 16 }}
-                    title={t(
-                        'newAddressFormat.action',
-                        { format: (!bounceableFormat ? t('newAddressFormat.oldAddress') : t('newAddressFormat.newAddress')).toLowerCase() }
-                    )}
-                    action={switchFormat}
-                />
-                <RoundButton
-                    display={'secondary'}
-                    title={t('newAddressFormat.learnMore')}
-                    onPress={onLearnMore}
-                />
-            </View>
+                <View style={{ flexGrow: 1 }} />
+                <View style={{ padding: 16 }}>
+                    <RoundButton
+                        style={{ marginBottom: 16 }}
+                        title={t(
+                            'newAddressFormat.action',
+                            { format: (!bounceableFormat ? t('newAddressFormat.oldAddress') : t('newAddressFormat.newAddress')).toLowerCase() }
+                        )}
+                        action={switchFormat}
+                    />
+                    <RoundButton
+                        display={'secondary'}
+                        multiline
+                        title={t('newAddressFormat.learnMore')}
+                        onPress={onLearnMore}
+                    />
+                </View>
+            </ScrollView>
         </View>
     );
 });

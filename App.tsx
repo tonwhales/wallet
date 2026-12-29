@@ -22,7 +22,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { Root } from './app/Root';
 import * as SplashScreen from 'expo-splash-screen';
-import { ActionSheetProvider } from '@expo/react-native-action-sheet';
 import { getThemeStyleState } from './app/engine/state/theme';
 import { AndroidAppearance } from './app/modules/AndroidAppearance';
 import { initAppsFlyer } from './app/analytics/appsflyer';
@@ -54,9 +53,7 @@ function Boot() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <GestureHandlerRootView style={styles.container}>
-          <ActionSheetProvider>
-            <Root />
-          </ActionSheetProvider>
+          <Root />
         </GestureHandlerRootView>
       </SafeAreaProvider>
     </>

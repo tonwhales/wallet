@@ -49,7 +49,7 @@ export const HoldersBanner = memo((props: { onPress?: () => void, isSettings?: b
     if (isSettings) {
         switch (id) {
             case 1: banner = <IconBanner onPress={onPress} content={content} />; break;
-            case 2: banner = <CardActionBanner onPress={onPress} content={content} />; break;
+            case 2: banner = <CardActionBanner isSettings onPress={onPress} content={content} />; break;
             case 3: banner = <IconBanner onPress={onPress} content={content} noAction />; break;
             default: banner = <IconBanner onPress={onPress} content={content} noAction />; break;
         }

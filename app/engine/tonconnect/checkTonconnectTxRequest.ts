@@ -108,7 +108,7 @@ export function checkTonconnectTxRequest(id: string, params: SignRawTxParams, ca
 
     if (!validParams || !senderMatches) {
         toaster.show({
-            message: t('common.errorOccurred', { error: errorMessage }),
+            message: t('common.errorOccurred', { error: senderMatches ? errorMessage : t('products.transactionRequest.wrongFrom') }),
             type: 'error',
         });
         callback({

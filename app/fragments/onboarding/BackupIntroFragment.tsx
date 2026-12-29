@@ -17,20 +17,22 @@ export const BackupIntroFragment = systemFragment(() => {
     const theme = useTheme();
     const dimensions = useDimensions();
     const safeArea = useSafeAreaInsets();
+    const imageWidth = Math.min(dimensions.window.width - 32, dimensions.window.height * 0.48);
     const navigation = useTypedNavigation();
     const route = useRoute();
 
     return (
         <View style={{
-            flexGrow: 1,
+            flex: 1,
             alignSelf: 'stretch', alignItems: 'center',
             backgroundColor: theme.backgroundPrimary,
             paddingTop: Platform.OS === 'android' ? safeArea.top : 16,
         }}>
             <ScreenHeader />
-            <ScrollView style={{ width: '100%', height: dimensions.window.height - (Platform.OS === 'android' ? safeArea.top : 32) - 224 }}>
+            <ScrollView style={{ width: '100%', flex: 1 }}>
                 <View style={{ justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16 }}>
                     <Text style={{
+                        alignSelf: 'stretch', marginHorizontal: -8,
                         fontSize: 32, lineHeight: 38,
                         fontWeight: '600',
                         textAlign: 'center',
@@ -46,27 +48,29 @@ export const BackupIntroFragment = systemFragment(() => {
                             fontWeight: '400',
                             flexShrink: 1,
                             color: theme.textSecondary,
-                            marginBottom: 24
+                            marginBottom: 8
                         }}
                     >
                         {t('backupIntro.subtitle')}
                     </Text>
                     <View style={{
                         justifyContent: 'center', alignItems: 'center',
-                        aspectRatio: 0.92,
-                        width: dimensions.screen.width - 32,
+                        width: imageWidth,
+                        aspectRatio: 1,
+                        // Both square banners have a transparent top fifth.
+                        marginTop: -imageWidth * 0.2,
                     }}>
                         <Image
                             resizeMode={'contain'}
-                            style={{ width: dimensions.screen.width - 32 }}
+                            style={{ width: imageWidth, height: '100%' }}
                             source={theme.style === 'dark' ? require('@assets/banner_backup_dark.webp') : require('@assets/banner_backup.webp')}
                         />
                     </View>
                 </View>
             </ScrollView>
-            <View style={{ flexGrow: 1 }} />
-            <View style={[{ paddingHorizontal: 16, width: '100%', gap: 16 }, Platform.select({ android: { paddingBottom: 16 } })]}>
+            <View style={[{ paddingHorizontal: 16, width: '100%', gap: 16 }, Platform.select({ android: { paddingBottom: safeArea.bottom + 16 } })]}>
                 <RoundButton
+                    multiline
                     title={t('backupIntro.saved')}
                     onPress={() => {
                         trackAppsFlyerEvent(AppsFlyerEvent.BackupPhraseConfirmed);
@@ -76,6 +80,7 @@ export const BackupIntroFragment = systemFragment(() => {
                     }}
                 />
                 <RoundButton
+                    multiline
                     title={t('backupIntro.goToBackup')}
                     onPress={() => {
                         navigation.replace('WalletBackupInit');

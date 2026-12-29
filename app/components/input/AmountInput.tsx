@@ -56,7 +56,7 @@ export const AmountInput = memo(forwardRef((props: AmountInputProps, ref: Forwar
                 <View style={[{ flexDirection: 'row', alignItems: 'center' }, style]}>
                     <View style={{ width: '100%', flex: 1, flexShrink: 1 }}>
                         <View
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
+                            style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 2 }}
                             ref={innerRef}
                         >
                             <TextInput
@@ -74,6 +74,7 @@ export const AmountInput = memo(forwardRef((props: AmountInputProps, ref: Forwar
                                         flexGrow: ticker ? 0 : 1
                                     },
                                     inputStyle,
+                                    { writingDirection: 'ltr' },
                                 ]}
                                 selectionColor={Platform.select({
                                     ios: theme.accent,

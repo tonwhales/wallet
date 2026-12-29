@@ -1,4 +1,5 @@
 import React from "react";
+import { DirectionContext } from "../../i18n/direction";
 import { Pressable, StyleProp, ViewStyle, Image } from "react-native";
 import { useTypedNavigation } from "../../utils/useTypedNavigation";
 import { useTheme } from "../../engine/hooks";
@@ -8,6 +9,7 @@ export const BackButton = React.memo((props: {
     style?: StyleProp<ViewStyle>,
     iconTintColor?: string,
 }) => {
+    const rtl = React.useContext(DirectionContext) === 'rtl';
     const theme = useTheme();
     const navigation = useTypedNavigation();
 
@@ -32,7 +34,8 @@ export const BackButton = React.memo((props: {
                     tintColor: props.iconTintColor ?? theme.textSecondary,
                     height: 10, width: 6,
                     justifyContent: 'center', alignItems: 'center',
-                    left: -1
+                    start: -1,
+                    transform: [{ scaleX: rtl ? -1 : 1 }]
                 }}
                 source={require('@assets/ic-nav-back.png')}
             />

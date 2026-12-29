@@ -11,7 +11,10 @@ import { LedgerTransportProvider } from './fragments/ledger/components/Transport
 import { PerformanceProfiler, RenderPassReport } from '@shopify/react-native-performance';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { Mixpanel } from 'mixpanel-react-native';
-import { LogBox } from 'react-native';
+import { LogBox, View } from 'react-native';
+import { ActionSheetProvider } from '@expo/react-native-action-sheet';
+import { useLanguage } from './engine/hooks/appstate/useLanguage';
+import { DirectionContext, languageDirection } from './i18n/direction';
 import { AddressBookLoader } from './engine/AddressBookContext';
 import { ThemeProvider } from './engine/ThemeContext';
 import { PriceLoader } from './engine/PriceContext';
@@ -29,6 +32,20 @@ const PERSISTANCE_VERSION = '27';
 migrateDontShowComments();
 
 LogBox.ignoreAllLogs()
+
+function LocalizedRoot({ children }: React.PropsWithChildren) {
+    const [language] = useLanguage();
+    const direction = languageDirection(language);
+    return (
+        <DirectionContext.Provider value={direction}>
+            <View style={{ flex: 1, direction }}>
+                <ActionSheetProvider>
+                    <ThemeProvider>{children}</ThemeProvider>
+                </ActionSheetProvider>
+            </View>
+        </DirectionContext.Provider>
+    );
+}
 
 export const Root = memo(() => {
     const [sessionId, setSessionId] = useState(0);
@@ -66,7 +83,7 @@ export const Root = memo(() => {
                         client={queryClient}
                     >
                         <RecoilRoot>
-                            <ThemeProvider>
+                            <LocalizedRoot>
                                 <ModalAlertProvider>
                                     <PriceLoader>
                                         <AddressBookLoader>
@@ -84,7 +101,7 @@ export const Root = memo(() => {
                                         </AddressBookLoader>
                                     </PriceLoader>
                                 </ModalAlertProvider>
-                            </ThemeProvider>
+                            </LocalizedRoot>
                         </RecoilRoot>
                     </PersistQueryClientProvider>
                 </RebootContext.Provider>

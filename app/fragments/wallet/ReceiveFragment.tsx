@@ -329,12 +329,18 @@ export const ReceiveFragment = fragment(() => {
             collapsable={false}
         >
             <StatusBar style={Platform.select({ android: theme.style === 'dark' ? 'light' : 'dark', ios: 'light' })} />
-            <ScreenHeader
-                style={[Platform.select({ android: { paddingTop: safeArea.top } }), { paddingLeft: 16 }]}
-                title={title}
-                onBackPressed={navigation.goBack}
-                onClosePressed={navigation.popToTop}
-            />
+            <View style={[Platform.select({ android: { marginTop: safeArea.top } }), { width: '100%' }]}>
+                <View style={{ minHeight: 44, marginTop: 14, paddingHorizontal: 56, justifyContent: 'center' }}>
+                    <Text style={[Typography.semiBold17_24, { color: theme.textPrimary, textAlign: 'center' }]} numberOfLines={2} ellipsizeMode="tail">
+                        {title}
+                    </Text>
+                </View>
+                <ScreenHeader
+                    style={{ position: 'absolute', top: 0, paddingLeft: 16 }}
+                    onBackPressed={navigation.goBack}
+                    onClosePressed={navigation.popToTop}
+                />
+            </View>
             <ScrollView style={{ flexGrow: 1, width: '100%' }}>
                 <View
                     ref={imageRef}
@@ -558,8 +564,8 @@ export const ReceiveFragment = fragment(() => {
                     ios: safeArea.bottom + 16
                 })
             }}>
-                <RoundButton title={t('receive.fromExchange')} onPress={navigateToExchanges} />
-                <RoundButton display="secondary" title={t('receive.fromAnotherWallet')} onPress={() => navigation.navigateSwap()} />
+                <RoundButton multiline title={t('receive.fromExchange')} onPress={navigateToExchanges} />
+                <RoundButton multiline display="secondary" title={t('receive.fromAnotherWallet')} onPress={() => navigation.navigateSwap()} />
             </View>
         </View>
     );

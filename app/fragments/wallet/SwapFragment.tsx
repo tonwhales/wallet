@@ -140,7 +140,7 @@ export const SwapFragment = fragment(() => {
                     { paddingHorizontal: 16 },
                     Platform.select({ android: { paddingTop: safeArea.top } })
                 ]}
-                closeButtonStyle={{ marginRight: 0 }}
+                closeButtonStyle={{ marginEnd: 0 }}
                 onClosePressed={navigation.goBack}
             />
             {!accepted ? (

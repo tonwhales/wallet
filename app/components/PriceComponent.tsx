@@ -1,4 +1,5 @@
 import React, { memo, useMemo } from "react"
+import { useLtrSpan } from "../i18n/direction";
 import { StyleProp, ViewStyle, TextStyle, Text, StyleSheet } from "react-native"
 import { CurrencySymbols, formatCurrency } from "../utils/formatCurrency"
 import { usePrice } from "../engine/hooks";
@@ -36,6 +37,7 @@ export const PriceComponent = memo((
         hideCentsIfNull?: boolean
     }
 ) => {
+    const span = useLtrSpan();
     const [price, currency] = usePrice();
 
     const isNeg = amount < 0;
@@ -94,10 +96,10 @@ export const PriceComponent = memo((
                 </PerfView>
             )}
             <Text style={[{ color: theme.surfaceOnBg, textAlign: 'center' }, Typography.medium15_20, textStyle]}>
-                {`${integer}${decimalPoint ?? ','}`}
+                {span.start}{`${integer}${decimalPoint ?? ','}`}
                 <Text style={centsTextStyle}>
                     {cents}
-                </Text>
+                </Text>{span.end}
             </Text>
         </PerfView>
     );
@@ -105,6 +107,7 @@ export const PriceComponent = memo((
 
 const styles = StyleSheet.create({
     container: {
+        direction: 'ltr',
         borderRadius: 16,
         height: 28,
         flexDirection: 'row',

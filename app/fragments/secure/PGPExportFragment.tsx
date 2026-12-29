@@ -53,19 +53,19 @@ export const PGPExportFragment = systemFragment(() => {
 
     const handleEncrypt = useCallback(async () => {
         if (!selectedAccount) {
-            Alert.alert(t('common.error'), 'No wallet selected');
+            Alert.alert(t('common.error'), t('devTools.pgp.noWallet'));
             return;
         }
 
         if (!publicKeyInput.trim()) {
-            Alert.alert(t('common.error'), 'Please enter recipient\'s PGP public key');
+            Alert.alert(t('common.error'), t('devTools.pgp.enterKey'));
             return;
         }
 
         // Validate PGP public key
         const isValidKey = await validatePGPPublicKey(publicKeyInput.trim());
         if (!isValidKey) {
-            Alert.alert(t('common.error'), 'Invalid PGP public key format');
+            Alert.alert(t('common.error'), t('devTools.pgp.invalidKey'));
             return;
         }
 
@@ -95,13 +95,13 @@ export const PGPExportFragment = systemFragment(() => {
 
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             toaster.show({
-                message: 'Encrypted successfully!',
+                message: t('devTools.pgp.encrypted'),
                 type: 'default',
                 duration: ToastDuration.SHORT,
             });
 
         } catch {
-            Alert.alert(t('common.error'), 'Failed to encrypt wallet');
+            Alert.alert(t('common.error'), t('devTools.pgp.encryptFailed'));
         } finally {
             setIsEncrypting(false);
         }
@@ -127,7 +127,7 @@ export const PGPExportFragment = systemFragment(() => {
         }}>
             <StatusBar style={theme.style === 'dark' ? 'light' : 'dark'} />
             <ScreenHeader
-                title="PGP Export"
+                title={t('devTools.pgp.exportTitle')}
                 onBackPressed={navigation.goBack}
                 style={{ paddingHorizontal: 16 }}
             />
@@ -145,7 +145,7 @@ export const PGPExportFragment = systemFragment(() => {
                     marginTop: 16,
                     marginBottom: 24,
                 }]}>
-                    Encrypt your current wallet seed phrase with PGP. Enter recipient's public key to create an encrypted backup.
+                    {t('devTools.pgp.exportHint')}
                 </Text>
 
                 {/* Current Wallet Info */}
@@ -153,7 +153,7 @@ export const PGPExportFragment = systemFragment(() => {
                     color: theme.textPrimary,
                     marginBottom: 12,
                 }]}>
-                    Wallet to export
+                    {t('devTools.pgp.wallet')}
                 </Text>
 
                 <View style={{
@@ -186,7 +186,7 @@ export const PGPExportFragment = systemFragment(() => {
                     marginTop: 24,
                     marginBottom: 12,
                 }]}>
-                    Recipient's PGP Public Key
+                    {t('devTools.pgp.recipientKey')}
                 </Text>
 
                 <TextInput
@@ -211,7 +211,7 @@ export const PGPExportFragment = systemFragment(() => {
 
                 {/* Encrypt Button */}
                 <RoundButton
-                    title={isEncrypting ? 'Encrypting...' : '🔐 Encrypt'}
+                    title={isEncrypting ? t('devTools.pgp.encrypting') : t('devTools.pgp.encrypt')}
                     style={{ marginTop: 24 }}
                     onPress={handleEncrypt}
                     disabled={isEncrypting || !publicKeyInput.trim()}
@@ -225,14 +225,14 @@ export const PGPExportFragment = systemFragment(() => {
                             color: theme.textPrimary,
                             marginBottom: 12,
                         }]}>
-                            Encrypted Message
+                            {t('devTools.pgp.message')}
                         </Text>
 
                         <Text style={[Typography.regular13_18, {
                             color: theme.textSecondary,
                             marginBottom: 8,
                         }]}>
-                            Tap to copy. Send this encrypted message to the recipient.
+                            {t('devTools.pgp.sendHint')}
                         </Text>
 
                         <TextInput
@@ -254,7 +254,7 @@ export const PGPExportFragment = systemFragment(() => {
 
                         <RoundButton
                             display="secondary"
-                            title="📋 Copy to Clipboard"
+                            title={`📋 ${t('create.copy')}`}
                             style={{ marginTop: 16 }}
                             onPress={copyEncrypted}
                         />

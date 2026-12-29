@@ -52,12 +52,12 @@ export const CurrencyFragment = fragment(() => {
                     borderRadius: 14,
                     justifyContent: 'center',
                 }}>
-                    {Object.keys(PrimaryCurrency).map((key, index) => {
+                    {Object.values(PrimaryCurrency).map((code) => {
                         const { onPressIn, onPressOut, animatedStyle } = useAnimatedPressedInOut();
                         return (
                             <Pressable
-                                key={`${key}-${index}`}
-                                onPress={() => onCurrency(PrimaryCurrency[key])}
+                                key={code}
+                                onPress={() => onCurrency(code)}
                                 onPressIn={onPressIn}
                                 onPressOut={onPressOut}
                             >
@@ -74,30 +74,30 @@ export const CurrencyFragment = fragment(() => {
                                         },
                                         animatedStyle
                                     ]}>
-                                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
                                         <Text style={{
                                             fontWeight: '600',
                                             fontSize: 17,
                                             color: theme.textPrimary
                                         }}>
-                                            {`${PrimaryCurrency[key]} (${CurrencySymbols[PrimaryCurrency[key]].symbol})`}
+                                            {`${code} (${CurrencySymbols[code].symbol})`}
                                         </Text>
                                         <Text style={{
                                             color: theme.textSecondary,
                                             fontWeight: '400',
-                                            marginLeft: 12, fontSize: 15,
+                                            marginLeft: 12, fontSize: 15, flexShrink: 1,
                                             textAlign: 'left'
                                         }}>
-                                            {`${CurrencySymbols[PrimaryCurrency[key]].label}`}
+                                            {t(`currency.${code}`)}
                                         </Text>
                                     </View>
                                     <View style={{
                                         justifyContent: 'center', alignItems: 'center',
                                         height: 24, width: 24,
-                                        backgroundColor: PrimaryCurrency[key] === currency ? theme.accent : theme.divider,
+                                        backgroundColor: code === currency ? theme.accent : theme.divider,
                                         borderRadius: 12
                                     }}>
-                                        {PrimaryCurrency[key] === currency && (
+                                        {code === currency && (
                                             <IcCheck
                                                 color={theme.white}
                                                 height={16} width={16}

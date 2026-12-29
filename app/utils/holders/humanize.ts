@@ -1,4 +1,4 @@
-import { CurrencySymbols } from "../formatCurrency";
+import { CurrencySymbols, formatAmount } from "../formatCurrency";
 
 export function getObjectType(value: any): string {
   return Object.prototype.toString.call(value);
@@ -71,12 +71,13 @@ export function humanizeNumber(
   const humanizedValue =
     dotIndex < 0 ? stringedValue : stringedValue.slice(0, dotIndex + digitsAfterDot + 1);
 
-  return Number(humanizedValue)
+  const formatted = Number(humanizedValue)
     .toLocaleString('en', {
       minimumFractionDigits,
       maximumFractionDigits
     })
     .replace(/,/g, ' ');
+  return formatAmount(formatted);
 }
 
 /**

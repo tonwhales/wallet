@@ -167,8 +167,8 @@ export const DeveloperToolsFragment = fragment(() => {
 
     const onExportSolanaPKAlert = useCallback(() => {
         Alert.alert(
-            "Coping private key to clipboard",
-            "WARNING! Coping private key to clipboard is not secure. Proceed at your own risk. Use only for export to Phantom wallet (At your own risk)",
+            t('devTools.copyPrivateKeyTitle'),
+            t('devTools.copyPrivateKeyWarning'),
             [
                 {
                     text: t('common.cancel'),
@@ -184,7 +184,7 @@ export const DeveloperToolsFragment = fragment(() => {
 
     return (
         <View style={{ flexGrow: 1, paddingTop: 32 }}>
-            <ScreenHeader style={{ paddingHorizontal: 16 }} onBackPressed={navigation.goBack} title={'Dev Tools'} />
+            <ScreenHeader fitTitle style={{ paddingHorizontal: 16 }} onBackPressed={navigation.goBack} title={t('settings.developerTools')} />
             <KeyboardAvoidingView
                 style={{
                     flex: 1,
@@ -211,31 +211,31 @@ export const DeveloperToolsFragment = fragment(() => {
                         flexShrink: 1,
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton title={t('devTools.copySeed')} onPress={onExportSeedAlert} />
+                            <ItemButton multiline title={t('devTools.copySeed')} onPress={onExportSeedAlert} />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton title={'Copy Solana private key'} onPress={onExportSolanaPKAlert} />
+                            <ItemButton multiline title={t('devTools.copySolanaKey')} onPress={onExportSolanaPKAlert} />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton dangerZone title={'Clean cache and reset'} onPress={resetCache} />
+                            <ItemButton multiline dangerZone title={t('devTools.clearCache')} onPress={resetCache} />
                         </View>
 
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton title={"Storage Status"} onPress={() => navigation.navigate('DeveloperToolsStorage')} />
+                            <ItemButton multiline title={t('devTools.storageStatus')} onPress={() => navigation.navigate('DeveloperToolsStorage')} />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
-                                title={'Error Logs'}
+                            <ItemButton multiline
+                                title={t('devTools.logs.title')}
                                 onPress={() => navigation.navigate('DeveloperToolsErrorLogs')}
                             />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton title={t('devTools.switchNetwork')} onPress={switchNetworkAlert} hint={isTestnet ? 'Testnet' : 'Mainnet'} />
+                            <ItemButton multiline title={t('devTools.switchNetwork')} onPress={switchNetworkAlert} hint={isTestnet ? 'Testnet' : 'Mainnet'} />
                         </View>
                         <DevFlagsSection />
                         {Platform.OS === 'android' && (
                             <View style={{ marginHorizontal: 16, width: '100%' }}>
-                                <ItemButton title={'Screen protector'} onPress={() => setScreenProtector(value => !value)} hint={isScreenProtectorEnabled ? 'Enabled' : 'Disabled'} />
+                                <ItemButton multiline title={t('devTools.screenProtector')} onPress={() => setScreenProtector(value => !value)} hint={isScreenProtectorEnabled ? t('devTools.enabled') : t('devTools.disabled')} />
                             </View>
                         )}
                     </View>
@@ -247,16 +247,16 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center'
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
-                                title={'Refetch cards'}
+                            <ItemButton multiline
+                                title={t('devTools.refetchCards')}
                                 onPress={() => {
                                     accounts.refetch();
                                 }}
                             />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
-                                title={'Refetch status'}
+                            <ItemButton multiline marqueeHint
+                                title={t('devTools.refetchStatus')}
                                 hint={holdersStatus.data?.state}
                                 onPress={() => {
                                     holdersStatus.refetch();
@@ -272,8 +272,8 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center'
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
-                                title={'Dev WebView'}
+                            <ItemButton multiline
+                                title={t('devTools.devWebView')}
                                 onPress={() => {
                                     navigation.navigate('DevDAppWebView');
                                 }}
@@ -288,16 +288,16 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center'
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
-                                title={'🔐 PGP Export Wallets'}
+                            <ItemButton multiline
+                                title={t('devTools.exportWallets')}
                                 onPress={() => {
                                     navigation.navigate('PGPExport');
                                 }}
                             />
                         </View>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
-                                title={'📥 PGP Import Wallets'}
+                            <ItemButton multiline
+                                title={t('devTools.importWallets')}
                                 onPress={() => {
                                     navigation.navigate('PGPImport');
                                 }}
@@ -312,8 +312,8 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center'
                     }}>
                         <View style={{ marginHorizontal: 16, width: '100%' }}>
-                            <ItemButton
-                                title={'Open LedgerSignData'}
+                            <ItemButton multiline
+                                title={t('devTools.openLedgerSignData')}
                                 onPress={() => {
                                     navigation.navigate('LedgerSignData');
                                 }}
@@ -328,8 +328,8 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center',
                         padding: 4
                     }}>
-                        <Item title={"Store code"} hint={countryCodes.storeFrontCode ?? 'Not availible'} />
-                        <Item title={"Country code"} hint={countryCodes.countryCode} />
+                        <Item title={t('devTools.storeCode')} hint={countryCodes.storeFrontCode ?? t('devTools.unavailable')} />
+                        <Item title={t('devTools.countryCode')} hint={countryCodes.countryCode} />
                     </View>
                     <View style={{
                         backgroundColor: theme.border,
@@ -339,7 +339,7 @@ export const DeveloperToolsFragment = fragment(() => {
                         alignItems: 'center',
                         padding: 4
                     }}>
-                        <ItemButton
+                        <ItemButton multiline
                             title={"DOGS"}
                             onPress={() => {
                                 setDogsInvShown(false);
@@ -356,9 +356,9 @@ export const DeveloperToolsFragment = fragment(() => {
                             alignItems: 'center',
                             padding: 4
                         }}>
-                            <ItemButton title={"Holders AI Chat"} onPress={() => navigation.navigate('HoldersAIChat')} />
-                            <ItemButton title={"Holders AI Chat"} onPress={() => {
-                                navigation.navigate('HoldersAIChat', { initMessage: { type: 'message', message: 'Hello, how are you?' } })
+                            <ItemButton multiline title={t('devTools.holdersChat')} onPress={() => navigation.navigate('HoldersAIChat')} />
+                            <ItemButton multiline title={t('devTools.holdersChat')} onPress={() => {
+                                navigation.navigate('HoldersAIChat', { initMessage: { type: 'message', message: t('devTools.greeting') } })
                             }} />
                         </View>
                     )}

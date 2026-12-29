@@ -9,10 +9,24 @@ export const ProductBanner = memo((props: {
     subtitle?: string,
     illustration?: ImageSource | ImageRequireSource,
     reverse?: boolean,
+    multiline?: boolean,
+    fullWidthTitle?: boolean,
     style?: StyleProp<ViewStyle>,
     illustrationStyle?: StyleProp<ViewStyle>,
 }) => {
     const theme = useTheme();
+    const title = (
+        <Text
+            style={{
+                color: theme.textPrimary, fontWeight: '600', fontSize: 17, lineHeight: 24,
+                ...(props.fullWidthTitle && { paddingHorizontal: 20, paddingTop: 20 })
+            }}
+            ellipsizeMode={'tail'}
+            numberOfLines={props.multiline ? undefined : 1}
+        >
+            {props.title}
+        </Text>
+    );
 
     return (
         <Pressable
@@ -21,7 +35,7 @@ export const ProductBanner = memo((props: {
                 return [
                     {
                         opacity: pressed ? 0.5 : 1,
-                        height: 106,
+                        ...(props.multiline ? { minHeight: 106 } : { height: 106 }),
                         backgroundColor: theme.surfaceOnBg,
                         borderRadius: 20,
                     },
@@ -29,6 +43,7 @@ export const ProductBanner = memo((props: {
                 ]
             }}
         >
+            {props.fullWidthTitle && title}
             <View style={{ flexDirection: 'row', flexGrow: 1, alignItems: 'center', paddingLeft: props.reverse ? 20 : 0, paddingRight: props.reverse ? 0 : 20 }}>
                 {(!!props.illustration && props.reverse) && (
                     <View style={[{
@@ -43,25 +58,21 @@ export const ProductBanner = memo((props: {
                 )}
                 <View style={{
                     justifyContent: 'space-between', padding: 20,
+                    ...(props.fullWidthTitle && { paddingTop: 8 }),
                     flexGrow: 1, flexShrink: 1
                 }}>
-                    <Text style={{ color: theme.textPrimary, fontWeight: '600', fontSize: 17, lineHeight: 24 }}
-                        ellipsizeMode={'tail'}
-                        numberOfLines={1}
-                    >
-                        {props.title}
-                    </Text>
+                    {!props.fullWidthTitle && title}
                     {!!props.subtitle && (
                         <Text
                             style={{
                                 color: theme.textSecondary,
                                 fontSize: 15,
                                 lineHeight: 20,
-                                flex: 1, flexShrink: 1
+                                flex: props.multiline ? 0 : 1, flexShrink: 1
                             }}
                             ellipsizeMode={'tail'}
-                            numberOfLines={2}
-                            adjustsFontSizeToFit={true}
+                            numberOfLines={props.multiline ? undefined : 2}
+                            adjustsFontSizeToFit={!props.multiline}
                             minimumFontScale={0.95}
                         >
                             {props.subtitle}

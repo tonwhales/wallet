@@ -59,7 +59,7 @@ export const MandatoryAuthSetupFragment = fragment(() => {
     return (
         <View style={{
             alignItems: 'center',
-            flexGrow: 1
+            flex: 1
         }}>
             <StatusBar style={Platform.select({
                 android: theme.style === 'dark' ? 'light' : 'dark',
@@ -70,7 +70,7 @@ export const MandatoryAuthSetupFragment = fragment(() => {
                 style={[Platform.select({ android: { marginTop: safeArea.top } }), { paddingHorizontal: 16 }]}
             />
             <ScrollView
-                style={{ flexBasis: 0, width: '100%' }}
+                style={{ flex: 1, width: '100%' }}
                 contentContainerStyle={{ alignItems: 'center' }}
                 horizontal={false}
             >
@@ -123,20 +123,20 @@ export const MandatoryAuthSetupFragment = fragment(() => {
                     style={{ marginTop: 16 }}
                 />
             </View>
-            <View style={[{
+            <View style={{
                 paddingHorizontal: 16,
-                height: 128,
                 gap: 8,
                 alignSelf: 'stretch',
-            }, Platform.select({
-                ios: { marginBottom: safeArea.bottom === 0 ? 40 : safeArea.bottom + 8 }
-            })]}>
+                paddingBottom: Platform.OS === 'android' ? safeArea.bottom + 8 : undefined,
+            }}>
                 <RoundButton
+                    multiline
                     disabled={!secured}
                     title={t('mandatoryAuth.action')}
                     action={turnAuthOn}
                 />
                 <RoundButton
+                    multiline
                     display={'secondary'}
                     title={t('settings.backupKeys')}
                     onPress={() => navigation.navigate('WalletBackup', { back: true })}

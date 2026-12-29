@@ -69,7 +69,7 @@ export const PGPImportFragment = systemFragment(() => {
             if (loaded) {
                 setKeyPair(loaded);
             } else {
-                Alert.alert(t('common.error'), 'Failed to load PGP keypair');
+                Alert.alert(t('common.error'), t('devTools.pgp.loadFailed'));
             }
         } catch (e) {
             warn('Failed to load PGP keypair: ' + String(e));
@@ -89,13 +89,13 @@ export const PGPImportFragment = systemFragment(() => {
             setHasKeyPair(true);
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             toaster.show({
-                message: 'PGP keypair created!',
+                message: t('devTools.pgp.created'),
                 type: 'default',
                 duration: ToastDuration.SHORT,
             });
         } catch (e) {
             warn('Failed to generate PGP keypair: ' + String(e));
-            Alert.alert(t('common.error'), 'Failed to generate PGP keypair');
+            Alert.alert(t('common.error'), t('devTools.pgp.createFailed'));
         } finally {
             setIsLoading(false);
         }
@@ -115,19 +115,19 @@ export const PGPImportFragment = systemFragment(() => {
 
     const handleImport = useCallback(async () => {
         if (!encryptedInput.trim()) {
-            Alert.alert(t('common.error'), 'Please paste the encrypted message');
+            Alert.alert(t('common.error'), t('devTools.pgp.paste'));
             return;
         }
 
         if (!keyPair?.privateKey) {
-            Alert.alert(t('common.error'), 'No keypair available. Please load or create one.');
+            Alert.alert(t('common.error'), t('devTools.pgp.missingKeys'));
             return;
         }
 
         // Validate PGP message format
         const isValidMessage = await validatePGPMessage(encryptedInput.trim());
         if (!isValidMessage) {
-            Alert.alert(t('common.error'), 'Invalid PGP encrypted message format');
+            Alert.alert(t('common.error'), t('devTools.pgp.invalidMessage'));
             return;
         }
 
@@ -143,7 +143,7 @@ export const PGPImportFragment = systemFragment(() => {
 
             // Validate decrypted data
             if (!decryptedData.wallets || decryptedData.wallets.length === 0) {
-                Alert.alert(t('common.error'), 'No wallet found in decrypted data');
+                Alert.alert(t('common.error'), t('devTools.pgp.walletMissing'));
                 setIsDecrypting(false);
                 return;
             }
@@ -158,7 +158,7 @@ export const PGPImportFragment = systemFragment(() => {
             const isValid = await mnemonicValidate(mnemonics);
             if (!isValid) {
                 warn(`Invalid mnemonic for wallet: ${wallet.name}`);
-                Alert.alert(t('common.error'), 'Invalid seed phrase in the encrypted data');
+                Alert.alert(t('common.error'), t('devTools.pgp.invalidPhrase'));
                 setIsDecrypting(false);
                 return;
             }
@@ -174,7 +174,7 @@ export const PGPImportFragment = systemFragment(() => {
             const v4Exists = currentAppState.addresses.some(a => a.address.equals(walletV4.address));
 
             if (v5Exists && v4Exists) {
-                Alert.alert(t('common.error'), 'Both wallet versions already exist');
+                Alert.alert(t('common.error'), t('devTools.pgp.alreadyExists'));
                 setIsDecrypting(false);
                 return;
             }
@@ -216,7 +216,7 @@ export const PGPImportFragment = systemFragment(() => {
 
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             toaster.show({
-                message: `Wallet "${wallet.name}" imported!`,
+                message: t('devTools.pgp.imported', { name: wallet.name }),
                 type: 'default',
                 duration: ToastDuration.LONG,
             });
@@ -225,7 +225,7 @@ export const PGPImportFragment = systemFragment(() => {
             console.error('Failed to decrypt/import wallet', e);
             Alert.alert(
                 t('common.error'),
-                'Failed to decrypt message. Make sure the message was encrypted with your public key.'
+                t('devTools.pgp.decryptFailed')
             );
         } finally {
             setIsDecrypting(false);
@@ -259,7 +259,7 @@ export const PGPImportFragment = systemFragment(() => {
         }}>
             <StatusBar style={theme.style === 'dark' ? 'light' : 'dark'} />
             <ScreenHeader
-                title="PGP Import"
+                title={t('devTools.pgp.importTitle')}
                 onBackPressed={navigation.goBack}
                 style={{ paddingHorizontal: 16 }}
             />
@@ -277,7 +277,7 @@ export const PGPImportFragment = systemFragment(() => {
                     marginTop: 16,
                     marginBottom: 24,
                 }]}>
-                    Import a wallet from a PGP encrypted backup. Share your public key with the sender, then paste the encrypted message below.
+                    {t('devTools.pgp.importHint')}
                 </Text>
 
                 {/* Public Key Section */}
@@ -285,7 +285,7 @@ export const PGPImportFragment = systemFragment(() => {
                     color: theme.textPrimary,
                     marginBottom: 12,
                 }]}>
-                    Your Public Key
+                    {t('devTools.pgp.publicKey')}
                 </Text>
 
                 {!hasKeyPair ? (
@@ -301,10 +301,10 @@ export const PGPImportFragment = systemFragment(() => {
                             textAlign: 'center',
                             marginBottom: 16,
                         }]}>
-                            You don't have a PGP keypair yet. Create one to receive encrypted wallet backups.
+                            {t('devTools.pgp.noKeypair')}
                         </Text>
                         <RoundButton
-                            title={isLoading ? 'Creating...' : '🔐 Create PGP Keypair'}
+                            title={isLoading ? t('devTools.pgp.creating') : t('devTools.pgp.create')}
                             onPress={generateKeyPair}
                             disabled={isLoading}
                             loading={isLoading}
@@ -323,10 +323,10 @@ export const PGPImportFragment = systemFragment(() => {
                             textAlign: 'center',
                             marginBottom: 16,
                         }]}>
-                            Your PGP keypair is stored securely. Unlock to view your public key.
+                            {t('devTools.pgp.unlockHint')}
                         </Text>
                         <RoundButton
-                            title={isLoading ? 'Loading...' : '🔓 Unlock PGP Keypair'}
+                            title={isLoading ? t('common.loading') : t('devTools.pgp.unlock')}
                             onPress={loadKeyPair}
                             disabled={isLoading}
                             loading={isLoading}
@@ -339,7 +339,7 @@ export const PGPImportFragment = systemFragment(() => {
                             color: theme.textSecondary,
                             marginBottom: 8,
                         }]}>
-                            Share this with the sender so they can encrypt the backup for you.
+                            {t('devTools.pgp.share')}
                         </Text>
 
                         <TextInput
@@ -361,7 +361,7 @@ export const PGPImportFragment = systemFragment(() => {
 
                         <RoundButton
                             display="secondary"
-                            title="📋 Copy Public Key"
+                            title={t('devTools.pgp.copyPublic')}
                             style={{ marginTop: 12 }}
                             onPress={copyPublicKey}
                         />
@@ -376,14 +376,14 @@ export const PGPImportFragment = systemFragment(() => {
                             marginTop: 32,
                             marginBottom: 12,
                         }]}>
-                            Encrypted Message
+                            {t('devTools.pgp.message')}
                         </Text>
 
                         <Text style={[Typography.regular13_18, {
                             color: theme.textSecondary,
                             marginBottom: 8,
                         }]}>
-                            Paste the encrypted message you received.
+                            {t('devTools.pgp.pasteHint')}
                         </Text>
 
                         <TextInput
@@ -408,7 +408,7 @@ export const PGPImportFragment = systemFragment(() => {
 
                         {/* Import Button */}
                         <RoundButton
-                            title={isDecrypting ? 'Importing...' : '📥 Import Wallet'}
+                            title={isDecrypting ? t('devTools.pgp.importing') : t('devTools.pgp.importWallet')}
                             style={{ marginTop: 24 }}
                             onPress={handleImport}
                             disabled={isDecrypting || !encryptedInput.trim() || importSuccess}
@@ -428,18 +428,18 @@ export const PGPImportFragment = systemFragment(() => {
                                     marginBottom: 8,
                                     textAlign: 'center',
                                 }]}>
-                                    ✅ Import Complete
+                                    {t('devTools.pgp.complete')}
                                 </Text>
 
                                 <Text style={[Typography.regular15_20, {
                                     color: theme.textPrimary,
                                     textAlign: 'center',
                                 }]}>
-                                    Wallet "{importedWalletName}" imported successfully
+                                    {t('devTools.pgp.imported', { name: importedWalletName })}
                                 </Text>
 
                                 <RoundButton
-                                    title="Done"
+                                    title={t('common.done')}
                                     style={{ marginTop: 16 }}
                                     onPress={handleDone}
                                 />

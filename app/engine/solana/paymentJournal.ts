@@ -54,13 +54,14 @@ export class PaymentJournal {
         if (this.store.getString(this.key) !== value) throw Error('Cannot persist Solana payment');
     }
 
-    check(intent: string) {
+    check(intent: string, legacy: string[] = []) {
+        const matches = (value: string) => value === intent || legacy.includes(value);
         const { valid, damaged } = this.records();
         for (const row of damaged) {
             const key = z.object({ intent: z.string().min(1) }).safeParse(row);
-            if (!key.success || key.data.intent === intent) throw Error('Cannot verify previous payment');
+            if (!key.success || matches(key.data.intent)) throw Error('Cannot verify previous payment');
         }
-        const previous = valid.find(p => p.intent === intent && p.state === 'checking');
+        const previous = valid.find(p => matches(p.intent) && p.state === 'checking');
         if (previous) throw new UncertainPayment(previous, this.testnet);
     }
 
@@ -71,8 +72,8 @@ export class PaymentJournal {
             : items.map(p => p.signature === signature ? { ...p, state } : p));
     }
 
-    async dispatch(payment: Payment, broadcast: () => Promise<string>) {
-        this.check(payment.intent);
+    async dispatch(payment: Payment, broadcast: () => Promise<string>, legacy: string[] = []) {
+        this.check(payment.intent, legacy);
         const sameSignature = this.read().find(item => item.signature === payment.signature);
         if (sameSignature?.state === 'checking') throw new UncertainPayment(sameSignature, this.testnet);
         this.write([paymentSchema.parse(payment), ...this.read().filter(p => p.signature !== payment.signature)]);

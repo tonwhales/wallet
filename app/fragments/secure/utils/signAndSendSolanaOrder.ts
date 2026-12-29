@@ -38,9 +38,15 @@ export const failableSolanaBackoff = createBackoffFailaible({
 
 export async function signAndSendSolanaOrder({ solanaClients, theme, authContext, order, sender }: SendSolanaOrderParams): Promise<PendingSolanaTransaction> {
     const { client, publicClient } = solanaClients;
-    const guard = guardPayment(sender, !!solanaClients.isTestnet, [
-        order.target, order.amount.toString(), order.token?.mint, order.comment, order.reference
-    ], order.token?.mint);
+    const prefix = [order.target, order.amount.toString(), order.token?.mint];
+    const memo = order.comment || null;
+    const refs = order.reference?.length ? order.reference : null;
+    // Older journals hashed empty strings and arrays separately. Only the hash survives.
+    const legacy = [];
+    if (!memo) legacy.push([...prefix, '', refs]);
+    if (!refs) legacy.push([...prefix, memo, []]);
+    if (!memo && !refs) legacy.push([...prefix, '', []]);
+    const guard = guardPayment(sender, !!solanaClients.isTestnet, [...prefix, memo, refs], order.token?.mint, legacy);
     const recipient = new PublicKey(order.target);
 
     const walletKeys = await authContext.authenticate({ backgroundColor: theme.surfaceOnBg });

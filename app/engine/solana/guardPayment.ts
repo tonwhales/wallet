@@ -10,16 +10,19 @@ export function messageIntent(message: Message | MessageV0) {
         message.addressTableLookups];
 }
 
-export function guardPayment(owner: string, testnet: boolean, fields: unknown[], mint?: string) {
+export function guardPayment(owner: string, testnet: boolean, fields: unknown[], mint?: string, legacyFields: unknown[][] = []) {
     const journal = new PaymentJournal(storage, owner, testnet);
-    const intent = sha256_sync(Buffer.from(JSON.stringify(fields))).toString('hex');
-    journal.check(intent);
+    const hash = (values: unknown[]) => sha256_sync(Buffer.from(JSON.stringify(values))).toString('hex');
+    const intent = hash(fields);
+    const legacy = legacyFields.map(hash);
+    const check = () => journal.check(intent, legacy);
+    check();
     const dispatch = (signature: Uint8Array | null, expiry: BlockhashWithExpiryBlockHeight, broadcast: () => Promise<string>) => {
         if (!signature || signature.length !== 64 || !signature.some(Boolean)) throw Error('Missing transaction signature');
         return journal.dispatch({
             intent, signature: bs58.encode(signature), ...expiry, mint,
             time: Math.floor(Date.now() / 1000), state: 'checking'
-        }, broadcast);
+        }, broadcast, legacy);
     };
-    return { dispatch, check: () => journal.check(intent) };
+    return { dispatch, check };
 }

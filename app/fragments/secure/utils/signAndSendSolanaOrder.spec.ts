@@ -4,6 +4,7 @@ jest.mock('../../../storage/storage', () => {
 });
 beforeEach(() => require('../../../storage/storage').storage.clearAll());
 
+import { guardPayment } from '../../../engine/solana/guardPayment';
 import bs58 from 'bs58';
 import nacl from 'tweetnacl';
 import { Keypair, PublicKey, SystemInstruction, SystemProgram, Transaction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
@@ -202,5 +203,56 @@ describe('Solana dApp transaction', () => {
 
     it('rejects undecodable bytes at the preview entry point', () => {
         expect(paramsToTransfer({ type: 'transaction', transaction: 'AQID' })).toBeNull();
+    });
+});
+
+describe.each(['SOL', 'SPL'])('%s order intent', asset => {
+    const manual = { comment: '' };
+    const link = { comment: null, reference: [] };
+    const refs = [7, 8].map(i => new PublicKey(new Uint8Array(32).fill(i)));
+    it.each([{ ...manual, reference: undefined }, link, { comment: '', reference: [] }, { comment: 'memo', reference: [] },
+        { comment: '', reference: refs }])('honors a pending legacy intent %j', async ({ comment, reference }) => {
+        const { params, primary, authenticate } = fixture();
+        const token = asset === 'SPL' ? mint.toBase58() : undefined;
+        if (token) params.order.token = { mint: token };
+        const { target, amount } = params.order;
+        const legacy = guardPayment(params.sender, false, [target, amount.toString(), token, comment, reference], token);
+        await expect(legacy.dispatch(new Uint8Array(64).fill(1), blockhash, async () => 'mismatch'))
+            .rejects.toMatchObject({ payment: { state: 'checking' } });
+        params.order.comment = comment || null;
+        params.order.reference = reference?.length ? reference : null;
+        await expect(signAndSendSolanaOrder(params)).rejects.toMatchObject({ payment: { state: 'checking' } });
+        expect(authenticate).not.toHaveBeenCalled();
+        expect(primary.sendEncodedTransaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { name: 'manual to link', first: manual, retry: link, same: true },
+        { name: 'link to manual', first: link, retry: manual, same: true },
+        { name: 'memo only', first: manual, retry: { comment: null }, same: true },
+        { name: 'references only', first: link, retry: { comment: null, reference: null }, same: true },
+        { name: 'whitespace', first: manual, retry: { comment: ' ' }, same: false },
+        { name: 'memo', first: { comment: 'a' }, retry: { comment: 'b' }, same: false },
+        { name: 'reference order', first: { reference: refs }, retry: { reference: [...refs].reverse() }, same: false }
+    ])('$name', async ({ first, retry, same }) => {
+        const { params, primary, fallback, authenticate } = fixture();
+        if (asset === 'SPL') {
+            params.order.token = { mint: mint.toBase58() };
+            jest.mocked(getOrCreateAssociatedTokenAccount).mockImplementation(async (_, __, token, owner) => ({
+                address: getAssociatedTokenAddressSync(token, owner), mint: token, owner, amount: 0n,
+                delegate: null, delegatedAmount: 0n, isInitialized: true, isFrozen: false, isNative: false,
+                rentExemptReserve: null, closeAuthority: null, tlvData: Buffer.alloc(0)
+            }));
+        }
+        primary.sendEncodedTransaction.mockResolvedValueOnce('mismatched');
+        const checking = { payment: { state: 'checking' } };
+        await expect(signAndSendSolanaOrder({ ...params, order: { ...params.order, ...first } })).rejects.toMatchObject(checking);
+        primary.getLatestBlockhash.mockResolvedValue({ ...blockhash, blockhash: refs[0].toBase58() });
+        const next = signAndSendSolanaOrder({ ...params, order: { ...params.order, ...retry } });
+        if (same) await expect(next).rejects.toMatchObject(checking);
+        else await expect(next).resolves.toMatchObject({ type: 'tx' });
+        expect(authenticate).toHaveBeenCalledTimes(same ? 1 : 2);
+        expect(primary.sendEncodedTransaction).toHaveBeenCalledTimes(same ? 1 : 2);
+        expect(fallback.sendEncodedTransaction).not.toHaveBeenCalled();
     });
 });

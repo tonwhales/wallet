@@ -224,6 +224,7 @@ export type LocalizationSchema = {
             error: string,
             estimate: string,
             fees: string,
+            bnbFees: string,
             review: string,
             open: string,
         },

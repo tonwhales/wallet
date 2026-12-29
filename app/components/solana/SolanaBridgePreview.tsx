@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useActionSheet } from "@expo/react-native-action-sheet";
 import { Typography } from "../styles";
-import { bridgeSources, BridgeSource, BridgeTarget, fetchSolanaBridgeQuote } from "../../engine/api/solana/fetchSolanaBridgeQuote";
+import { bridgeExample, bridgeSources, BridgeSource, BridgeTarget, fetchSolanaBridgeQuote } from "../../engine/api/solana/fetchSolanaBridgeQuote";
 import { useTheme } from "../../engine/hooks";
 import { t } from "../../i18n/t";
 import { warn } from "../../utils/log";
 import { openWithInApp } from "../../utils/openWithInApp";
 
-type Quote = Awaited<ReturnType<typeof fetchSolanaBridgeQuote>> & { network: string };
+type Quote = Awaited<ReturnType<typeof fetchSolanaBridgeQuote>> & { network: string, input: string };
 
 export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget, onResult: () => void }) {
     const theme = useTheme();
@@ -31,7 +31,7 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
         const { signal } = controller;
         fetchSolanaBridgeQuote(request.source, target, signal)
             .then(quote => {
-                if (!signal.aborted) setState({ ...quote, network: request.source.name });
+                if (!signal.aborted) setState({ ...quote, network: request.source.name, input: bridgeExample(request.source).label });
             })
             .catch((error: unknown) => {
                 if (signal.aborted) return;
@@ -50,14 +50,15 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
     }, [state]);
 
     function chooseNetwork() {
-        const options = bridgeSources.map(source => source.name);
+        const sources = bridgeSources.filter(source => target === 'USDC' || source.slug !== 'evm-56');
+        const options = sources.map(source => source.name + ' · ' + bridgeExample(source).label);
         showActionSheetWithOptions({
             options: [...options, t('common.cancel')],
             cancelButtonIndex: options.length,
             title: t('receive.bridge.source'),
             message: t('receive.bridge.privacy')
         }, index => {
-            const source = index === undefined ? undefined : bridgeSources[index];
+            const source = index === undefined ? undefined : sources[index];
             if (!source) return;
             revealed.current = false;
             setState('loading');
@@ -80,10 +81,12 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
             {typeof state === 'object' && state.expiresAt > Date.now() && (
                 <View onLayout={revealResult} style={{ padding: 16, borderRadius: 20, backgroundColor: theme.surfaceOnElevation, gap: 8 }}>
                     <Text accessibilityLiveRegion="polite" style={[Typography.semiBold15_20, { color: theme.textPrimary }]}>
-                        {t('receive.bridge.estimate', { network: state.network, minimum: state.minimum })}
+                        {t('receive.bridge.estimate', { input: state.input, network: state.network, minimum: state.minimum })}
                     </Text>
                     <Text style={[Typography.regular15_20, { color: theme.textPrimary }]}>
-                        {t('receive.bridge.fees', { extra: state.sourceFee })}
+                        {state.sourceFee === null
+                            ? t('receive.bridge.bnbFees')
+                            : t('receive.bridge.fees', { extra: state.sourceFee })}
                     </Text>
                     <Text style={[Typography.regular15_20, { color: theme.textPrimary }]}>
                         {t('receive.bridge.review')}

@@ -7,7 +7,8 @@ export const bridgeSources = [
     { name: 'Arbitrum', slug: 'arbitrum', chainId: 'evm:42161', usdc: '0xaf88d065e77c8cc2239327c5edb3a432268e5831' },
     { name: 'OP Mainnet', slug: 'optimism', chainId: 'evm:10', usdc: '0x0b2c639c533813f4aa9d7837caf62653d097ff85' },
     { name: 'Ethereum', slug: 'ethereum', chainId: 'evm:1', usdc: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' },
-    { name: 'Polygon', slug: 'polygon', chainId: 'evm:137', usdc: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359' }
+    { name: 'Polygon', slug: 'polygon', chainId: 'evm:137', usdc: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359' },
+    { name: 'BNB Smart Chain', slug: 'evm-56', chainId: 'evm:56', usdc: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d' }
 ] as const;
 
 const targets = {
@@ -23,6 +24,17 @@ export function getBridgeTarget(asset?: { mint: string }): BridgeTarget | null {
     return asset?.mint === SOLANA_USDC_MINT_MAINNET ? 'USDC' : null;
 }
 
+// Binance-Peg USDC has 18 decimals. Keep base units as strings, including the 0.40% fee.
+const standard = { label: '100 USDC', input: '100000000', decimals: 6, fee: '400000', maxUsdc: 100000000 } as const;
+const binancePeg = {
+    label: '1000 Binance-Peg USDC', input: '1000000000000000000000', decimals: 18,
+    fee: '4000000000000000000', maxUsdc: 1000000000
+} as const;
+
+export function bridgeExample(source: BridgeSource) {
+    return source.slug === 'evm-56' ? binancePeg : standard;
+}
+
 const units = z.string().regex(/^[1-9]\d{0,14}$/);
 
 function formatUnits(value: string, decimals: number) {
@@ -32,6 +44,9 @@ function formatUnits(value: string, decimals: number) {
 
 // Only quote a public example. Never send a wallet address or use a URL supplied by the quote.
 export async function fetchSolanaBridgeQuote(source: BridgeSource, target: BridgeTarget, signal: AbortSignal) {
+    const isBnb = source.slug === 'evm-56';
+    if (isBnb && target !== 'USDC') throw new Error('Unsupported bridge pair');
+    const sample = bridgeExample(source);
     const token = targets[target];
     const path = `/bridge/${source.slug}/usdc/solana/${target.toLowerCase()}/`;
     const response = await axios.post('https://www.bitpont.com/api/v1/agent/bridge/quote', {
@@ -39,7 +54,7 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
         destinationChain: 'solana:mainnet',
         from: source.usdc,
         to: token.address,
-        amount: '100000000',
+        amount: sample.input,
         slippageBps: 50
     }, { signal, timeout: 15000, withCredentials: false });
 
@@ -51,10 +66,11 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
             submitted: z.literal(false),
             warning: z.null(),
             reviewUrl: z.literal(path),
-            amount: z.literal('100000000'),
+            amount: z.literal(sample.input),
+            provider: z.literal('debridge'),
             source: z.object({
                 chainId: z.literal(source.chainId), address: z.literal(source.usdc),
-                symbol: z.literal('USDC'), decimals: z.literal(6), isVerified: z.literal(true)
+                symbol: z.literal('USDC'), decimals: z.literal(sample.decimals), isVerified: z.literal(true)
             }),
             destination: z.object({
                 chainId: z.literal('solana:mainnet'), address: z.literal(token.address),
@@ -66,9 +82,9 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
             fee: z.object({
                 state: z.literal('quoted'), basis: z.literal('source-input'),
                 sourceAsset: z.literal(source.usdc), chainId: z.literal(source.chainId),
-                bps: z.literal(40), expectedBaseUnits: z.literal('400000')
+                bps: z.literal(40), expectedBaseUnits: z.literal(sample.fee)
             }),
-            additionalSourceFee: z.object({
+            additionalSourceFee: isBnb ? z.null() : z.object({
                 symbol: z.literal(source.slug === 'polygon' ? 'POL' : 'ETH'),
                 amount: z.string().regex(/^[1-9]\d{0,17}$/),
                 decimals: z.literal(18)
@@ -78,14 +94,14 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
 
     const now = Date.now();
     if (data.expiresAt <= now + 5000 || data.expiresAt > now + 60000 ||
-        Number(data.minOut) > Number(data.outAmount) || (target === 'USDC' && Number(data.outAmount) > 100000000)) {
+        Number(data.minOut) > Number(data.outAmount) || (target === 'USDC' && Number(data.outAmount) > sample.maxUsdc)) {
         throw new Error('Invalid bridge estimate');
     }
     const extra = data.additionalSourceFee;
     return {
         minimum: formatUnits(data.minOut, token.decimals) + ' ' + target,
-        sourceFee: formatUnits(extra.amount, extra.decimals) + ' ' + extra.symbol,
+        sourceFee: extra === null ? null : formatUnits(extra.amount, extra.decimals) + ' ' + extra.symbol,
         expiresAt: data.expiresAt,
-        url: 'https://www.bitpont.com' + path
+        url: 'https://www.bitpont.com' + path + '#bridgeTicket'
     };
 }

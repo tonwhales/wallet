@@ -216,12 +216,13 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "fromAnotherWallet": "Dépôt depuis un autre portefeuille",
         "bridge": {
             "preview": "Recevoir des {{target}} sur Solana depuis un autre réseau",
-            "source": "Estimer l’envoi de 100 USDC depuis…",
+            "source": "Choisir un exemple en USDC",
             "privacy": "Choisissez un réseau pour demander une estimation à Bitpont. Votre adresse et votre solde ne sont pas transmis.",
             "loading": "Consultation de Bitpont…",
             "error": "Devis indisponible. Réessayez ou utilisez l’adresse ci-dessus.",
-            "estimate": "100 USDC sur {{network}} → au moins {{minimum}} sur Solana (estimation)",
+            "estimate": "{{input}} sur {{network}} → au moins {{minimum}} sur Solana (estimation)",
             "fees": "Inclut 0,40 USDC de frais Bitpont. Ajoutez {{extra}} et les frais de gaz.",
+            "bnbFees": "Inclut 4 USDC de frais Bitpont. Les frais de réseau se paient en BNB.",
             "review": "Copiez votre adresse Solana ci-dessus. Vérifiez le destinataire et le nouveau devis sur Bitpont avant de signer.",
             "open": "Vérifier sur Bitpont.com ↗"
         },

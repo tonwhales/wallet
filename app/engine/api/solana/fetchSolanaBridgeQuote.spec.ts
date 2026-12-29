@@ -9,7 +9,7 @@ const path = '/bridge/base/usdc/solana/usdc/';
 
 function example() {
     return {
-        executable: false, submitted: false, warning: null, reviewUrl: path, amount: '100000000',
+        provider: 'debridge', executable: false, submitted: false, warning: null, reviewUrl: path, amount: '100000000',
         minOut: '99123450', outAmount: '99200000', expiresAt: Date.now() + 25000,
         source: { chainId: base.chainId, address: base.usdc, symbol: 'USDC', decimals: 6, isVerified: true },
         destination: { chainId: 'solana:mainnet', address: mint, symbol: 'USDC', decimals: 6, isVerified: true },
@@ -41,7 +41,7 @@ describe('Solana receive bridge', () => {
             from: base.usdc, to: mint, slippageBps: 50, amount: '100000000'
         });
         expect(result).toMatchObject({
-            minimum: '99.12345 USDC', sourceFee: '0.001 ETH', url: 'https://www.bitpont.com' + path
+            minimum: '99.12345 USDC', sourceFee: '0.001 ETH', url: 'https://www.bitpont.com' + path + '#bridgeTicket'
         });
     });
 
@@ -52,6 +52,62 @@ describe('Solana receive bridge', () => {
             destination: { ...data.destination, address: '11111111111111111111111111111111', symbol: 'SOL', decimals: 9 }
         }, 'SOL');
         expect(result.minimum).toBe('1.000000001 SOL');
+    });
+
+    const bnb = bridgeSources.find(source => source.slug === 'evm-56')!;
+    const bnbPath = '/bridge/evm-56/usdc/solana/usdc/';
+    function binancePeg() {
+        const data = example();
+        return {
+            ...data, reviewUrl: bnbPath, amount: '1000000000000000000000',
+            source: { ...data.source, address: bnb.usdc, chainId: 'evm:56', decimals: 18 },
+            fee: { ...data.fee, chainId: 'evm:56', sourceAsset: bnb.usdc, expectedBaseUnits: '4000000000000000000' },
+            additionalSourceFee: null, outAmount: '994879903', minOut: '994879903'
+        };
+    }
+
+    it('previews Binance-Peg USDC using 18 input decimals and 6 output decimals', async () => {
+        post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', data: binancePeg() } });
+        const result = await fetchSolanaBridgeQuote(bnb, 'USDC', new AbortController().signal);
+        expect(post.mock.calls[post.mock.calls.length - 1][1]).toEqual({
+            sourceChain: 'evm:56', destinationChain: 'solana:mainnet',
+            from: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d', to: mint,
+            amount: '1000000000000000000000', slippageBps: 50
+        });
+        expect(result).toMatchObject({
+            minimum: '994.879903 USDC', sourceFee: null, url: 'https://www.bitpont.com' + bnbPath + '#bridgeTicket'
+        });
+    });
+
+    it('does not request a BNB Smart Chain preview for native SOL', async () => {
+        const calls = post.mock.calls.length;
+        await expect(fetchSolanaBridgeQuote(bnb, 'SOL', new AbortController().signal)).rejects.toThrow();
+        expect(post.mock.calls).toHaveLength(calls);
+    });
+
+    it.each([
+        { amount: '1000000000' },
+        { outAmount: '1000000001' },
+        { additionalSourceFee: { amount: '1', symbol: 'BNB', decimals: 18 } },
+        { additionalSourceFee: undefined },
+        { provider: 'other' },
+        { reviewUrl: path }
+    ])('rejects inconsistent Binance-Peg estimates %#', async change => {
+        const data = { ...binancePeg(), ...change };
+        post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', data } });
+        await expect(fetchSolanaBridgeQuote(bnb, 'USDC', new AbortController().signal)).rejects.toThrow();
+    });
+
+    it('rejects six-decimal source or fee units on BNB Smart Chain', async () => {
+        const valid = binancePeg();
+        for (const change of [
+            { source: { ...valid.source, decimals: 6 } },
+            { fee: { ...valid.fee, expectedBaseUnits: '4000000' } }
+        ]) {
+            const data = { ...valid, ...change };
+            post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', data } });
+            await expect(fetchSolanaBridgeQuote(bnb, 'USDC', new AbortController().signal)).rejects.toThrow();
+        }
     });
 
     it.each([

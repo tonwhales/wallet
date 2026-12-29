@@ -1,4 +1,4 @@
-import { FLAGS_MAX_AGE_MS } from './flagRegistry';
+import { FLAGS_CLOCK_TOLERANCE_MS, FLAGS_MAX_AGE_MS } from './flagRegistry';
 import { msUntilFlagsExpire, resolveFlagValue } from './resolveFlagValue';
 
 const NOW = 1_700_000_000_000;
@@ -29,6 +29,15 @@ describe('resolveFlagValue', () => {
         const edge = { flags: { ownExchangeSwap: true }, updatedAt: NOW - FLAGS_MAX_AGE_MS };
         expect(resolveFlagValue('ownExchangeSwap', stale, NOW)).toBe(false);
         expect(resolveFlagValue('ownExchangeSwap', edge, NOW)).toBe(true);
+    });
+});
+
+describe('a snapshot dated in the future', () => {
+    it('is trusted only within the clock tolerance', () => {
+        const flags = { ownExchangeSwap: true };
+        expect(resolveFlagValue('ownExchangeSwap', { flags, updatedAt: NOW + FLAGS_CLOCK_TOLERANCE_MS }, NOW)).toBe(true);
+        expect(resolveFlagValue('ownExchangeSwap', { flags, updatedAt: NOW + FLAGS_CLOCK_TOLERANCE_MS + 1 }, NOW)).toBe(false);
+        expect(msUntilFlagsExpire(NOW + FLAGS_CLOCK_TOLERANCE_MS + 1, NOW)).toBe(0);
     });
 });
 

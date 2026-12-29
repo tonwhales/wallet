@@ -30,19 +30,21 @@ const builtInAllowedDomains: string[] = [
     '.sandbox.checkbook.io',
 ];
 
-export function useAllowedDomains(): AllowedDomains {
+export function useAllowedDomains() {
     const fetched = useQuery({
         queryKey: Queries.AllowedDomains(),
         queryFn: fetchAllowedDomains,
         staleTime: 5 * 60 * 1000, // 5 minutes
-        refetchOnMount: true,
+        retry: true, // Keep retrying with React Query backoff, including after a cold failure.
+        refetchOnReconnect: true,
+        refetchOnMount: query => query.state.data === null ? 'always' : true, // Legacy cached null
         refetchOnWindowFocus: true,
     }).data ?? null;
 
     // Merge built-in data with fetched
     const domains = [...new Set([...builtInAllowedDomains, ...(fetched?.domains ?? [])])];
 
-    return { domains };
+    return { domains, hasConfig: fetched !== null };
 }
 
 export function getAllowedDomains(): AllowedDomains {

@@ -2,63 +2,25 @@
 
 set -e
 
-echo "===== Passing down env variables ====="
+cd "${CI_PRIMARY_REPOSITORY_PATH:-$(dirname "$0")/../..}"
+python3 - <<'PYTHON'
+import json
+import os
+from pathlib import Path
 
-# for future reference
-# https://developer.apple.com/documentation/xcode/environment-variable-reference
-
-cd ../wallet
-
-# Ensure the AppsFlyer Key environment variable is set
-if [ -z "$APPSFLYER_KEY" ]; then
-    echo "Error: APPSFLYER_KEY environment variable is not set."
-    exit 1
-fi
-
-# Replace the AppsFlyer key in the keys.json file
-line="YOUR_APPSFLYER_KEY"
-rep="$APPSFLYER_KEY"
-
-cd ../../../repository
-
-sed -i '' "s/$line/$rep/g" assets/keys.json
-
-# Replace the Helius API Key in the keys.json file
-line="YOUR_HELIUS_API_KEY"
-rep="$HELIUS_API_KEY"
-
-sed -i '' "s/$line/$rep/g" assets/keys.json
-
-# Replace the Mixpanel keys in the keys.json file
-line="YOUR_MIXPANEL_PROD_KEY"
-rep="$MIXPANEL_PROD"
-
-sed -i '' "s/$line/$rep/g" assets/keys.json
-
-line="YOUR_MIXPANEL_DEV_KEY"
-rep="$MIXPANEL_DEV"
-
-sed -i '' "s/$line/$rep/g" assets/keys.json
-
-line="YOUR_MIXPANEL_SANDBOX_KEY"
-rep="$MIXPANEL_SANDBOX"
-
-sed -i '' "s/$line/$rep/g" assets/keys.json
-
-line="YOUR_MIXPANEL_HOLDERS_PROD_KEY"
-rep="$MIXPANEL_HOLDERS_PROD"
-
-sed -i '' "s/$line/$rep/g" assets/keys.json
-
-line="YOUR_MIXPANEL_HOLDERS_STAGE_KEY"
-rep="$MIXPANEL_HOLDERS_STAGE"
-
-sed -i '' "s/$line/$rep/g" assets/keys.json
-
-# go back to the ios folder
+path = Path("assets/keys.json")
+keys = json.loads(path.read_text())
+required = (
+    "APPSFLYER_KEY", "HELIUS_API_KEY", "MIXPANEL_PROD", "MIXPANEL_DEV",
+    "MIXPANEL_SANDBOX", "MIXPANEL_HOLDERS_PROD", "MIXPANEL_HOLDERS_STAGE",
+)
+missing = [name for name in required if not os.environ.get(name, "").strip() or name not in keys]
+if missing:
+    raise SystemExit("Missing iOS integration settings: " + ", ".join(missing))
+keys.update({name: os.environ[name] for name in required})
+path.write_text(json.dumps(keys, indent=4) + "\n")
+PYTHON
 cd ios/wallet
-
-echo "===== Evn variables replaced ====="
 
 export HOMEBREW_NO_INSTALL_CLEANUP=TRUE
 export HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=TRUE

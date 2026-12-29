@@ -1,5 +1,6 @@
 import { storage } from '../../storage/storage';
-import { getCurrentAddress } from '../../storage/appState';
+import { Address } from '@ton/core';
+import { getAppState, getCurrentAddress } from '../../storage/appState';
 import { z } from 'zod';
 
 const lastReturnStrategyKey = 'connectLastReturnStrategy';
@@ -37,9 +38,12 @@ export function getLastReturnStrategy() {
   return null;
 }
 
-export function setLastEventId(lastEventId: string) {
-  const selected = getCurrentAddress().addressString;
-  storage.set(`${selected}/connect_last_event_id`, lastEventId);
+// The account is the one whose sessions received the event: another one may be selected by now
+export function setLastEventId(lastEventId: string, address: Address) {
+  const account = getAppState().addresses.find((item) => item.address.equals(address));
+  if (account) {
+    storage.set(`${account.addressString}/connect_last_event_id`, lastEventId);
+  }
 }
 
 export function getLastEventId() {

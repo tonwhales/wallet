@@ -42,9 +42,8 @@ export function clearDomainKeysState(address: Address) {
     storagePersistence.delete(`${address.toString()}/${collectionKey}`);
 }
 
-export function getDomainKey(domain: string) {
-    const selected = getCurrentAddress();
-    const state = getDomainKeysState(selected.address);
+export function getDomainKey(domain: string, address: Address = getCurrentAddress().address) {
+    const state = getDomainKeysState(address);
     return state[domain];
 }
 

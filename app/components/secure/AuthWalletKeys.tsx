@@ -218,11 +218,9 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
 
                 const resolveWithTimestamp = async (keys: WalletKeys) => {
                     updateLastAuthTimestamp();
-                    setAuthInProgress(false);
                     resolve(keys);
                 };
 
-                setAuthInProgress(true);
                 setAuth({ returns: 'keysOnly', promise: { resolve: resolveWithTimestamp, reject }, params: { showResetOnMaxAttempts: true, ...style, selectedAccount, useBiometrics, passcodeLength } });
             });
         }
@@ -300,7 +298,6 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
     const rejectMismatchedSigner = (request: AuthProps) => {
         request.promise.reject(AuthRejectReason.IdentityMismatch);
         setAuth(current => current === request ? null : current);
-        setAuthInProgress(false);
         Alert.alert(t('errors.secureStorageError.title'), t('errors.secureStorageError.message'));
     };
 
@@ -309,6 +306,8 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
             return;
         }
         try {
+            // Only the system prompt keeps the app from being blurred, not the PIN pad itself
+            setAuthInProgress(true);
             const acc = auth.params?.selectedAccount ?? getCurrentAddress();
             const keys = await loadAccountKeys(acc);
             auth.promise.resolve(keys);
@@ -323,6 +322,8 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                 Alert.alert(t('secure.onBiometricsError'));
                 warn('Failed to load wallet keys');
             }
+        } finally {
+            setAuthInProgress(false);
         }
     };
 

@@ -1,10 +1,10 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BackHandler, Linking, Platform, Text, View } from "react-native";
 import Modal from "react-native-modal";
 import Intercom, { Space } from "@intercom/intercom-react-native";
 import { NavigationContainerRefWithCurrent, StackActions } from "@react-navigation/native";
 import { useNetwork, useTheme } from "../engine/hooks";
-import { useAppVersionsConfig } from "../engine/hooks/useAppVersionsConfig";
+import { useAppVersionsConfig, useAppVersionsConfirmed } from "../engine/hooks/useAppVersionsConfig";
 import { useIntercomLoginRetry, useSupportAuthState } from "../engine/hooks/support/useSupportAuth";
 import { forceUpdateState } from "../utils/newVersionUrl";
 import { t } from "../i18n/t";
@@ -29,30 +29,50 @@ export const ForceUpdateGate = memo((
     const theme = useTheme();
     const { isTestnet } = useNetwork();
     const versions = useAppVersionsConfig();
+    const isConfirmed = useAppVersionsConfirmed();
     const isLoggedIn = useSupportAuthState();
     const retryLogin = useIntercomLoginRetry();
     const toaster = useToaster();
 
     // Conditions live in forceUpdateState() so they can be tested — see newVersionUrl.spec.ts
-    const mountedAtRef = useRef(Date.now());
     const url = forceUpdateState({
         config: versions.data,
         isSuccess: versions.isSuccess,
-        dataUpdatedAt: versions.dataUpdatedAt,
-        mountedAt: mountedAtRef.current,
+        isConfirmed,
         ready
     });
     const isBlocked = !!url;
+
+    // The lock screen is a route too: dismissing it with the others would leave the wallet
+    // open without a PIN once the block is lifted. Wait until the user has passed it
+    const subscribeToRoutes = useCallback((onChange: () => void) => navRef.addListener('state', onChange), [navRef]);
+    const isLockScreenOpen = useSyncExternalStore(
+        subscribeToRoutes,
+        () => navRef.isReady() && navRef.getRootState().routes.some((route) => route.name === 'AppAuth')
+    );
+    // A session lock or a link can open a route while the dialog is up. On iOS react-native-screens
+    // dismisses the dialog natively to present it, so the dialog has to be presented anew after that
+    const activeRouteKey = useSyncExternalStore(
+        subscribeToRoutes,
+        () => {
+            if (!navRef.isReady()) return undefined;
+            const state = navRef.getRootState();
+            return state.routes[state.index]?.key;
+        }
+    );
 
     // Presented separately from `isBlocked` so natively presented screens can be
     // dismissed first — see DISMISS_ANIMATION_MS
     const [isPresented, setPresented] = useState(false);
 
     useEffect(() => {
-        if (!isBlocked) {
+        if (!isBlocked || isLockScreenOpen) {
             setPresented(false);
             return;
         }
+        // Retry only when the route changes. A screen can veto popToTop, and
+        // presenting the dialog must not trigger another dismissal attempt.
+        setPresented(false);
 
         try {
             if (navRef.isReady() && navRef.canGoBack()) {
@@ -64,7 +84,7 @@ export const ForceUpdateGate = memo((
 
         const timer = setTimeout(() => setPresented(true), DISMISS_ANIMATION_MS);
         return () => clearTimeout(timer);
-    }, [isBlocked, navRef]);
+    }, [isBlocked, isLockScreenOpen, activeRouteKey, navRef]);
 
     const trackedRef = useRef(false);
     useEffect(() => {

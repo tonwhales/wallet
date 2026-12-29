@@ -3,7 +3,11 @@ import * as t from 'io-ts';
 import { InjectEngine } from './InjectEngine';
 import * as c from './../../../../engine/utils/codecs';
 import { useTypedNavigation } from '../../../../utils/useTypedNavigation';
-import { Cell, Slice } from '@ton/core';
+import { Address, Cell, Slice } from '@ton/core';
+import { Alert } from 'react-native';
+import { t as translate } from '../../../../i18n/t';
+import { getCurrentAddress } from '../../../../storage/appState';
+import { TransferCallback, TransferRequest } from '../../../secure/transfer/transferRequest';
 
 const transCodec = (isTestnet: boolean) => t.type({
     network: t.union([t.literal('testnet'), t.literal('mainnet')]),
@@ -52,7 +56,40 @@ function parseString(slice: Slice) {
     return res;
 }
 
-export function useInjectEngine(domain: string, name: string, isTestnet: boolean, url: string) {
+let lastPageRequest = 0;
+
+// A request that only `account` may approve, and the answer to its page. Null when it is not selected
+function openPageRequest(account: Address, isTestnet: boolean, url: string, inj: InjectEngine) {
+    if (!account.equals(getCurrentAddress().address)) {
+        Alert.alert(translate('products.transactionRequest.wrongFrom'));
+        return null;
+    }
+
+    const request: TransferRequest = {
+        owner: { account: account.toString({ testOnly: isTestnet }) },
+        from: '',
+        id: `${++lastPageRequest}`,
+        appUrl: url,
+        injectedPage: true,
+        isCurrentDocument: inj.documentGuard()
+    };
+    let callback: TransferCallback;
+    const answer = new Promise<{ state: 'sent' | 'rejected', result: Cell | null }>((resolve, reject) => {
+        callback = (ok, result, unknown) => {
+            if (unknown) {
+                // The page gets 'Unknown error': the transaction may have been accepted
+                reject(Error('Unknown error'));
+                return;
+            }
+            resolve({ state: ok ? 'sent' : 'rejected', result });
+        };
+    });
+    return { request, callback: callback!, answer };
+}
+
+// `account` is the one the page was given: only it may pay and sign, whichever is selected
+// later. Null when that is not known: such a page may not ask for transfers and signatures
+export function useInjectEngine(domain: string, name: string, isTestnet: boolean, url: string, account: Address | null) {
     const navigation = useTypedNavigation();
     return React.useMemo(() => {
         const inj = new InjectEngine();
@@ -66,13 +103,14 @@ export function useInjectEngine(domain: string, name: string, isTestnet: boolean
                 throw Error('Invalid network');
             }
 
-            // Callback
-            let callback: (ok: boolean, res: Cell | null) => void;
-            let future = new Promise<{ state: 'sent' | 'rejected', result: Cell | null }>((resolve) => {
-                callback = (ok, res) => {
-                    resolve({ state: ok ? 'sent' : 'rejected', result: res });
-                };
-            });
+            if (!account) {
+                throw Error('Unknown account of the page');
+            }
+
+            const page = openPageRequest(account, isTestnet, url, inj);
+            if (!page) {
+                return { state: 'rejected' as const, result: null };
+            }
 
             // Navigation
             if (src.payload) {
@@ -93,7 +131,8 @@ export function useInjectEngine(domain: string, name: string, isTestnet: boolean
                         }
                     },
                     text: src.text ? src.text : null,
-                    callback: callback!,
+                    request: page.request,
+                    callback: page.callback,
                     back: 1
                 });
             } else {
@@ -103,7 +142,8 @@ export function useInjectEngine(domain: string, name: string, isTestnet: boolean
                     stateInit: src.stateInit ? src.stateInit : null,
                     comment: src.text ? src.text : null,
                     asset: null,
-                    callback: callback!,
+                    request: page.request,
+                    callback: page.callback,
                     back: 1,
                     app: {
                         domain,
@@ -113,7 +153,7 @@ export function useInjectEngine(domain: string, name: string, isTestnet: boolean
                 });
             }
 
-            return await future;
+            return await page.answer;
         });
         inj.registerMethod('sign', signCodec, signResponseCodec, async (src) => {
 
@@ -125,43 +165,43 @@ export function useInjectEngine(domain: string, name: string, isTestnet: boolean
                 throw Error('Invalid network');
             }
 
-            // Callback
-            let callback: (ok: boolean, res: Cell | null) => void;
-            let future = new Promise<{ state: 'sent' | 'rejected', result: Cell | null }>((resolve) => {
-                callback = (ok, res) => {
-                    resolve({ state: ok ? 'sent' : 'rejected', result: res });
-                };
-            });
+            if (!account) {
+                throw Error('Unknown account of the page');
+            }
+
+            const page = openPageRequest(account, isTestnet, url, inj);
+            if (!page) {
+                return { state: 'rejected' as const, result: null };
+            }
 
             // Navigation
             navigation.navigateSign({
                 textCell: src.textCell,
                 payloadCell: src.payloadCell,
                 text: parseString(src.textCell.beginParse()),
-                callback: callback!,
+                request: page.request,
+                callback: page.callback,
                 name
             });
 
-            return await future;
+            return await page.answer;
         });
         return inj;
     }, []);
 }
 
-export function useTonhubBridgeEngine(domain: string, name: string, isTestnet: boolean, url: string) {
+// `account` is the one the page was given: only it may pay, whichever is selected later
+export function useTonhubBridgeEngine(domain: string, name: string, isTestnet: boolean, url: string, account: Address) {
     const navigation = useTypedNavigation();
 
     return React.useMemo(() => {
         const inj = new InjectEngine('tonhub-bridge');
         inj.registerMethod('send', txParamsCodec, transactionResponse, async (src) => {
 
-            // Callback
-            let callback: (ok: boolean, res: Cell | null) => void;
-            let future = new Promise<{ state: 'sent' | 'rejected', result: Cell | null }>((resolve) => {
-                callback = (ok, res) => {
-                    resolve({ state: ok ? 'sent' : 'rejected', result: res });
-                };
-            });
+            const page = openPageRequest(account, isTestnet, url, inj);
+            if (!page) {
+                return { state: 'rejected' as const, result: null };
+            }
 
             // Navigation
             if (src.messages.length > 0) {
@@ -182,14 +222,15 @@ export function useTonhubBridgeEngine(domain: string, name: string, isTestnet: b
                         }
                     },
                     text: null,
-                    callback: callback!,
+                    request: page.request,
+                    callback: page.callback,
                     back: 1
                 });
             } else {
                 return { state: 'rejected', result: null } as { state: 'sent' | 'rejected', result: Cell | null };
             }
 
-            return await future;
+            return await page.answer;
         });
         return inj;
     }, []);

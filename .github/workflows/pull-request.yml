@@ -1,0 +1,93 @@
+name: Pull request checks
+
+# Runs on untrusted pull request code. Keep it read-only and free of secrets,
+# and never switch it to pull_request_target.
+on:
+  pull_request:
+    branches:
+      - develop
+
+permissions: {}
+
+concurrency:
+  group: pull-request-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  scripts:
+    name: Release scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test release inputs, Android page size and iOS archive validation
+        working-directory: scripts
+        run: python3 -m unittest -v test_release_build_inputs test_check_android_page_size test_check_ios_ipa
+
+  app:
+    name: Types and offline tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Same Node.js and Yarn versions as ci/android/Dockerfile.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+
+      - name: Install Yarn
+        run: npm install --global --ignore-scripts yarn@1.22.19
+
+      # Skip dependency install scripts; only the repository patches are needed here.
+      - name: Install dependencies
+        run: |
+          yarn install --frozen-lockfile --ignore-scripts
+          yarn patch-package --error-on-fail
+
+      - name: Check types
+        run: yarn tsc --noEmit
+
+      # Every spec runs unless it is listed here, so new specs are picked up automatically.
+      # The listed specs query live TON endpoints and fail when those are unavailable.
+      - name: Run offline tests
+        run: |
+          live=(
+            app/engine/api/fetchPlugins.spec.ts
+            app/engine/metadata/introspections/fetchSupportedInterfaces.spec.ts
+            app/engine/metadata/introspections/tryFetchJettonMaster.spec.ts
+            app/engine/metadata/introspections/tryFetchJettonWallet.spec.ts
+            app/engine/metadata/introspections/tryFetchJettonWalletIsClaimed.spec.ts
+            app/engine/metadata/introspections/tryFetchLegacyPlugin.spec.ts
+            app/engine/metadata/introspections/tryFetchNFT.spec.ts
+            app/engine/metadata/introspections/tryGetJettonWallet.spec.ts
+          )
+          # Fail if a listed spec was moved or removed, so the list stays accurate.
+          ls -- "${live[@]}"
+          yarn jest --ci --testPathIgnorePatterns /node_modules/ "${live[@]}"
+
+      # Node's built-in test runner covers standalone CommonJS specs outside Jest.
+      - name: Run standalone Node tests when present
+        run: |
+          shopt -s nullglob
+          specs=(tests/*.test.cjs)
+          if (( ${#specs[@]} )); then
+            node --test "${specs[@]}"
+          fi

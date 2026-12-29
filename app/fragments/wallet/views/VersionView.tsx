@@ -7,6 +7,7 @@ import { t } from "../../../i18n/t";
 import { Image } from "expo-image";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { newVersionUrl } from "../../../utils/newVersionUrl";
+import { useToaster } from "../../../components/toast/ToastProvider";
 import { useHiddenBanners, useMarkBannerHidden } from "../../../engine/hooks/banners";
 
 export const VersionView = memo(() => {
@@ -15,6 +16,7 @@ export const VersionView = memo(() => {
     const bottomBarHeight = useBottomTabBarHeight();
     const hiddenBanners = useHiddenBanners();
     const markBannerHidden = useMarkBannerHidden();
+    const toaster = useToaster();
 
     if (!versions.data) {
         return null;
@@ -55,7 +57,11 @@ export const VersionView = memo(() => {
                 <Pressable
                     style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1, flexDirection: 'row', alignItems: 'center' })}
                     hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
-                    onPress={() => Linking.openURL(info.url)}
+                    onPress={() => {
+                        Linking.openURL(info.url).catch(() => {
+                            toaster.show({ message: t('common.somethingWentWrong'), type: 'error' });
+                        });
+                    }}
                 >
                     {info.isCiritical && (
                         <Image

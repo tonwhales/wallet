@@ -3,15 +3,15 @@ import { getCurrentAddress } from "../../storage/appState";
 import { contractFromPublicKey } from "../contractFromPublicKey";
 import { keyPairFromSeed } from "@ton/crypto";
 import { DomainSubkey } from "../state/domainKeys";
+import { SelectedAccount } from "../types";
 
-export function createDomainSignature(domain: string, domainKey: DomainSubkey, isTestnet: boolean) {
+export function createDomainSignature(domain: string, domainKey: DomainSubkey, isTestnet: boolean, currentAccount: SelectedAccount = getCurrentAddress()) {
     if (!domainKey) {
         throw new Error('Domain key not found');
     }
 
     const subkey = keyPairFromSeed(domainKey.secret);
 
-    const currentAccount = getCurrentAddress();
     const contract = contractFromPublicKey(currentAccount.publicKey, currentAccount.version, isTestnet);
     const time = Math.floor((Date.now() / 1000));
     const toSign = beginCell()

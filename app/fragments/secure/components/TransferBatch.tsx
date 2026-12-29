@@ -11,7 +11,9 @@ import { getCurrentAddress } from "../../../storage/appState";
 import { WalletKeys } from "../../../storage/walletKeys";
 import { warn } from "../../../utils/log";
 import { backoff } from "../../../utils/time";
+import { failableTransferBackoff } from "./TransferSingle";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
+import { leaveAfterSend } from "../transfer/transferRequest";
 import { ItemCollapsible } from "../../../components/ItemCollapsible";
 import { ItemGroup } from "../../../components/ItemGroup";
 import { PriceComponent } from "../../../components/PriceComponent";
@@ -96,6 +98,7 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
         order,
         fees,
         callback,
+        guard,
         back,
         totalAmount
     } = props;
@@ -224,7 +227,7 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
     const walletVersion = useWalletVersion();
 
     // Confirmation
-    const doSend = useCallback(async () => {
+    const send = useCallback(async () => {
         // Load contract
         const acc = getCurrentAddress();
         const contract = await contractFromPublicKey(acc.publicKey, walletVersion, isTestnet);
@@ -312,16 +315,29 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
             }
         }
 
+        if (guard && !guard.canSend(contract.address.equals(acc.address) && !!selected?.address.equals(acc.address))) {
+            return;
+        }
+
         // Read key
         let walletKeys: WalletKeys;
         try {
-            walletKeys = await authContext.authenticate({ cancelable: true });
+            walletKeys = await authContext.authenticate({ cancelable: true, selectedAccount: guard ? acc : undefined });
         } catch (e) {
+            return;
+        }
+
+        if (guard && !guard.canSend(acc.publicKey.equals(walletKeys.keyPair.publicKey))) {
             return;
         }
 
         let lastBlock = await getLastBlock();
         let seqno = await fetchSeqno(client, lastBlock, selected.address);
+
+        // The screen may be closed or another account selected by now
+        if (guard && !guard.canSend()) {
+            return;
+        }
 
         // Create transfer
         let timeout = Math.ceil(Date.now() / 1000) + 5 * 60;
@@ -356,7 +372,21 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
         let msg = beginCell().store(storeMessage(extMessage)).endCell();
 
         // Sending transaction
-        await backoff('transfer', () => client.sendMessage(msg.toBoc({ idx: false })));
+        const sendMessage = () => client.sendMessage(msg.toBoc({ idx: false }));
+        if (guard) {
+            if (!guard.dispatch()) {
+                return;
+            }
+            try {
+                await failableTransferBackoff('transfer', sendMessage);
+            } catch {
+                guard.answer(false, null);
+                Alert.alert(t('transfer.error.statusUnknown'));
+                return;
+            }
+        } else {
+            await backoff('transfer', sendMessage);
+        }
 
         // Notify callback
         if (callback) {
@@ -385,29 +415,46 @@ export const TransferBatch = memo((props: ConfirmLoadedPropsBatch) => {
             hash: msg.hash(),
         });
 
+        // The user has already left the screen
+        if (guard?.closed) {
+            return;
+        }
+
         if (props.source?.type === 'tonconnect' && !!props.source?.returnStrategy) {
             const returnStrategy = props.source?.returnStrategy;
 
-            // close modal
-            navigation.goBack();
-
-            // resolve return strategy
-            if (!!returnStrategy) {
+            leaveAfterSend(navigation, () => {
+                navigation.goBack();
                 handleReturnStrategy(returnStrategy);
-            }
-
+            });
             return;
         }
 
         // Reset stack to root
-        if (back && back > 0) {
-            for (let i = 0; i < back; i++) {
-                navigation.goBack();
+        leaveAfterSend(navigation, () => {
+            if (back && back > 0) {
+                for (let i = 0; i < back; i++) {
+                    navigation.goBack();
+                }
+            } else {
+                navigation.popToTop();
             }
-        } else {
-            navigation.popToTop();
-        }
+        });
     }, [registerPending]);
+
+    const sending = useRef(false);
+    const doSend = useCallback(async () => {
+        if (sending.current || success.current || (guard && !guard.start())) {
+            return;
+        }
+        sending.current = true;
+        try {
+            await send();
+        } finally {
+            sending.current = false;
+            guard?.stop();
+        }
+    }, [send, guard]);
 
     let appInfo = !!order.app && (
         <ItemGroup style={{ marginBottom: 16, marginTop: 16, paddingTop: 27 }}>

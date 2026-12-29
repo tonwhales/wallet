@@ -1,3 +1,4 @@
+import { matchConnectedApp } from '../../tonconnect/matchConnectedApp';
 import { extensionKey } from "./useAddExtension";
 import { ConnectedApp, useConnectExtensions } from "./useTonConnectExtenstions";
 import { useAppConnections } from "./useAppConnections";
@@ -8,10 +9,7 @@ export function useConnectApp(address?: string) {
 
     const apps = Object.values(extensions);
 
-    return (url: string) => {
-        const fixedUrl = url.replace(/\/$/, '');
-        return apps.find((app) => fixedUrl.startsWith(app.url.replace(/\/$/, ''))) ?? null;
-    }
+    return (url: string) => matchConnectedApp(apps, url);
 }
 
 export function useConnectAppByClientSessionId() {

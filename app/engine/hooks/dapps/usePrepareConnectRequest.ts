@@ -1,10 +1,13 @@
+import { remoteTransfer } from '../../tonconnect/transferHistory';
 import { useConnectAppByClientSessionId } from "../../hooks/dapps/useConnectApp";
 import { CHAIN, SEND_TRANSACTION_ERROR_CODES, SessionCrypto } from "@tonconnect/protocol";
 import { sendTonConnectResponse } from "../../api/sendTonConnectResponse";
 import { getTimeSec } from "../../../utils/getTimeSec";
 import { warn } from "../../../utils/log";
 import { Address, Cell, fromNano, toNano } from "@ton/core";
-import { useDeleteActiveRemoteRequests } from "./useDeleteActiveRemoteRequests";
+import { useRemovePendingRequest } from "./useUpdatePendingRequests";
+import { useSelectedAccount } from "../appstate/useSelectedAccount";
+import { findRequestSigner, RequestOwner } from "../../tonconnect/requestOwner";
 import { SendTransactionRequest, SignRawTxParams } from '../../tonconnect/types';
 import { ConnectedApp } from "./useTonConnectExtenstions";
 import { Toaster } from "../../../components/toast/ToastProvider";
@@ -27,7 +30,9 @@ export type PreparedConnectTxRequest = {
   request: SendTransactionRequest,
   sessionCrypto: SessionCrypto,
   messages: OrderMessage[],
-  app: ConnectedApp | null,
+  app: ConnectedApp,
+  // The account the request was made to: the only one that may send it
+  owner: RequestOwner,
   network?: CHAIN,
   from?: string,
   validUntil?: number
@@ -36,10 +41,17 @@ export type PreparedConnectTxRequest = {
 // check if the request is valid and prepare the request for transfer fragment navigation
 export function usePrepareConnectTxRequest(config: { isTestnet: boolean, toaster: Toaster, toastProps?: { marginBottom: number } }): (request: { from: string } & SendTransactionRequest) => PreparedConnectTxRequest | undefined {
   const findConnectedAppByClientSessionId = useConnectAppByClientSessionId();
-  const deleteActiveRemoteRequest = useDeleteActiveRemoteRequests();
+  const selectedAccount = useSelectedAccount();
+  const removePendingRequest = useRemovePendingRequest();
   const { toaster, isTestnet, toastProps } = config;
 
   return (request: { from: string } & SendTransactionRequest) => {
+    // The list shows the requests of the selected account only
+    const account = selectedAccount?.addressString;
+    if (!account) {
+      return;
+    }
+
     const params = JSON.parse(request.params[0]) as SignRawTxParams;
 
     const isValidRequest =
@@ -49,7 +61,12 @@ export function usePrepareConnectTxRequest(config: { isTestnet: boolean, toaster
 
     const { session } = findConnectedAppByClientSessionId(request.from);
     if (!session) {
-      deleteActiveRemoteRequest(request.from);
+      removePendingRequest(account, request);
+      return;
+    }
+
+    if (remoteTransfer(account, request.from, session.sessionKeyPair.publicKey, request.id.toString()).status() === 'handled') {
+      removePendingRequest(account, request);
       return;
     }
 
@@ -59,7 +76,7 @@ export function usePrepareConnectTxRequest(config: { isTestnet: boolean, toaster
 
     const deleteAndReportError = async (message: string, code: SEND_TRANSACTION_ERROR_CODES, toastMessage: string) => {
       // remove request from active requests locally
-      deleteActiveRemoteRequest(request.from);
+      removePendingRequest(account, request);
 
       // show error message to the user
       toaster.show({ ...toasterErrorProps, message: toastMessage });
@@ -151,6 +168,16 @@ export function usePrepareConnectTxRequest(config: { isTestnet: boolean, toaster
     }
 
     const { connectedApp } = findConnectedAppByClientSessionId(request.from);
+    const owner = { account, sessionPublicKey: session.sessionKeyPair.publicKey };
+
+    if (!connectedApp || !findRequestSigner(owner, request.from, connectedApp.url)) {
+      deleteAndReportError(
+        'Unknown account',
+        SEND_TRANSACTION_ERROR_CODES.UNKNOWN_APP_ERROR,
+        t('products.transactionRequest.noConnection')
+      );
+      return;
+    }
 
     const orderMessages: OrderMessage[] = [];
     for (const message of params.messages) {
@@ -187,6 +214,7 @@ export function usePrepareConnectTxRequest(config: { isTestnet: boolean, toaster
       sessionCrypto,
       messages: orderMessages,
       app: connectedApp,
+      owner,
       network,
       from,
       validUntil: valid_until

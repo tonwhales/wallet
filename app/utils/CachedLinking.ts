@@ -129,5 +129,6 @@ export const CachedLinking = {
             lastLink = listener(lastLink);
         }
     },
-    getLastLink: () => lastLink
+    getLastLink: () => lastLink,
+    clear: () => { lastLink = null; }
 };

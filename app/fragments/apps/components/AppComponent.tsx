@@ -25,7 +25,6 @@ import { createDomainSignature } from '../../../engine/utils/createDomainSignatu
 import { DomainSubkey, getDomainKey } from '../../../engine/state/domainKeys';
 import { ScreenHeader } from '../../../components/ScreenHeader';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useWalletVersion } from '../../../engine/hooks/useWalletVersion';
 
 export const AppComponent = memo((props: {
     endpoint: string,
@@ -38,7 +37,9 @@ export const AppComponent = memo((props: {
     const theme = useTheme();
     const { isTestnet } = useNetwork();
     const domain = useMemo(() => extractDomain(props.endpoint), []);
-    const domainKey = getDomainKey(domain);
+    // The page keeps the account it was opened with, also when it is loaded again
+    const [account] = useState(getCurrentAddress);
+    const domainKey = getDomainKey(domain, account.address);
     const safeArea = useSafeAreaInsets();
     const [bounceableFormat,] = useBounceableWalletFormat();
     //
@@ -111,11 +112,8 @@ export const AppComponent = memo((props: {
     // Injection
     //
 
-    const walletVersion = useWalletVersion();
-
     const injectSource = useMemo(() => {
-        const currentAccount = getCurrentAddress();
-        const contract = contractFromPublicKey(currentAccount.publicKey, walletVersion, isTestnet);
+        const contract = contractFromPublicKey(account.publicKey, account.version, isTestnet);
         const config = walletConfigFromContract(contract);
 
         const walletConfig = config.walletConfig;
@@ -125,7 +123,7 @@ export const AppComponent = memo((props: {
             return '';
         }
 
-        let domainSign = createDomainSignature(domain, domainKey, isTestnet);
+        let domainSign = createDomainSignature(domain, domainKey, isTestnet, account);
 
         return createInjectSource({
             config: {
@@ -133,8 +131,8 @@ export const AppComponent = memo((props: {
                 platform: Platform.OS,
                 platformVersion: Platform.Version,
                 network: isTestnet ? 'testnet' : 'mainnet',
-                address: currentAccount.address.toString({ testOnly: isTestnet, bounceable: bounceableFormat }),
-                publicKey: currentAccount.publicKey.toString('base64'),
+                address: account.address.toString({ testOnly: isTestnet, bounceable: bounceableFormat }),
+                publicKey: account.publicKey.toString('base64'),
                 walletConfig,
                 walletType,
                 signature: domainSign.signature,
@@ -149,7 +147,8 @@ export const AppComponent = memo((props: {
             safeArea: safeArea
         });
     }, [domainKey, bounceableFormat]);
-    const injectionEngine = useInjectEngine(domain, props.title, isTestnet, props.endpoint);
+    const injectionEngine = useInjectEngine(domain, props.title, isTestnet, props.endpoint, account.address);
+    React.useEffect(() => () => injectionEngine.invalidateDocument(), [injectionEngine]);
     const handleWebViewMessage = useCallback((event: WebViewMessageEvent) => {
         const nativeEvent = event.nativeEvent;
 
@@ -171,13 +170,14 @@ export const AppComponent = memo((props: {
 
         // Execute
         (async () => {
+            const current = injectionEngine.documentGuard();
             let res = { type: 'error', message: 'Unknown error' };
             try {
                 res = await injectionEngine.execute(data);
             } catch {
                 warn('Failed to execute inject engine operation');
             }
-            dispatchResponse(webRef, { id, data: res });
+            if (current()) dispatchResponse(webRef, { id, data: res });
         })();
 
     }, []);
@@ -228,6 +228,7 @@ export const AppComponent = memo((props: {
                     source={{ uri: props.endpoint }}
                     startInLoadingState={true}
                     style={{ backgroundColor: theme.backgroundPrimary, flexGrow: 1, flexBasis: 0, alignSelf: 'stretch' }}
+                    onLoadStart={() => injectionEngine.invalidateDocument()}
                     onLoadEnd={() => setLoaded(true)}
                     contentInset={{ top: 0, bottom: 0 }}
                     autoManageStatusBarEnabled={false}

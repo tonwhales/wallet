@@ -1,0 +1,10 @@
+diff --git a/node_modules/expo-device/ios/DeviceModule.swift b/node_modules/expo-device/ios/DeviceModule.swift
+--- a/node_modules/expo-device/ios/DeviceModule.swift
++++ b/node_modules/expo-device/ios/DeviceModule.swift
+@@ -136,5 +136,5 @@
+ func cpuArchitectures() -> [String]? {
+   // Credit: https://stackoverflow.com/a/70134518
+-  guard let archRaw = NXGetLocalArchInfo().pointee.name else {
++  guard let archRaw = NXGetLocalArchInfo()?.pointee.name else {
+     return nil
+   }

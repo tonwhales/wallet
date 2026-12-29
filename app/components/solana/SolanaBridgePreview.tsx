@@ -17,6 +17,7 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
     const [state, setState] = useState<'idle' | 'loading' | 'error' | Quote>('idle');
     const [request, setRequest] = useState<{ source: BridgeSource } | null>(null);
     const revealed = useRef(false);
+    const opening = useRef(false);
 
     function revealResult() {
         if (revealed.current) return;
@@ -87,9 +88,15 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
                     <Text style={[Typography.regular15_20, { color: theme.textPrimary }]}>
                         {t('receive.bridge.review')}
                     </Text>
-                    <Pressable accessibilityRole="link" onPress={() => {
+                    <Pressable accessibilityRole="link" onPress={async () => {
+                        if (opening.current) return;
                         if (state.expiresAt <= Date.now()) return setState('idle');
-                        openWithInApp(state.url);
+                        opening.current = true;
+                        try {
+                            await openWithInApp(state.url);
+                        } finally {
+                            opening.current = false;
+                        }
                     }}>
                         <Text style={[Typography.semiBold15_20, { color: linkColor, paddingVertical: 12 }]}>
                             {t('receive.bridge.open')}

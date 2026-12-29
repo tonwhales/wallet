@@ -216,6 +216,18 @@ export type LocalizationSchema = {
         assets: string,
         fromExchange: string,
         fromAnotherWallet: string,
+        bridge: {
+            preview: string,
+            source: string,
+            privacy: string,
+            loading: string,
+            error: string,
+            estimate: string,
+            fees: string,
+            bnbFees: string,
+            review: string,
+            open: string,
+        },
         otherCoins: string,
         deposit: string
     },

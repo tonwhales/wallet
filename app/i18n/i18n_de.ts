@@ -214,6 +214,18 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "assets": "Tokens und Konten",
         "fromExchange": "Einzahlung von einer Börse",
         "fromAnotherWallet": "Einzahlung von einer anderen Wallet",
+        "bridge": {
+            "preview": "{{target}} über eine Bridge auf Solana empfangen",
+            "source": "Brückenbeispiel auswählen",
+            "privacy": "Wähle ein Netzwerk, um eine Schätzung von Bitpont anzufordern. Adresse und Guthaben werden nicht gesendet.",
+            "loading": "Bitpont-Kurs wird abgerufen…",
+            "error": "Kein Angebot verfügbar. Versuche es erneut oder nutze die Adresse oben.",
+            "estimate": "{{input}} auf {{network}} → mindestens {{minimum}} auf Solana (Schätzung)",
+            "fees": "Enthält 0,40 USDC Bitpont-Gebühr. Hinzu kommen {{extra}} und Gasgebühren.",
+            "bnbFees": "Enthält 4 {{symbol}} Bitpont-Gebühr. Für die Netzwerkgebühren wird BNB benötigt.",
+            "review": "Kopiere deine Solana-Adresse oben. Prüfe vor dem Signieren den Empfänger und das aktuelle Angebot auf Bitpont.",
+            "open": "Auf Bitpont.com prüfen ↗"
+        },
         "otherCoins": "Andere Token",
         "deposit": "Einzahlen auf"
     },

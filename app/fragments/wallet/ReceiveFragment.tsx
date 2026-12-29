@@ -8,7 +8,7 @@ import { useParams } from "../../utils/useParams";
 import { useTypedNavigation } from "../../utils/useTypedNavigation";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { captureRef } from 'react-native-view-shot';
-import { useNetwork, useBounceableWalletFormat, useSelectedAccount, useTheme, useJetton, useIsLedgerRoute, useIsSolanaRoute } from "../../engine/hooks";
+import { useNetwork, useCurrentAddress, useBounceableWalletFormat, useSelectedAccount, useTheme, useJetton, useIsLedgerRoute, useIsSolanaRoute } from "../../engine/hooks";
 import { Address } from "@ton/core";
 import { StatusBar } from "expo-status-bar";
 import { Typography } from "../../components/styles";
@@ -28,6 +28,8 @@ import CopyIcon from '@assets/ic-copy.svg';
 import { RoundButton } from "../../components/RoundButton";
 import { MaestraEvent, trackMaestraEvent } from "../../analytics/maestra";
 import { useHoldersProfile } from "../../engine/hooks/holders/useHoldersProfile";
+import { SolanaBridgePreview } from "../../components/solana/SolanaBridgePreview";
+import { getBridgeTarget } from "../../engine/api/solana/fetchSolanaBridgeQuote";
 import { NATIVE_DISPLAY_SYMBOL } from "../../utils/formatCurrency";
 
 type ReceiveableAssetContent = {
@@ -67,6 +69,7 @@ export const ReceiveFragment = fragment(() => {
     const network = useNetwork();
     const safeArea = useSafeAreaInsets();
     const navigation = useTypedNavigation();
+    const scrollRef = useRef<ScrollView>(null);
     const imageRef = useRef<View>(null);
     const { addr, asset, type } = useParams<ReceiveFragmentParams>();
     const selected = useSelectedAccount();
@@ -141,7 +144,13 @@ export const ReceiveFragment = fragment(() => {
         }
 
         return selected!.address.toString({ testOnly: network.isTestnet, bounceable: bounceableFormat });
-    }, [asset, selected?.addressString, bounceableFormat, isTon]);
+    }, [addr, asset, selected?.addressString, bounceableFormat, isTon]);
+
+    const current = useCurrentAddress();
+    const bridgeTarget = isSolana && !isTon && !isLedger && !current.isLedger && !network.isTestnet &&
+        addr && addr === friendly && addr === current.solanaAddress
+        ? getBridgeTarget(solanaAsset)
+        : null;
 
     const assetFriendly = tonAsset?.address?.toString({ testOnly: network.isTestnet });
     const holdersJetton = holdersAssetTarget?.jettonMaster;
@@ -168,7 +177,7 @@ export const ReceiveFragment = fragment(() => {
         }
 
         return base + friendly;
-    }, [friendly, holdersJetton, comment, assetFriendly, isTon, tonAsset]);
+    }, [addr, friendly, holdersJetton, comment, assetFriendly, isTon, tonAsset]);
 
     const onCopyAddress = useCallback(() => {
         copyText(friendly!);
@@ -335,7 +344,7 @@ export const ReceiveFragment = fragment(() => {
                 onBackPressed={navigation.goBack}
                 onClosePressed={navigation.popToTop}
             />
-            <ScrollView style={{ flexGrow: 1, width: '100%' }}>
+            <ScrollView ref={scrollRef} style={{ flexGrow: 1, width: '100%' }}>
                 <View
                     ref={imageRef}
                     style={[Platform.select({
@@ -551,6 +560,13 @@ export const ReceiveFragment = fragment(() => {
                         </View>
                     </Pressable>
                 </Animated.View>
+                {bridgeTarget && (
+                    <SolanaBridgePreview
+                        key={`${addr}:${bridgeTarget}`}
+                        target={bridgeTarget}
+                        onResult={() => scrollRef.current?.scrollToEnd({ animated: true })}
+                    />
+                )}
             </ScrollView>
             <View style={{
                 gap: 8, width: '100%', paddingHorizontal: 16, paddingBottom: Platform.select({

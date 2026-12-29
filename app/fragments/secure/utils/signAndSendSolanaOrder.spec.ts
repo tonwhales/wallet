@@ -63,6 +63,13 @@ function fixture() {
 }
 
 describe('Solana payment', () => {
+    it('does not ask for authentication after the screen was left', async () => {
+        const { params, primary, authenticate } = fixture();
+        await expect(signAndSendSolanaOrder({ ...params, isCurrent: () => false })).rejects.toThrow();
+        expect(authenticate).not.toHaveBeenCalled();
+        expect(primary.sendEncodedTransaction).not.toHaveBeenCalled();
+    });
+
     it('authenticates, signs and sends the expected SOL transfer exactly once', async () => {
         const { params, primary, fallback, authenticate } = fixture();
         const result = await signAndSendSolanaOrder(params);
@@ -187,7 +194,7 @@ describe('Solana dApp transaction', () => {
             return bs58.encode(submitted.signatures[0]);
         });
         const pending = await signAndSendSolanaVersionedTransaction({ ...params, transaction: loaded.transaction });
-        expect(primary.getLatestBlockhash).not.toHaveBeenCalled();
+        expect(primary.getLatestBlockhash).toHaveBeenCalledTimes(1);
         expect(fallback.getLatestBlockhash).not.toHaveBeenCalled();
         expect(primary.sendEncodedTransaction).toHaveBeenCalledTimes(1);
         const [encoded] = primary.sendEncodedTransaction.mock.calls[0];
@@ -220,7 +227,7 @@ describe.each(['SOL', 'SPL'])('%s order intent', asset => {
         const token = asset === 'SPL' ? mint.toBase58() : undefined;
         if (token) params.order.token = { mint: token };
         const { target, amount } = params.order;
-        const legacy = guardPayment(params.sender, false, [target, amount.toString(), token, comment, reference], token);
+        const legacy = await guardPayment(params.sender, params.solanaClients, [target, amount.toString(), token, comment, reference], token);
         await expect(legacy.dispatch(new Uint8Array(64).fill(1), blockhash, 'legacy', async () => 'mismatch'))
             .rejects.toMatchObject({ payment: { state: 'checking' } });
         params.order.comment = comment || null;

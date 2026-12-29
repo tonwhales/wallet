@@ -39,6 +39,9 @@ const noBlockhash = simulation('Blockhash not found');
 const programError = simulation('Error processing Instruction 0: custom program error: 0x1771', ['Program failed: custom program error: 0x1771']);
 const noFee = simulation('Insufficient funds for fee');
 
+type Chain = { height: number, first?: number, status?: unknown, history?: object[] | 'broken' };
+const skippedSlots = 1000;
+let chain: Chain | null = null;
 let blockhashes = 0;
 let sent: { url: string, tx: string }[] = [];
 const originalFetch = globalThis.fetch;
@@ -54,6 +57,16 @@ function serve(primary: Reply[], fallback: Reply[] = [ok]) {
         if (method === 'getLatestBlockhash') {
             return respond({ result: { context: { slot: 1 }, value: { blockhash: hash(++blockhashes + 10), lastValidBlockHeight: 100 } } });
         }
+        if (chain) {
+            const { height, first = 0, status = null, history = [] } = chain;
+            if (method === 'getSignatureStatuses') return respond({ result: { context: { slot: 1 }, value: [status] } });
+            if (method === 'getFirstAvailableBlock') return respond({ result: first });
+            if (method === 'getEpochInfo') return respond({ result: {
+                epoch: 1, slotIndex: 1, slotsInEpoch: 432000, absoluteSlot: height + skippedSlots, blockHeight: height, transactionCount: 1
+            } });
+            if (method === 'getSignaturesForAddress') return respond(history === 'broken'
+                ? { error: { code: -32019, message: 'Failed to query long-term storage; please try again' } } : { result: history });
+        }
         if (method !== 'sendTransaction') return respond({ error: { code: -32601, message: 'Method not found' } });
         const queue = queues[url];
         sent.push({ url, tx: params[0] });
@@ -64,6 +77,7 @@ function serve(primary: Reply[], fallback: Reply[] = [ok]) {
 
 beforeEach(() => {
     storage.clearAll();
+    chain = null;
     blockhashes = 0;
     jest.spyOn(console, 'error').mockImplementation(() => { });
 });
@@ -74,8 +88,9 @@ afterEach(() => {
 
 function sender(type: string) {
     const instruction = SystemProgram.transfer({ fromPubkey: signer.publicKey, toPubkey: target, lamports: 100 });
+    const advance = SystemProgram.nonceAdvance({ noncePubkey: target, authorizedPubkey: cosigner.publicKey });
     const compile = (payerKey: PublicKey) => new VersionedTransaction(new TransactionMessage({
-        payerKey, recentBlockhash: hash(9), instructions: [instruction]
+        payerKey, recentBlockhash: hash(9), instructions: type === 'durable nonce' ? [advance, instruction] : [instruction]
     }).compileToV0Message());
     const legacy = new Transaction({ feePayer: signer.publicKey, recentBlockhash: hash(9) }).add(instruction);
     const versioned = compile(signer.publicKey);
@@ -175,4 +190,74 @@ it('keeps the receipt of a landed co-signed payment when the same bytes are reje
     serve([noBlockhash], [noBlockhash]);
     await expect(send()).rejects.toMatchObject({ name: 'SendSolanaTransactionError' });
     expect(journal()).toMatchObject([{ signature, state: 'sent' }]);
+});
+
+describe('repeating a payment with an unknown outcome', () => {
+    const expiry = (type: string) => type === 'co-signed' ? 250 : 100;
+    const lose = async (type: string) => {
+        const { send } = sender(type);
+        serve([timeout], [timeout]);
+        await expect(send()).rejects.toBeInstanceOf(UncertainPayment);
+        const [{ signature }] = journal();
+        serve([ok]);
+        return { send, signature };
+    };
+
+    describe.each(['order', 'legacy', 'versioned', 'co-signed'])('%s', type => {
+        it.each([['right after expiry', 1], ['a week later', 1_500_000]])('sends again %s when the first one did not land', async (_, age) => {
+            const { send } = await lose(type);
+            chain = { height: expiry(type) + age };
+            await expect(send()).resolves.toMatchObject({ status: 'pending' });
+            expect(sent).toHaveLength(1);
+        });
+
+        it('keeps the lock until the payment expires', async () => {
+            const { send, signature } = await lose(type);
+            chain = { height: expiry(type) };
+            await expect(send()).rejects.toMatchObject({ payment: { signature } });
+            expect(sent).toHaveLength(0);
+            expect(journal()).toMatchObject([{ signature, state: 'checking' }]);
+        });
+
+        it.each([['the status', true], ['address history', false]])('never pays twice when the first one landed according to %s', async (_, byStatus) => {
+            const { send, signature } = await lose(type);
+            chain = byStatus ? { height: 5000, status: { slot: 1, confirmations: null, err: null, confirmationStatus: 'finalized' } }
+                : { height: 5000, history: [{ signature, slot: 1090, err: null, memo: null }] };
+            await expect(send()).rejects.toBeInstanceOf(UncertainPayment);
+            expect(sent).toHaveLength(0);
+            expect(journal()).toMatchObject([{ signature, state: 'sent' }]);
+        });
+
+        it.each<[string, Partial<Chain>]>([['is truncated', { first: 5_000_000 }], ['fails', { history: 'broken' }]])('keeps the lock when node history %s', async (_, state) => {
+            const { send } = await lose(type);
+            chain = { height: 1_500_000, ...state };
+            await expect(send()).rejects.toBeInstanceOf(UncertainPayment);
+            expect(sent).toHaveLength(0);
+            expect(journal()).toMatchObject([{ state: 'checking' }]);
+        });
+    });
+
+    it('keeps a durable nonce payment locked because it never expires', async () => {
+        const { send } = await lose('durable nonce');
+        expect(journal()).toMatchObject([{ blockhash: hash(9), lastValidBlockHeight: 0 }]);
+        chain = { height: 1_500_000 };
+        await expect(send()).rejects.toBeInstanceOf(UncertainPayment);
+        expect(sent).toHaveLength(0);
+    });
+
+    it('stops waiting for a silent node', async () => {
+        const { send } = await lose('order');
+        jest.useFakeTimers();
+        try {
+            globalThis.fetch = (() => new Promise(() => { })) as unknown as typeof fetch;
+            const retry = expect(send()).rejects.toBeInstanceOf(UncertainPayment);
+            for (let step = 0; step < 100; step++) {
+                await Promise.resolve();
+                jest.advanceTimersByTime(100);
+            }
+            await retry;
+        } finally {
+            jest.useRealTimers();
+        }
+    });
 });

@@ -5,6 +5,8 @@ import { PaymentJournal, resolvePayment } from '../../solana/paymentJournal';
 import { PendingSolanaTransaction, PendingTransactionStatus } from '../../state/pending';
 import { useSolanaClients } from '../solana/useSolanaClient';
 
+const recentAge = 10 * 60;
+
 // Receipts live outside Recoil. Screen timers and ordinary pending-list cleanup
 // must never clear the evidence of a possibly transmitted payment.
 export function useSolanaReceipts(owner: string, testnet: boolean, pending: PendingSolanaTransaction[]) {
@@ -29,13 +31,13 @@ export function useSolanaReceipts(owner: string, testnet: boolean, pending: Pend
     useQuery({
         queryKey: ['solana-receipts', journal.key, checking.map(p => p.signature)],
         enabled: !!owner && testnet === isTestnet && checking.length > 0,
-        refetchInterval: 6000,
+        refetchInterval: () => checking.some(p => Date.now() / 1000 - p.time < recentAge) ? 6000 : 60000,
         refetchOnWindowFocus: true,
         cacheTime: 0,
         queryFn: async () => {
             await Promise.all(checking.map(async p => {
                 try {
-                    const state = await resolvePayment(p, client, publicClient);
+                    const state = await resolvePayment(owner, p, client, publicClient);
                     if (state !== 'checking') journal.resolve(p.signature, state);
                 } catch {
                     // Inaccessible history is not proof of failure.

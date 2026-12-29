@@ -8,7 +8,9 @@ import { findAll, render } from '../../../utils/testing/renderer';
 
 const sends: ((pending: any) => void)[] = [];
 const failures: ((error: Error) => void)[] = [];
-const send = () => new Promise((resolve, reject) => {
+let isCurrent: (() => boolean) | undefined;
+const send = (params?: { isCurrent?: () => boolean }) => new Promise((resolve, reject) => {
+    isCurrent = params?.isCurrent;
     sends.push(resolve);
     failures.push(reject);
 });
@@ -204,6 +206,18 @@ describe.each([
     });
 
     if (type === 'order') {
+        it('tells a pending send that the screen was left', async () => {
+            const screen = await launch();
+            await screen.press();
+            expect(isCurrent!()).toBe(true);
+            await screen.open('OrderLink');
+            expect(isCurrent!()).toBe(true);
+            await screen.back();
+            await screen.back();
+            expect(isCurrent!()).toBe(false);
+            await screen.fail();
+        });
+
         it('keeps registration and success when analytics fails', async () => {
             track.mockImplementationOnce(() => { throw Error('analytics'); });
             const reply = jest.fn();

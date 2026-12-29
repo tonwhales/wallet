@@ -19,7 +19,8 @@ export type SendSolanaOrderParams = {
     },
     theme: ThemeType,
     authContext: AuthWalletKeysType,
-    order: SolanaOrder
+    order: SolanaOrder,
+    isCurrent?: () => boolean
 }
 
 export const failableSolanaBackoff = createBackoffFailaible({
@@ -35,7 +36,7 @@ export const failableSolanaBackoff = createBackoffFailaible({
     }
 });
 
-export async function signAndSendSolanaOrder({ solanaClients, theme, authContext, order, sender }: SendSolanaOrderParams): Promise<PendingSolanaTransaction> {
+export async function signAndSendSolanaOrder({ solanaClients, theme, authContext, order, sender, isCurrent }: SendSolanaOrderParams): Promise<PendingSolanaTransaction> {
     const { client, publicClient } = solanaClients;
     const prefix = [order.target, order.amount.toString(), order.token?.mint];
     const memo = order.comment || null;
@@ -45,7 +46,8 @@ export async function signAndSendSolanaOrder({ solanaClients, theme, authContext
     if (!memo) legacy.push([...prefix, '', refs]);
     if (!refs) legacy.push([...prefix, memo, []]);
     if (!memo && !refs) legacy.push([...prefix, '', []]);
-    const guard = guardPayment(sender, !!solanaClients.isTestnet, [...prefix, memo, refs], order.token?.mint, legacy);
+    const guard = await guardPayment(sender, solanaClients, [...prefix, memo, refs], order.token?.mint, legacy);
+    if (isCurrent?.() === false) throw new Error('Transfer screen was closed');
     const recipient = new PublicKey(order.target);
 
     const walletKeys = await authContext.authenticate({ backgroundColor: theme.surfaceOnBg });

@@ -1,4 +1,4 @@
-import type { Connection } from '@solana/web3.js';
+import { PublicKey, type Connection } from '@solana/web3.js';
 import { z } from 'zod';
 
 const paymentSchema = z.object({
@@ -116,7 +116,7 @@ export class PaymentJournal {
     }
 }
 
-type StatusClient = Pick<Connection, 'getSignatureStatuses' | 'getBlockHeight' | 'getFirstAvailableBlock'>;
+export type StatusClient = Pick<Connection, 'getSignatureStatuses' | 'getEpochInfo' | 'getFirstAvailableBlock' | 'getSignaturesForAddress'>;
 
 async function status(client: StatusClient, payment: Payment): Promise<Payment['state'] | 'absent'> {
     const { value } = await client.getSignatureStatuses([payment.signature], { searchTransactionHistory: true });
@@ -125,8 +125,38 @@ async function status(client: StatusClient, payment: Payment): Promise<Payment['
     return value[0].err === null ? 'sent' : 'failed';
 }
 
+const historyPages = [100, 1000, 1000, 1000];
+
 // Expiration prevents new inclusion. Check history again after expiry to catch earlier landing.
-export async function resolvePayment(payment: Payment, primary: StatusClient, fallback: StatusClient) {
+async function statusAfterExpiry(client: StatusClient, owner: string, payment: Payment): Promise<Payment['state'] | 'absent'> {
+    const { absoluteSlot, blockHeight = 0 } = await client.getEpochInfo('finalized');
+    const age = blockHeight - payment.lastValidBlockHeight;
+    if (age <= 0) return 'checking';
+    // Slots and block heights differ by all slots skipped since genesis. Counting back from
+    // the current slot at twice the block distance stays before the payment was signed.
+    const signedAfter = Math.max(0, absoluteSlot - 2 * (age + 400));
+    if (await client.getFirstAvailableBlock() > signedAfter) return 'checking';
+    const landed = await status(client, payment);
+    if (landed !== 'absent') return landed;
+    // Agave reports a failed archive lookup by signature as an unknown signature, but returns
+    // an error for a failed lookup by address. Only the second one can prove absence.
+    const address = new PublicKey(owner);
+    // Another server behind the same URL may lag. Its finalized history must reach past expiry too.
+    let minContextSlot = absoluteSlot - age + 1;
+    let before: string | undefined;
+    for (const limit of historyPages) {
+        const page = await client.getSignaturesForAddress(address, { limit, before, minContextSlot }, 'finalized');
+        const found = page.find(tx => tx.signature === payment.signature);
+        if (found) return found.err === null ? 'sent' : 'failed';
+        if (page.length < limit || page[page.length - 1].slot < signedAfter) return 'absent';
+        const last = page[page.length - 1];
+        before = last.signature;
+        minContextSlot = Math.max(minContextSlot, last.slot);
+    }
+    return 'checking';
+}
+
+export async function resolvePayment(owner: string, payment: Payment, primary: StatusClient, fallback: StatusClient): Promise<Payment['state']> {
     let result;
     try {
         result = await status(primary, payment);
@@ -135,22 +165,10 @@ export async function resolvePayment(payment: Payment, primary: StatusClient, fa
         return secondary === 'absent' ? 'checking' : secondary;
     }
     if (result !== 'absent') return result;
-    // Pre-signed messages may have no known lifetime. A missing blockhash alone
-    // cannot distinguish an expired transaction from an unfamiliar nonce.
+    // A durable nonce transaction never expires.
     if (payment.lastValidBlockHeight <= 0) return 'checking';
-    const covered = async (client: StatusClient) => {
-        const height = await client.getBlockHeight('finalized');
-        const age = height - payment.lastValidBlockHeight;
-        // Only infer absence shortly after expiry. Two empty archival lookups after
-        // a long outage do not prove non-inclusion. Require recent ledger coverage too.
-        if (age <= 0 || age > 32) return false;
-        // Slots advance at least as fast as block height. Use a conservative lower
-        // bound for the slot of the original recent blockhash, not the current tip.
-        const earliest = await client.getFirstAvailableBlock();
-        return earliest <= Math.max(0, payment.lastValidBlockHeight - 200);
-    };
-    if (!await covered(primary) || !await covered(fallback)) return 'checking';
-    const results = await Promise.all([status(primary, payment), status(fallback, payment)]);
+    const answers = await Promise.allSettled([primary, fallback].map(client => statusAfterExpiry(client, owner, payment)));
+    const results = answers.map(answer => answer.status === 'fulfilled' ? answer.value : 'checking');
     if (results.every(r => r === 'absent')) return 'failed';
-    return results[0] === results[1] && results[0] !== 'absent' ? results[0] : 'checking';
+    return results.find(r => r === 'sent' || r === 'failed') as 'sent' | 'failed' | undefined ?? 'checking';
 }

@@ -64,7 +64,7 @@ const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, sig
 
     const submit = useSolanaSubmission(callback);
     const doSend = () => submit(
-        () => signAndSendSolanaOrder({ solanaClients, theme, authContext, order, sender: solanaAddress }),
+        isCurrent => signAndSendSolanaOrder({ solanaClients, theme, authContext, order, sender: solanaAddress, isCurrent }),
         pending => {
             if (!isTestnet) {
                 afterSolanaSend(() => trackMaestraSent({

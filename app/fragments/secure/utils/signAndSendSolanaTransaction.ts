@@ -1,4 +1,4 @@
-import { guardPayment, messageIntent } from '../../../engine/solana/guardPayment';
+import { guardPayment, messageIntent, usesDurableNonce } from '../../../engine/solana/guardPayment';
 import { bs58 } from '@coral-xyz/anchor/dist/cjs/utils/bytes';
 import {
     type BlockhashWithExpiryBlockHeight,
@@ -18,6 +18,8 @@ import { parseTransactionInstructions } from '../../../utils/solana/parseInstruc
 import { SendSolanaTransactionError } from './mapSolanaError';
 import { mapSolanaError } from './mapSolanaError';
 import { failableSolanaBackoff } from './signAndSendSolanaOrder';
+
+const cosignedExpiryMargin = 150;
 
 async function logSolanaError(error: unknown, client: SolanaClient, context: string) {
     let logs: string[] | undefined;
@@ -106,7 +108,7 @@ export async function signAndSendSolanaTransaction({ solanaClients, theme, authC
     }
 
     transaction.recentBlockhash = lastBlockHash.blockhash;
-    const guard = guardPayment(keyPair.publicKey.toBase58(), !!solanaClients.isTestnet, messageIntent(transaction.compileMessage()));
+    const guard = await guardPayment(keyPair.publicKey.toBase58(), solanaClients, messageIntent(transaction.compileMessage()));
 
     // 
     // Sign and send
@@ -163,11 +165,13 @@ export async function signAndSendSolanaVersionedTransaction({
     const walletKeys = await authContext.authenticate({ backgroundColor: theme.surfaceOnBg });
     const keyPair = Keypair.fromSecretKey(new Uint8Array(walletKeys.keyPair.secretKey));
 
-    const guard = guardPayment(keyPair.publicKey.toBase58(), !!solanaClients.isTestnet, messageIntent(transaction.message));
-    const numRequiredSignatures = transaction.message.header.numRequiredSignatures;
+    const guard = await guardPayment(keyPair.publicKey.toBase58(), solanaClients, messageIntent(transaction.message));
+    const isCosigned = transaction.message.header.numRequiredSignatures > 1;
 
     let lastBlockHash: BlockhashWithExpiryBlockHeight;
-    if (numRequiredSignatures <= 1) {
+    if (isCosigned && usesDurableNonce(transaction.message)) {
+        lastBlockHash = { blockhash: transaction.message.recentBlockhash, lastValidBlockHeight: 0 };
+    } else {
         try {
             lastBlockHash = await failableSolanaBackoff('getLatestBlockhash', () => client.getLatestBlockhash());
         } catch (error) {
@@ -184,13 +188,16 @@ export async function signAndSendSolanaVersionedTransaction({
                 throw mappedError;
             }
         }
-        transaction.message.recentBlockhash = lastBlockHash.blockhash;
-    } else {
-        // For multi-sig transactions, use the existing blockhash from the transaction
-        lastBlockHash = {
-            blockhash: transaction.message.recentBlockhash,
-            lastValidBlockHeight: 0 // Not available for pre-signed transactions
-        };
+        if (isCosigned) {
+            // Replacing the blockhash would invalidate the other signatures. It was issued before this
+            // one, so it expires no later. The margin covers a node that lags behind the cosigner's.
+            lastBlockHash = {
+                blockhash: transaction.message.recentBlockhash,
+                lastValidBlockHeight: lastBlockHash.lastValidBlockHeight + cosignedExpiryMargin
+            };
+        } else {
+            transaction.message.recentBlockhash = lastBlockHash.blockhash;
+        }
     }
 
     guard.check();

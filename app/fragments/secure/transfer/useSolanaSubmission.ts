@@ -35,11 +35,11 @@ export function useSolanaSubmission(callback?: Reply) {
         }
     }
 
-    return async <T extends { id: string }>(send: () => Promise<T>, register: (result: T) => void, toRoot = false) => {
+    return async <T extends { id: string }>(send: (isCurrent: () => boolean) => Promise<T>, register: (result: T) => void, toRoot = false) => {
         if (!current()) return;
         let result: T | undefined;
         try {
-            result = await submission.submit(send);
+            result = await submission.submit(() => send(current));
         } catch (error) {
             if (!current()) return;
             if (error instanceof UncertainPayment) {

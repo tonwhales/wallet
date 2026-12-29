@@ -85,7 +85,7 @@ export function SolanaBridgePreview({ target, onResult }: { target: BridgeTarget
                     </Text>
                     <Text style={[Typography.regular15_20, { color: theme.textPrimary }]}>
                         {state.sourceFee === null
-                            ? t('receive.bridge.bnbFees')
+                            ? t('receive.bridge.bnbFees', { symbol: state.sourceSymbol })
                             : t('receive.bridge.fees', { extra: state.sourceFee })}
                     </Text>
                     <Text style={[Typography.regular15_20, { color: theme.textPrimary }]}>

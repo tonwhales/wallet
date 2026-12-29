@@ -39,9 +39,7 @@ export function useUnifiedTransactionsV3() {
                     return false; // Hide blockchain transaction if it matches a pending one
                 }
 
-                // Show only blockchain transactions that were BEFORE the earliest pending
-                const earliestPendingTime = Math.min(...solanaPendingTxs.map(tx => tx.time));
-                return blockchainTx.time < earliestPendingTime;
+                return true;
             })
             : filteredAfterTon;
         

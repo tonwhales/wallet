@@ -83,7 +83,7 @@ async function launch(options: { url?: string, address?: string, isLedger?: bool
         [, setConnections] = useRecoilState<any>(connectionsMapAtom);
         [, setExtensions] = useRecoilState<any>(connectExtensionsMapAtom);
         useRecoilValue(connectExtensionsMapAtom);
-        bridge = useDAppBridge(options.url ?? URL, { navigateTonConnectSign: (params: any) => opened.push(params), navigateTransfer: (params: any) => opened.push(params) }, options.address, options.isLedger);
+        bridge = useDAppBridge(options.url ?? URL, { navigateSolanaTransfer: (params: any) => opened.push(params), navigateTonConnectSign: (params: any) => opened.push(params), navigateTransfer: (params: any) => opened.push(params) }, options.address, options.isLedger);
         disconnect = useDisconnectApp();
         return null;
     };
@@ -383,4 +383,17 @@ describe('sendTransaction from a push', () => {
         expect(mockOpened.length).toBe(0);
         expect(mockSent).toEqual([{ to: dapps[A - 1].sessionId, response: error('1') }]);
     });
+});
+
+it.each(['sendSolanaTransaction', 'sendSolanaVersionedTransaction'])('distinguishes an uncertain %s from rejection', async method => {
+    const { SEND_TRANSACTION_ERROR_CODES: codes } = require('@tonconnect/protocol');
+    const app = await launch();
+    for (const uncertain of [false, true]) {
+        await app.page(method, 'offline-fixture');
+        const request = app.opened.pop();
+        await act(async () => { request.callback(false, null, uncertain); });
+        expect(app.answers.pop()).toMatchObject({
+            error: { code: uncertain ? codes.UNKNOWN_ERROR : codes.USER_REJECTS_ERROR }
+        });
+    }
 });

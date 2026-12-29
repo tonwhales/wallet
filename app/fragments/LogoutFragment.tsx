@@ -1,11 +1,11 @@
-import React, { useCallback, useState } from "react";
+import React from "react";
 import { Platform, View, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RoundButton } from "../components/RoundButton";
 import { fragment } from "../fragment";
 import { t } from "../i18n/t";
 import { useTypedNavigation } from "../utils/useTypedNavigation";
-import { useActionSheet } from "@expo/react-native-action-sheet";
+import { useConfirmWalletRemoval } from "./useConfirmWalletRemoval";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { ItemButton } from "../components/ItemButton";
 import { useSupport, useTheme, useWalletName } from "../engine/hooks";
@@ -21,40 +21,8 @@ export const LogoutFragment = fragment(() => {
     const navigation = useTypedNavigation();
     const { shortWalletName } = useWalletName();
     const { onSupport } = useSupport();
-    const { showActionSheetWithOptions } = useActionSheet();
+    const { confirmRemoval, checking } = useConfirmWalletRemoval();
     const onAccountDeleted = useDeleteCurrentAccount();
-
-    const [isShown, setIsShown] = useState(false);
-
-    const showLogoutActSheet = useCallback(() => {
-        if (isShown) {
-            return;
-        }
-        const options = [t('common.cancel'), t('deleteAccount.logOutAndDelete')];
-        const destructiveButtonIndex = 1;
-        const cancelButtonIndex = 0;
-
-        setIsShown(true);
-
-        showActionSheetWithOptions({
-            title: t('confirm.logout.title'),
-            message: t('confirm.logout.message'),
-            options,
-            destructiveButtonIndex,
-            cancelButtonIndex,
-        }, (selectedIndex?: number) => {
-            switch (selectedIndex) {
-                case 1:
-                    onAccountDeleted();
-                    break;
-                case cancelButtonIndex:
-                // Canceled
-                default:
-                    break;
-            }
-            setIsShown(false);
-        });
-    }, [isShown, onAccountDeleted]);
 
     return (
         <View style={{
@@ -119,7 +87,8 @@ export const LogoutFragment = fragment(() => {
                 <View style={{ marginBottom: 16 }}>
                     <RoundButton
                         title={t('settings.disconnectWalletWithName', { name: shortWalletName })}
-                        onPress={showLogoutActSheet}
+                        loading={checking}
+                        onPress={() => confirmRemoval('logout', onAccountDeleted)}
                         display={'default'}
                         style={{ marginBottom: 16 }}
                     />

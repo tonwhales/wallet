@@ -138,7 +138,9 @@ export type PendingSolanaTransactionTx = {
     },
 }
 
-export type PendingSolanaTransaction = PendingSolanaTransactionInstructions | PendingSolanaTransactionTx;
+export type PendingSolanaTransaction = (PendingSolanaTransactionInstructions | PendingSolanaTransactionTx) & {
+    receipt?: import('../solana/paymentJournal').Payment;
+};
 
 export const pendingSolanaTransactionsState = atomFamily<PendingSolanaTransaction[], string>({
     key: "pendingSolanaTransactionsState",

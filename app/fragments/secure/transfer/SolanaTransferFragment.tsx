@@ -1,18 +1,17 @@
-import { Platform, ScrollView, View, Text, Pressable, Alert } from "react-native";
+import { Platform, ScrollView, View, Text, Pressable } from "react-native";
 import { fragment } from "../../../fragment";
-import { useParams } from "../../../utils/useParams";
+import { useRoute } from "@react-navigation/native";
 import { SolanaOrder } from "../ops/Order"
 import { StatusBar } from "expo-status-bar";
 import { ScreenHeader } from "../../../components/ScreenHeader";
 import { useSolanaClients, useSolanaSelectedAccount, useSolanaToken, useTheme, useRegisterPendingSolana, useSolanaTransactionFromOrder, useCurrentAddress, useNetwork, useForcedAvatarType } from "../../../engine/hooks";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
-import { leaveWhenFocused, SolanaSubmission } from "./transferCompletion";
+import { afterSolanaSend, useSolanaSubmission } from "./useSolanaSubmission";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ItemGroup } from "../../../components/ItemGroup";
 import { Typography } from "../../../components/styles";
 import { t } from "../../../i18n/t";
-import { useCallback, useRef } from "react";
-import { warn } from "../../../utils/log";
+import { useCallback, useState } from "react";
 import { copyText } from "../../../utils/copyText";
 import { ToastDuration, useToaster } from "../../../components/toast/ToastProvider";
 import { RoundButton } from "../../../components/RoundButton";
@@ -33,7 +32,7 @@ import { SolanaTransferParams, paramsToTransfer } from "./solanaTransferParams";
 
 export { SolanaTransferParams } from "./solanaTransferParams";
 
-const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, signature: string | null) => void }) => {
+const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, signature: string | null, uncertain?: boolean) => void }) => {
     const { order, callback } = props;
     const theme = useTheme();
     const toaster = useToaster();
@@ -42,7 +41,6 @@ const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, sig
     const solanaAddress = useSolanaSelectedAccount()!;
     const { tonAddress } = useCurrentAddress();
     const { isTestnet } = useNetwork();
-    const navigation = useTypedNavigation();
     const token = useSolanaToken(solanaAddress, order.token?.mint);
     const registerPending = useRegisterPendingSolana(solanaAddress);
     const transaction = useSolanaTransactionFromOrder(order, solanaAddress, solanaClients);
@@ -64,54 +62,23 @@ const TransferOrder = (props: { order: SolanaOrder, callback?: (ok: boolean, sig
     const amount = token ? fromBnWithDecimals(order.amount, token.decimals) : fromNano(order.amount);
     const amountText = amount + ' ' + (token?.symbol ?? 'SOL');
 
-    const submission = useRef(new SolanaSubmission()).current;
-    const doSend = useCallback(async () => {
-        try {
-            const pending = await submission.submit(() => signAndSendSolanaOrder({
-                solanaClients,
-                theme,
-                authContext,
-                order,
-                sender: solanaAddress
-            }));
-            if (!pending) {
-                return;
-            }
-
+    const submit = useSolanaSubmission(callback);
+    const doSend = () => submit(
+        () => signAndSendSolanaOrder({ solanaClients, theme, authContext, order, sender: solanaAddress }),
+        pending => {
             if (!isTestnet) {
-                trackMaestraSent({
-                    amount: amount,
+                afterSolanaSend(() => trackMaestraSent({
+                    amount,
                     currency: token?.symbol ?? 'SOL',
                     walletID: solanaAddress,
                     tonhubID: profile?.userId,
                     transactionID: pending.id
-                });
+                }));
             }
-
             registerPending(pending);
-            callback?.(true, pending.id);
-        } catch (error) {
-            if (submission.sent) {
-                warn('Failed to process a successful Solana transfer');
-            } else {
-                Alert.alert(
-                    t('transfer.solana.error.title'),
-                    (error as Error).message,
-                    [
-                        {
-                            text: t('common.ok'),
-                            onPress: () => {
-                                navigation.goBack();
-                            }
-                        }
-                    ]
-                );
-                return;
-            }
-        }
-        // Reset stack to root
-        leaveWhenFocused(navigation, navigation.popToTop);
-    }, [submission, theme, authContext, order, solanaAddress, navigation, registerPending, callback]);
+        },
+        true
+    );
 
     return (
         <View style={{ flexGrow: 1 }}>
@@ -278,7 +245,13 @@ const TransferLoaded = (params: SolanaTransferParams) => {
 }
 
 export const SolanaTransferFragment = fragment(() => {
-    const params: SolanaTransferParams = useParams();
+    const params = useRoute().params as SolanaTransferParams;
+    // A second navigate can reuse this route, even for identical transaction data.
+    // Remount the confirmation and its loading button for each new params object.
+    const [request, setRequest] = useState({ params, key: 0 });
+    if (request.params !== params) {
+        setRequest({ params, key: request.key + 1 });
+    }
     const theme = useTheme();
     const navigation = useTypedNavigation();
     const safeArea = useSafeAreaInsets();
@@ -291,7 +264,7 @@ export const SolanaTransferFragment = fragment(() => {
                 onClosePressed={() => navigation.navigateAndReplaceAll('Home')}
             />
             <View style={{ flexGrow: 1, paddingBottom: safeArea.bottom }}>
-                <TransferLoaded {...params} />
+                <TransferLoaded key={request.key} {...params} />
             </View>
         </View>
     );

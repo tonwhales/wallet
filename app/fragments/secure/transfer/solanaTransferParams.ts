@@ -30,7 +30,7 @@ export type SolanaTransferParams = (
     | SolanaTransactionTransferParams
     | SolanaVersionedTransactionParams
 ) & {
-    callback?: (ok: boolean, signature: string | null) => void
+    callback?: (ok: boolean, signature: string | null, uncertain?: boolean) => void
 };
 
 export type TransferLoadedParams = {

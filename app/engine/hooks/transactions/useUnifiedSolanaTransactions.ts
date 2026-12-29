@@ -24,6 +24,7 @@ export function useUnifiedSolanaTransactions(address: string, mint?: string) {
         
         return pending.filter((tx: PendingSolanaTransaction) => {
             // For token wallet, filter by mint
+            if (tx.receipt) return tx.receipt.mint === mint;
             if (tx.type === 'tx' && tx.tx.token?.mint) {
                 return tx.tx.token.mint === mint;
             }
@@ -49,9 +50,7 @@ export function useUnifiedSolanaTransactions(address: string, mint?: string) {
                     return false; // Hide blockchain transaction if it matches a pending one
                 }
                 
-                // Show only blockchain transactions that were BEFORE the earliest pending
-                const earliestPendingTime = Math.min(...filteredPending.map(tx => tx.time));
-                return blockchainTx.time < earliestPendingTime;
+                return true;
             })
             : blockchainTxs;
         

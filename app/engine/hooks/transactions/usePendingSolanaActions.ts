@@ -1,3 +1,4 @@
+import { useClearIndexedReceipts, useSolanaReceipts } from './useSolanaReceipts';
 import { useCallback, useEffect, useRef } from "react";
 import { useNetwork, usePendingSolanaTransactions, useSolanaTokenTransactions, useSolanaTransactions } from "..";
 import { PendingTransactionStatus } from "../../state/pending";
@@ -5,7 +6,8 @@ import { usePendingTransactionEffects } from "./usePendingTransactionEffects";
 
 export function usePendingSolanaActions(address: string, mint?: string) {
     const { isTestnet } = useNetwork();
-    const [pending, setPending] = usePendingSolanaTransactions(address, isTestnet);
+    const [original, setPending] = usePendingSolanaTransactions(address, isTestnet);
+    const pending = useSolanaReceipts(address, isTestnet, original);
     const shouldTransactionsBeFetched = pending.length > 0;
     const txsQuery = useSolanaTransactions(address, shouldTransactionsBeFetched);
     const tokenTxsQuery = useSolanaTokenTransactions(address, mint, shouldTransactionsBeFetched);
@@ -62,33 +64,15 @@ export function usePendingSolanaActions(address: string, mint?: string) {
         onRefresh();
     }, [onRefresh]);
 
+    const indexed = [...latest32Txs, ...tokenLatest32Txs];
+    useClearIndexedReceipts(address, isTestnet, pending, indexed.map(tx => tx.signature));
     useEffect(() => {
-        if (!!latest32Txs) {
-            // First mark transactions as Sent instead of removing them immediately
-            const toMarkAsSent = pending.filter((tx) => {
-                if (tx.status !== PendingTransactionStatus.Pending) {
-                    return false; // Already processed
-                }
-
-                // check if lastTxs already contains this tx
-                if (latest32Txs.some((ltx) => ltx.signature === tx.id)) {
-                    return true;
-                }
-
-                if (!!mint) {
-                    if (tokenLatest32Txs.some((ttx) => ttx.signature === tx.id)) {
-                        return true;
-                    }
-                }
-
-                return tx.time <= (latest32Txs?.[0]?.timestamp ?? 0) || tx.time <= (tokenLatest32Txs?.[0]?.timestamp ?? 0);
-            });
-
-            toMarkAsSent.forEach((tx) => {
-                markAsSent(tx.id);
-            });
+        for (const tx of original) {
+            if (tx.status !== PendingTransactionStatus.Pending) continue;
+            const match = indexed.find(item => item.signature === tx.id);
+            if (match) remove([tx.id]);
         }
-    }, [latest32Txs, pending, tokenLatest32Txs, markAsSent]);
+    }, [original, indexed, remove]);
 
     return { state: pending, remove, markAsTimedOut, markAsSent, txsQuery };
 }

@@ -1491,6 +1491,12 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
         "general": "Рахунок витрат {{symbol}}"
     },
     "solana": {
+        "checkingPayment": "Перевіряємо статус переказу",
+        "wipeWarning": "Платіж Solana міг пройти. Видалення даних не скасує його. Якщо повторити переказ після відновлення гаманця, кошти можуть списатися двічі.",
+        "removeAnyway": "Усе одно видалити",
+        "checkingHint": "Переказ міг пройти. Перевіряємо мережу Solana. Можна закрити цей екран і переглянути результат в історії.",
+        "viewPayment": "Відкрити в Solscan",
+        "paymentFailed": "Переказ не пройшов",
         "instructions": {
             "createAssociatedTokenAccount": "Створити ATA",
             "unknown": "Невідома інструкція",

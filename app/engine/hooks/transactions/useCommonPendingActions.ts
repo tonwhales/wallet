@@ -1,3 +1,4 @@
+import { useClearIndexedReceipts, useSolanaReceipts } from './useSolanaReceipts';
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { usePendingTransactions, usePendingSolanaTransactions, useCurrentAddress, useNetwork } from "..";
 import { PendingTransactionStatus, PendingSolanaTransaction, PendingTransaction } from "../../state/pending";
@@ -26,8 +27,9 @@ export function useCommonPendingActions(
     const { tonAddressString, solanaAddress } = useCurrentAddress();
     const { isTestnet } = useNetwork();
     const [tonPending, setTonPending] = usePendingTransactions(tonAddress || tonAddressString, isTestnet);
-    const [solanaPending, setSolanaPending] = usePendingSolanaTransactions(solanaAddress!, isTestnet);
+    const [original, setSolanaPending] = usePendingSolanaTransactions(solanaAddress!, isTestnet);
 
+    const solanaPending = useSolanaReceipts(solanaAddress!, isTestnet, original);
     const setTonPendingRef = useRef(setTonPending);
     const setSolanaPendingRef = useRef(setSolanaPending);
 
@@ -159,39 +161,13 @@ export function useCommonPendingActions(
         });
     }, [last32Txs, tonPending, markAsSent]);
 
-    // Check Solana pending transactions
+    const signatures = last32Txs?.filter(tx => tx.type === TransactionType.SOLANA)
+        .map(tx => (tx.data as SolanaTransaction).signature) ?? [];
+    useClearIndexedReceipts(solanaAddress!, isTestnet, solanaPending, signatures);
     useEffect(() => {
-        if (!last32Txs) return;
-
-        const solanaTxs = last32Txs.filter(tx => tx.type === TransactionType.SOLANA);
-
-        const toMarkAsSent = solanaPending.filter((tx) => {
-            if (tx.status !== PendingTransactionStatus.Pending) {
-                return false;
-            }
-
-            // Check if transaction is in blockchain
-            const foundInBlockchain = solanaTxs.some((t) => {
-                return (t.data as SolanaTransaction).signature === tx.id;
-            });
-
-            if (foundInBlockchain) {
-                return true;
-            }
-
-            // Check by time if not found by signature
-            const firstSolanaTx = solanaTxs.find(t => t.type === TransactionType.SOLANA);
-            if (firstSolanaTx && firstSolanaTx.type === TransactionType.SOLANA) {
-                return tx.time <= (firstSolanaTx.data.timestamp ?? 0);
-            }
-
-            return false;
-        });
-
-        toMarkAsSent.forEach((tx) => {
-            markAsSent(tx.id, TransactionType.SOLANA);
-        });
-    }, [last32Txs, solanaPending, markAsSent]);
+        const indexed = original.filter(tx => signatures.includes(tx.id));
+        if (indexed.length) removePending(indexed.map(tx => tx.id), TransactionType.SOLANA);
+    }, [original, signatures, removePending]);
 
     return {
         tonPending,

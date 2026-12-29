@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useMemo } from "react";
-import { View, Text } from "react-native";
-import { PendingSolanaTransaction, PendingSolanaTransactionInstructions, PendingSolanaTransactionTx } from "../../../engine/state/pending";
+import { openSolanaPayment } from '../../../utils/solana/openSolanaPayment';
+import { PaymentJournal } from '../../../engine/solana/paymentJournal';
+import { storage } from '../../../storage/storage';
+import { View, Text, Alert } from "react-native";
+import { PendingSolanaTransaction, PendingSolanaTransactionTx } from "../../../engine/state/pending";
 import { useNetwork, useSolanaToken, useSolanaTransactionStatus, useTheme, useForcedAvatarType } from "../../../engine/hooks";
 import { useTypedNavigation } from "../../../utils/useTypedNavigation";
 import { t } from "../../../i18n/t";
@@ -23,7 +26,7 @@ const PendingInstructionsView = memo(({
     statusText,
     verified,
 }: {
-    transaction: PendingSolanaTransactionInstructions,
+    transaction: Extract<PendingSolanaTransaction, { type: 'instructions' }>,
     viewType?: 'history' | 'main',
     onOpen: () => void,
     statusText: string
@@ -110,7 +113,7 @@ const PendingInstructionsView = memo(({
                             ellipsizeMode="middle"
                             numberOfLines={1}
                         >
-                            {`${formatTime(transaction.time)}`}
+                            {transaction.receipt ? `${transaction.id.slice(0, 6)}…${transaction.id.slice(-5)} • ${formatTime(transaction.time)}` : formatTime(transaction.time)}
                         </Text>
                     </View>
                 </View>
@@ -271,7 +274,7 @@ export const PendingSolanaTransactionView = memo(({
     const status = useSolanaTransactionStatus(address, transaction.id, isTestnet ? 'devnet' : 'mainnet');
 
     useEffect(() => {
-        if (transaction.status !== 'pending') {
+        if (transaction.receipt || transaction.status !== 'pending') {
             return;
         }
         const timeout = setTimeout(async () => {
@@ -281,9 +284,17 @@ export const PendingSolanaTransactionView = memo(({
         return () => {
             clearTimeout(timeout);
         }
-    }, [markAsTimedOut, transaction.id, transaction.status]);
+    }, [markAsTimedOut, transaction.id, transaction.status, transaction.receipt]);
     const statusText = useMemo(() => {
+        if (transaction.receipt) {
+            switch (transaction.receipt.state) {
+                case 'checking': return t('solana.checkingPayment');
+                case 'failed': return t('solana.paymentFailed');
+                case 'sent': return t('tx.sent');
+            }
+        }
         if (status.data?.confirmationStatus === 'finalized') {
+            if (status.data.err !== null) return t('solana.paymentFailed');
             return t('tx.sent');
         }
         if (transaction.status === 'timed-out') {
@@ -292,18 +303,29 @@ export const PendingSolanaTransactionView = memo(({
             return t('tx.sent');
         }
         return t('tx.sending');
-    }, [transaction.status, status]);
+    }, [transaction.status, transaction.receipt, status]);
 
     const onOpen = useCallback(() => {
+        if (transaction.receipt) {
+            const checking = transaction.receipt.state === 'checking';
+            Alert.alert(statusText, checking ? t('solana.checkingHint') : undefined, [
+                { text: t('common.done'), onPress: () => {
+                    if (!checking) new PaymentJournal(storage, address, isTestnet).resolve(transaction.id, 'remove');
+                } },
+                { text: t('solana.viewPayment'), onPress: () => openSolanaPayment(transaction.id, isTestnet) }
+            ]);
+            return;
+        }
         navigation.navigatePendingSolanaTransaction({
             owner: address,
             transaction,
             statusText
         });
-    }, [transaction, statusText]);
+    }, [transaction, statusText, address, isTestnet, navigation]);
 
 
-    const isVerified = useMemo(() => transaction.status === 'sent' || status.data?.confirmationStatus === 'finalized', [transaction.status, status.data?.confirmationStatus]);
+    const isVerified = transaction.receipt ? transaction.receipt.state === 'sent'
+        : transaction.status === 'sent' || (status.data?.confirmationStatus === 'finalized' && status.data.err === null);
 
     if (transaction.type === 'instructions') {
         return <PendingInstructionsView viewType={viewType} transaction={transaction} onOpen={onOpen} statusText={statusText} verified={isVerified} />;

@@ -1492,6 +1492,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "solana": {
         "checkingPayment": "A verificar a transferência",
+        "wipeWarning": "Um pagamento Solana pode ter sido efetuado. Apagar os dados não o cancela. Repetir a transferência após restaurar a carteira pode duplicar o pagamento.",
+        "removeAnyway": "Eliminar mesmo assim",
         "checkingHint": "A transferência pode ter sido concluída. Estamos a verificar na Solana. Pode fechar este ecrã e consultar o histórico.",
         "viewPayment": "Ver no Solscan",
         "paymentFailed": "Falha na transferência",

@@ -1494,6 +1494,8 @@ export type LocalizationSchema = {
     },
     solana: {
         checkingPayment: string,
+        wipeWarning: string,
+        removeAnyway: string,
         checkingHint: string,
         viewPayment: string,
         paymentFailed: string,

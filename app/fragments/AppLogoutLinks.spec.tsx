@@ -13,8 +13,19 @@ import { findAll, render } from '../utils/testing/renderer';
 const kv = () => {
     const values = new Map<string, any>();
     const get = (key: string) => values.get(key);
-    return { getBoolean: get, getString: get, getNumber: get, set: (key: string, value: any) => { values.set(key, value); }, delete: (key: string) => { values.delete(key); }, clearAll: () => values.clear() };
+    return { getAllKeys: () => [...values.keys()], getBoolean: get, getString: get, getNumber: get, set: (key: string, value: any) => { values.set(key, value); }, delete: (key: string) => { values.delete(key); }, clearAll: () => values.clear() };
 };
+const statuses = jest.fn();
+const explore = jest.fn();
+const sheet = jest.fn((_: any, action: typeof device.action) => { device.action = action; });
+jest.doMock('@expo/react-native-action-sheet', () => ({ useActionSheet: () => ({ showActionSheetWithOptions: sheet }) }));
+jest.doMock('../utils/solana/openSolanaPayment', () => ({ openSolanaPayment: explore }));
+jest.doMock('../engine/hooks/solana/useSolanaClient', () => ({ rpcEndpoint: (testnet: boolean) => testnet ? 'dev' : 'main' }));
+jest.doMock('@solana/web3.js', () => ({ Connection: class {
+    constructor(private network: string) {}
+    getSignatureStatuses(ids: string[], config: unknown) { return statuses(this.network, ids, config); }
+} }));
+jest.doMock('@assets/ic-backup.png', () => 1, { virtual: true });
 const stores = { storage: kv(), sharedStoragePersistence: kv(), storagePersistence: kv() };
 const A = { address: new Address(0, Buffer.alloc(32, 1)), publicKey: Buffer.alloc(32, 1) };
 const B = { address: new Address(0, Buffer.alloc(32, 2)), publicKey: Buffer.alloc(32, 2) };
@@ -110,7 +121,7 @@ jest.doMock('../engine/contractFromPublicKey', () => ({ contractFromPublicKey: (
 for (const name of ['ATextInput', 'LoadingIndicator', 'ScreenHeader', 'ItemButton']) {
     jest.doMock(`../components/${name}`, () => ({ [name]: name }));
 }
-for (const icon of ['delete-red', 'check-recipient', 'support']) {
+for (const icon of ['alert-red', 'delete-red', 'check-recipient', 'support']) {
     jest.doMock(`../../assets/ic-${icon}.svg`, () => 'Icon', { virtual: true });
 }
 jest.doMock('react-native-reanimated', () => ({ View: 'View' }));
@@ -126,6 +137,7 @@ async function launch(initial: string) {
     const { createNativeStackNavigator } = require('@react-navigation/native-stack') as typeof import('@react-navigation/native-stack');
     const { RecoilRoot } = require('recoil') as typeof import('recoil');
     const { AppAuthFragment } = require('./AppAuthFragment');
+    const { LogoutFragment } = require('./LogoutFragment');
     const { DeleteAccountFragment } = require('./DeleteAccountFragment');
     const { WelcomeFragment } = require('./onboarding/WelcomeFragment');
     const { DogsInviteFragment } = require('./holders/DogsInviteFragment');
@@ -150,6 +162,7 @@ async function launch(initial: string) {
             <NavigationContainer ref={navRef}>
                 <Stack.Navigator initialRouteName={initial}>
                     <Stack.Screen name={'Home'} component={Home} />
+                    <Stack.Screen name={'Logout'} component={LogoutFragment} />
                     <Stack.Screen name={'DeleteAccount'} component={DeleteAccountFragment} />
                     <Stack.Screen name={'Busy'} component={Busy} />
                     <Stack.Screen name={'Welcome'} component={WelcomeFragment} />
@@ -163,6 +176,10 @@ async function launch(initial: string) {
     unmount = app.unmount;
     const pinPad = () => findAll(app.container, 'PasscodeInput').pop()!;
     return {
+        requestRemoval: (logout = false) => act(async () => {
+            const title = logout ? 'settings.disconnectWalletWithName' : 'settings.deleteWalletWithName';
+            findAll(app.container, 'RoundButton').find(b => b.props.title === title)!.props.onPress();
+        }),
         confirm: (index = 1) => act(async () => {
             findAll(app.container, 'RoundButton').find(b => b.props.title === 'settings.deleteWalletWithName')!.props.onPress();
             device.action!(index);
@@ -336,6 +353,158 @@ describe('DeleteAccount completion', () => {
     const rejection = { response: { status: 406 } };
     const warning = jest.spyOn(require('react-native').Alert, 'alert');
     beforeEach(() => { warning.mockClear(); });
+
+    const receipt = (signature = 'first', network = 'main') => {
+        stores.storage.set('solana.payments.v1.' + network + '.previous', JSON.stringify([{
+            signature, intent: 'rent', time: 100, blockhash: 'block', lastValidBlockHeight: 88, state: 'checking'
+        }]));
+    };
+    const choose = (index: number) => act(async () => { device.action!(index); });
+    beforeEach(() => {
+        sheet.mockClear();
+        explore.mockClear();
+        statuses.mockReset().mockResolvedValue({ value: [null] });
+    });
+
+    it.each([false, true])('warns before signing or erasing, supports cancel and explorer, logout %s', async logout => {
+        const app = await start();
+        if (logout) await app.navigate('Logout');
+        receipt('unknown', 'dev');
+        await app.requestRemoval(logout);
+        expect(statuses).toHaveBeenCalledWith('dev', ['unknown'], { searchTransactionHistory: true });
+        expect(sheet.mock.calls[0][0]).toMatchObject({
+            message: expect.stringContaining('solana.wipeWarning'),
+            options: ['common.cancel', 'solana.viewPayment', 'solana.removeAnyway'], destructiveButtonIndex: 2
+        });
+        await choose(0);
+        await app.requestRemoval(logout);
+        await choose(1);
+        expect(explore).toHaveBeenCalledWith('unknown', true);
+        expect(authenticate).not.toHaveBeenCalled();
+        expect(wallet.state.addresses).toEqual([A]);
+        await app.requestRemoval(logout);
+        await choose(2);
+        await finish();
+        expect(sendMessage).toHaveBeenCalledTimes(logout ? 0 : 1);
+        expect(app.routes()).toEqual(['Welcome']);
+        expect(stores.storage.getString('solana.payments.v1.dev.previous')).toBeUndefined();
+    });
+
+    it('does not warn or run a network check when another wallet remains', async () => {
+        const app = await start(true);
+        receipt();
+        await app.confirm();
+        await finish();
+        expect(statuses).not.toHaveBeenCalled();
+        expect(wallet.state.addresses).toEqual([B]);
+        expect(stores.storage.getString('solana.payments.v1.main.previous')).toContain('checking');
+    });
+
+    it('rechecks both networks and skips the warning only after finalization', async () => {
+        const app = await start();
+        receipt();
+        receipt('second', 'dev');
+        statuses.mockResolvedValue({ value: [{ confirmationStatus: 'finalized', err: null }] });
+        await app.requestRemoval();
+        expect(statuses).toHaveBeenCalledTimes(2);
+        expect(sheet.mock.calls[0][0].message).toBe('deleteAccount.confirm.message');
+        expect(stores.storage.getString('solana.payments.v1.main.previous')).toContain('sent');
+        await choose(0);
+    });
+
+    it('allows offline logout after a bounded wait, ignoring late replies', async () => {
+        const app = await start();
+        await app.navigate('Logout');
+        receipt();
+        let reply!: (result: unknown) => void;
+        statuses.mockImplementation(() => new Promise(resolve => { reply = resolve; }));
+        await app.requestRemoval(true);
+        await app.requestRemoval(true);
+        expect(statuses).toHaveBeenCalledTimes(1);
+        expect(sheet).not.toHaveBeenCalled();
+        await tick(3100);
+        await choose(2);
+        await act(async () => { reply({ value: [{ confirmationStatus: 'finalized', err: null }] }); });
+        expect(app.routes()).toEqual(['Welcome']);
+        expect(stores.storage.getString('solana.payments.v1.main.previous')).toBeUndefined();
+    });
+
+    it('never presents the payment sheet over the lock screen', async () => {
+        const app = await start();
+        receipt();
+        statuses.mockImplementation(() => new Promise(() => {}));
+        await app.requestRemoval();
+        await app.navigate('AppAuth');
+        await tick(3100);
+        expect(sheet).not.toHaveBeenCalled();
+        expect(authenticate).not.toHaveBeenCalled();
+        await app.forgetPin();
+        expect(app.routes()).toEqual(['Welcome']);
+        expect(sheet.mock.calls[0][0].message).toBe('confirm.logout.message');
+        expect(statuses).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets the user inspect each unresolved transfer after an RPC error', async () => {
+        const app = await start();
+        receipt();
+        receipt('second', 'dev');
+        statuses.mockRejectedValue(Error('offline'));
+        await app.requestRemoval();
+        await choose(1);
+        expect(sheet.mock.calls[1][0].options).toEqual(['common.cancel', 'first…', 'second…']);
+        await choose(2);
+        expect(explore).toHaveBeenCalledWith('second', true);
+        expect(authenticate).not.toHaveBeenCalled();
+    });
+
+    it('discards a logout confirmation after the selection changes', async () => {
+        const app = await start();
+        await app.navigate('Logout');
+        receipt();
+        await app.requestRemoval(true);
+        wallet.state.addresses = [B];
+        await choose(2);
+        expect(wallet.state.addresses).toEqual([B]);
+        expect(stores.storage.getString('solana.payments.v1.main.previous')).toContain('checking');
+    });
+
+    it('retains the unresolved receipt if TON deletion fails after the override', async () => {
+        const app = await start();
+        receipt();
+        sendMessage.mockRejectedValueOnce(rejection);
+        await app.requestRemoval();
+        await choose(2);
+        await finish();
+        expect(sendMessage).toHaveBeenCalledTimes(1);
+        expect(wallet.state.addresses).toEqual([A]);
+        expect(stores.storage.getString('solana.payments.v1.main.previous')).toContain('checking');
+    });
+
+    it('warns on a damaged journal without opening an invalid explorer URL', async () => {
+        const app = await start();
+        stores.storage.set('solana.payments.v1.main.previous', '{');
+        await app.requestRemoval();
+        expect(sheet.mock.calls[0][0].options).toEqual(['common.cancel', 'solana.removeAnyway']);
+        await choose(0);
+        expect(sendMessage).not.toHaveBeenCalled();
+    });
+
+    it.each(['sheet', 'sign', 'cleanup'])('does not erase a new payment arriving during %s', async stage => {
+        const app = await start();
+        await app.requestRemoval();
+        if (stage === 'sheet') receipt();
+        if (stage === 'sign') authenticate.mockImplementationOnce(async () => {
+            receipt();
+            return { keyPair: { publicKey: A.publicKey } };
+        });
+        await choose(1);
+        if (stage === 'cleanup') receipt();
+        await finish();
+        expect(sendMessage).toHaveBeenCalledTimes(stage === 'cleanup' ? 1 : 0);
+        expect(stores.storage.getString('solana.payments.v1.main.previous')).toContain('checking');
+        expect(wallet.state.addresses).toEqual([A]);
+        expect(warning).toHaveBeenCalledWith('solana.checkingPayment', 'solana.wipeWarning');
+    });
 
     it('stops on final rejection without signing twice', async () => {
         const app = await start();

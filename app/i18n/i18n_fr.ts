@@ -1492,6 +1492,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "solana": {
         "checkingPayment": "Vérification du transfert",
+        "wipeWarning": "Un paiement Solana a peut-être abouti. Effacer les données ne l’annule pas. Le renvoyer après la restauration du portefeuille risque de faire payer deux fois.",
+        "removeAnyway": "Supprimer quand même",
         "checkingHint": "Le transfert a peut-être abouti. Nous vérifions sur Solana. Vous pouvez fermer cet écran et consulter l’historique.",
         "viewPayment": "Voir sur Solscan",
         "paymentFailed": "Échec du transfert",

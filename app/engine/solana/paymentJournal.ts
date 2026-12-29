@@ -23,7 +23,8 @@ export class UncertainPayment extends Error {
 }
 
 type Store = { getString(key: string): string | undefined; set(key: string, value: string): void };
-export const journalKey = (owner: string, testnet: boolean) => 'solana.payments.v1.' + (testnet ? 'dev.' : 'main.') + owner;
+const prefix = 'solana.payments.v1.';
+export const journalKey = (owner: string, testnet: boolean) => prefix + (testnet ? 'dev.' : 'main.') + owner;
 
 export class PaymentJournal {
     readonly key: string;
@@ -41,6 +42,27 @@ export class PaymentJournal {
             else damaged.push(row);
         }
         return { valid, damaged };
+    }
+
+    // A full wipe includes previously removed accounts and both networks.
+    static pendingForWipe(store: Store & { getAllKeys(): string[] }) {
+        const pending: { journal: PaymentJournal, signature?: string }[] = [];
+        for (const key of store.getAllKeys()) {
+            if (!key.startsWith(prefix)) continue;
+            const testnet = key.startsWith(journalKey('', true));
+            const journal = new PaymentJournal(store, key.slice(journalKey('', testnet).length), testnet);
+            try {
+                const { valid, damaged } = journal.records();
+                if (damaged.length) pending.push({ journal });
+                for (const payment of valid) {
+                    if (payment.state === 'checking') pending.push({ journal, signature: payment.signature });
+                }
+            } catch {
+                // Corrupt local data cannot establish that it is safe to wipe.
+                pending.push({ journal });
+            }
+        }
+        return pending;
     }
 
     read() {

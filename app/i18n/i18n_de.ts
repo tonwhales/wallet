@@ -1492,6 +1492,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "solana": {
         "checkingPayment": "Überweisung wird geprüft",
+        "wipeWarning": "Eine Solana-Zahlung könnte erfolgt sein. Das Löschen der Daten storniert sie nicht. Erneutes Senden nach der Wiederherstellung kann zur Doppelzahlung führen.",
+        "removeAnyway": "Trotzdem löschen",
         "checkingHint": "Die Überweisung könnte erfolgt sein. Wir prüfen dies auf Solana. Du kannst diesen Bildschirm schließen und den Verlauf ansehen.",
         "viewPayment": "Auf Solscan anzeigen",
         "paymentFailed": "Überweisung fehlgeschlagen",

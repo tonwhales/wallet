@@ -1493,6 +1493,8 @@ const schema: PrepareSchema<LocalizationSchema, "" | "_plural"> = {
     },
     "solana": {
         "checkingPayment": "Checking payment status",
+        "wipeWarning": "A Solana payment may have gone through. Deleting local records won’t cancel it. Sending again after recovery could pay twice.",
+        "removeAnyway": "Delete anyway",
         "checkingHint": "Your transfer may have gone through. We’re checking Solana. You can close this screen and check History.",
         "viewPayment": "View on Solscan",
         "paymentFailed": "Transfer failed",

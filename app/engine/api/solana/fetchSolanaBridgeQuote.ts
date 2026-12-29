@@ -49,6 +49,7 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
     const sample = bridgeExample(source);
     const token = targets[target];
     const path = `/bridge/${source.slug}/usdc/solana/${target.toLowerCase()}/`;
+    const requestedAt = Date.now();
     const response = await axios.post('https://www.bitpont.com/api/v1/agent/bridge/quote', {
         sourceChain: source.chainId,
         destinationChain: 'solana:mainnet',
@@ -58,7 +59,8 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
         slippageBps: 50
     }, { signal, timeout: 15000, withCredentials: false });
 
-    const { data } = z.object({
+    const { data, servedAt } = z.object({
+        servedAt: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
         resource: z.literal('agent.bridgeQuote'),
         state: z.literal('available'),
         data: z.object({
@@ -78,7 +80,7 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
             }),
             minOut: units,
             outAmount: units,
-            expiresAt: z.number().int(),
+            expiresAt: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
             fee: z.object({
                 state: z.literal('quoted'), basis: z.literal('source-input'),
                 sourceAsset: z.literal(source.usdc), chainId: z.literal(source.chainId),
@@ -92,8 +94,12 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
         })
     }).parse(response.data);
 
+    // Anchor the server's validity window at request start so network time can
+    // only shorten the preview, even if the device clock is ahead or behind.
+    const validity = data.expiresAt - servedAt;
+    const expiresAt = requestedAt + validity;
     const now = Date.now();
-    if (data.expiresAt <= now + 5000 || data.expiresAt > now + 60000 ||
+    if (now < requestedAt || validity > 60000 || expiresAt <= now + 5000 ||
         Number(data.minOut) > Number(data.outAmount) || (target === 'USDC' && Number(data.outAmount) > sample.maxUsdc)) {
         throw new Error('Invalid bridge estimate');
     }
@@ -101,7 +107,7 @@ export async function fetchSolanaBridgeQuote(source: BridgeSource, target: Bridg
     return {
         minimum: formatUnits(data.minOut, token.decimals) + ' ' + target,
         sourceFee: extra === null ? null : formatUnits(extra.amount, extra.decimals) + ' ' + extra.symbol,
-        expiresAt: data.expiresAt,
+        expiresAt,
         url: 'https://www.bitpont.com' + path + '#bridgeTicket'
     };
 }

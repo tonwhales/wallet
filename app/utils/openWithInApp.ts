@@ -31,7 +31,7 @@ export async function openWithInApp(link: string) {
                 },
             })
         }
-        else Linking.openURL(link)
+        else await Linking.openURL(link)
     } catch (error: any) {
         Alert.alert(error.message)
     }

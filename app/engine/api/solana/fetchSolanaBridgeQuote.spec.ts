@@ -22,7 +22,7 @@ function example() {
 }
 
 function quote(data: unknown, target: 'SOL' | 'USDC' = 'USDC') {
-    post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', data } });
+    post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', servedAt: Date.now(), data } });
     return fetchSolanaBridgeQuote(base, target, new AbortController().signal);
 }
 
@@ -67,7 +67,7 @@ describe('Solana receive bridge', () => {
     }
 
     it('previews Binance-Peg USDC using 18 input decimals and 6 output decimals', async () => {
-        post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', data: binancePeg() } });
+        post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', servedAt: Date.now(), data: binancePeg() } });
         const result = await fetchSolanaBridgeQuote(bnb, 'USDC', new AbortController().signal);
         expect(post.mock.calls[post.mock.calls.length - 1][1]).toEqual({
             sourceChain: 'evm:56', destinationChain: 'solana:mainnet',
@@ -94,7 +94,7 @@ describe('Solana receive bridge', () => {
         { reviewUrl: path }
     ])('rejects inconsistent Binance-Peg estimates %#', async change => {
         const data = { ...binancePeg(), ...change };
-        post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', data } });
+        post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', servedAt: Date.now(), data } });
         await expect(fetchSolanaBridgeQuote(bnb, 'USDC', new AbortController().signal)).rejects.toThrow();
     });
 
@@ -105,9 +105,47 @@ describe('Solana receive bridge', () => {
             { fee: { ...valid.fee, expectedBaseUnits: '4000000' } }
         ]) {
             const data = { ...valid, ...change };
-            post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', data } });
+            post.mockResolvedValueOnce({ data: { resource: 'agent.bridgeQuote', state: 'available', servedAt: Date.now(), data } });
             await expect(fetchSolanaBridgeQuote(bnb, 'USDC', new AbortController().signal)).rejects.toThrow();
         }
+    });
+
+    it.each([-20000, 20000, 120000])('uses server validity with a %i ms local clock offset', async offset => {
+        const serverNow = 1800000000000;
+        const localNow = serverNow + offset;
+        const data = { ...example(), expiresAt: serverNow + 30000 };
+        const clock = jest.spyOn(Date, 'now').mockReturnValue(localNow);
+        try {
+            post.mockResolvedValueOnce({
+                data: { resource: 'agent.bridgeQuote', state: 'available', servedAt: serverNow, data }
+            });
+            const result = await fetchSolanaBridgeQuote(base, 'USDC', new AbortController().signal);
+            expect(result.expiresAt).toBe(localNow + 30000);
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('does not extend the lifetime by the time spent waiting for the response', async () => {
+        const serverNow = 1800000000000;
+        const data = { ...example(), expiresAt: serverNow + 30000 };
+        const clock = jest.spyOn(Date, 'now').mockReturnValue(serverNow);
+        try {
+            post.mockImplementationOnce(async () => {
+                clock.mockReturnValue(serverNow + 25500);
+                return { data: { resource: 'agent.bridgeQuote', state: 'available', servedAt: serverNow, data } };
+            });
+            await expect(fetchSolanaBridgeQuote(base, 'USDC', new AbortController().signal)).rejects.toThrow();
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it.each([undefined, null, 0, 'not a timestamp', Date.now() - 120000])('rejects unusable server time %#', async servedAt => {
+        post.mockResolvedValueOnce({
+            data: { resource: 'agent.bridgeQuote', state: 'available', servedAt, data: example() }
+        });
+        await expect(fetchSolanaBridgeQuote(base, 'USDC', new AbortController().signal)).rejects.toThrow();
     });
 
     it.each([

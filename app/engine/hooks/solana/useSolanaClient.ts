@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useNetwork } from "..";
 const keys = require('@assets/keys.json');
 import { Connection } from "@solana/web3.js";
+import { solanaFetch } from "../../solana/preflight";
 
 const heliusApiKey = keys.HELIUS_API_KEY;
 export type SolanaClient = Connection;
@@ -27,11 +28,11 @@ export function useSolanaClients(): {
     const { isTestnet } = useNetwork();
 
     const client = useMemo(() => {
-        return new Connection(rpcEndpoint(isTestnet));
+        return new Connection(rpcEndpoint(isTestnet), { fetch: solanaFetch });
     }, [isTestnet]);
 
     const publicClient = useMemo(() => {
-        return new Connection(publicRpcEndpoint(isTestnet));
+        return new Connection(publicRpcEndpoint(isTestnet), { fetch: solanaFetch });
     }, [isTestnet]);
 
     return { client, publicClient, isTestnet };

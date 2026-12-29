@@ -4,6 +4,7 @@ import { Alert, Platform, StyleProp, ViewStyle } from 'react-native';
 import { SecureAuthenticationCancelledError, SecureBiometricKeyInvalidatedError, WalletKeys } from '../../storage/walletKeys';
 import { PasscodeInput } from '../passcode/PasscodeInput';
 import { t } from '../../i18n/t';
+import { withWipeWarning } from '../../engine/solana/wipeWarning';
 import { PasscodeState, getBiometricsState, BiometricsState, getPasscodeState, getPasscodeLength } from '../../storage/secureStorage';
 import { getAppState, getCurrentAddress } from '../../storage/appState';
 import { warn } from '../../utils/log';
@@ -184,9 +185,9 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
                         await new Promise<void>(resolve => {
                             Alert.alert(
                                 t('security.auth.biometricsCorrupted.title'),
-                                appState.addresses.length > 1
+                                withWipeWarning(appState.addresses.length > 1
                                     ? t('security.auth.biometricsCorrupted.messageLogout')
-                                    : t('security.auth.biometricsCorrupted.message'),
+                                    : t('security.auth.biometricsCorrupted.message')),
                                 [
                                     { text: t('common.cancel'), style: 'cancel', onPress: () => resolve() },
                                     {
@@ -267,7 +268,7 @@ export const AuthWalletKeysContextProvider = memo((props: { children?: any }) =>
 
         showActionSheetWithOptions({
             title: t('confirm.logout.title'),
-            message: t('confirm.logout.message'),
+            message: withWipeWarning(t('confirm.logout.message')),
             options,
             destructiveButtonIndex,
             cancelButtonIndex,

@@ -3,6 +3,7 @@ import { fragment } from "../fragment";
 import { useTypedNavigation } from "../utils/useTypedNavigation";
 import { resolveOnboarding } from "./resolveOnboarding";
 import { t } from "../i18n/t";
+import { withWipeWarning } from "../engine/solana/wipeWarning";
 import { useNetwork, useTheme } from "../engine/hooks";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PasscodeInput } from "../components/passcode/PasscodeInput";
@@ -82,7 +83,7 @@ export const AppAuthFragment = fragment(() => {
 
         showActionSheetWithOptions({
             title: t('confirm.logout.title'),
-            message: t('confirm.logout.message'),
+            message: withWipeWarning(t('confirm.logout.message')),
             options,
             destructiveButtonIndex,
             cancelButtonIndex,

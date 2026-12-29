@@ -440,8 +440,25 @@ describe('DeleteAccount completion', () => {
         expect(authenticate).not.toHaveBeenCalled();
         await app.forgetPin();
         expect(app.routes()).toEqual(['Welcome']);
-        expect(sheet.mock.calls[0][0].message).toBe('confirm.logout.message');
+        expect(sheet.mock.calls[0][0].message).toBe('confirm.logout.message\n\nsolana.wipeWarning');
         expect(statuses).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['nothing pending', 'pending on testnet', 'unreadable journal'])('resets from the lock screen at once with %s', async mode => {
+        const app = await start();
+        if (mode === 'pending on testnet') receipt('first', 'dev');
+        const keys = jest.spyOn(stores.storage, 'getAllKeys');
+        if (mode === 'unreadable journal') keys.mockImplementation(() => { throw Error('storage'); });
+        await app.navigate('AppAuth');
+        await app.forgetPin();
+        keys.mockRestore();
+        expect(app.routes()).toEqual(['Welcome']);
+        expect(sheet).toHaveBeenCalledTimes(1);
+        expect(sheet.mock.calls[0][0]).toMatchObject({
+            message: 'confirm.logout.message' + (mode === 'nothing pending' ? '' : '\n\nsolana.wipeWarning'),
+            options: ['common.cancel', 'deleteAccount.logOutAndDelete']
+        });
+        expect(statuses).not.toHaveBeenCalled();
     });
 
     it('lets the user inspect each unresolved transfer after an RPC error', async () => {

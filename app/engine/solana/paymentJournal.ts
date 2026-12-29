@@ -105,7 +105,9 @@ export class PaymentJournal {
             return result;
         } catch (error) {
             if (error instanceof PreflightRejected) {
-                this.resolve(payment.signature, 'remove');
+                // The same signed bytes may have landed earlier. Keep that receipt.
+                if (sameSignature) this.write(this.read().map(p => p.signature === payment.signature ? sameSignature : p));
+                else this.resolve(payment.signature, 'remove');
                 throw error.reason;
             }
             // A transport error cannot prove that the validator rejected the signed bytes.

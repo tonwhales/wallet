@@ -7,7 +7,7 @@ beforeEach(() => require('../../../storage/storage').storage.clearAll());
 import { guardPayment } from '../../../engine/solana/guardPayment';
 import bs58 from 'bs58';
 import nacl from 'tweetnacl';
-import { Keypair, PublicKey, SystemInstruction, SystemProgram, Transaction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { Keypair, PublicKey, SendTransactionError, SystemInstruction, SystemProgram, Transaction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { decodeTransferInstruction, getAssociatedTokenAddressSync, getOrCreateAssociatedTokenAccount } from '@solana/spl-token';
 import type { Connection } from '@solana/web3.js';
 import type { ThemeType } from '../../../engine/state/theme';
@@ -32,6 +32,10 @@ const signer = Keypair.fromSeed(new Uint8Array(32).fill(1));
 const recipient = Keypair.fromSeed(new Uint8Array(32).fill(2)).publicKey;
 const blockhash = { blockhash: new PublicKey(new Uint8Array(32).fill(3)).toBase58(), lastValidBlockHeight: 100 };
 const mint = Keypair.fromSeed(new Uint8Array(32).fill(4)).publicKey;
+
+const rejection = (reason: string) => new SendTransactionError({
+    action: 'simulate', signature: '', transactionMessage: 'Transaction simulation failed: ' + reason, logs: []
+});
 
 function fixture() {
     const makeClient = () => ({
@@ -127,7 +131,7 @@ describe('Solana payment', () => {
     it('does not unlock a lost first response when a later attempt rejects preflight', async () => {
         const { params, primary } = fixture();
         primary.sendEncodedTransaction.mockRejectedValueOnce(Error('connection timed out'))
-            .mockRejectedValue(Error('insufficient funds for fee'));
+            .mockRejectedValue(rejection('Insufficient funds for fee'));
         const { UncertainPayment } = require('../../../engine/solana/paymentJournal');
         await expect(signAndSendSolanaOrder(params)).rejects.toBeInstanceOf(UncertainPayment);
         expect(primary.sendEncodedTransaction).toHaveBeenCalledTimes(2);
@@ -136,13 +140,13 @@ describe('Solana payment', () => {
     });
 
     it.each([
-        ['insufficient funds for fee', 'transfer.solana.error.insufficientFundsForFee'],
-        ['already been processed', 'transfer.solana.error.duplicateTransaction']
+        ['Insufficient funds for fee', 'transfer.solana.error.insufficientFundsForFee'],
+        ['This transaction has already been processed', 'transfer.solana.error.duplicateTransaction']
     ])('stops broadcasting on a terminal RPC error (%s)', async (rpcError, errorKey) => {
         const { params, primary, fallback } = fixture();
-        primary.sendEncodedTransaction.mockRejectedValue(new Error(rpcError));
+        primary.sendEncodedTransaction.mockRejectedValue(rejection(rpcError));
         const result = signAndSendSolanaOrder(params);
-        if (rpcError === 'already been processed') {
+        if (rpcError.includes('already been processed')) {
             await expect(result).rejects.toBeInstanceOf(require('../../../engine/solana/paymentJournal').UncertainPayment);
         } else {
             await expect(result).rejects.toMatchObject({ name: 'SendSolanaTransactionError', message: errorKey });
@@ -217,7 +221,7 @@ describe.each(['SOL', 'SPL'])('%s order intent', asset => {
         if (token) params.order.token = { mint: token };
         const { target, amount } = params.order;
         const legacy = guardPayment(params.sender, false, [target, amount.toString(), token, comment, reference], token);
-        await expect(legacy.dispatch(new Uint8Array(64).fill(1), blockhash, async () => 'mismatch'))
+        await expect(legacy.dispatch(new Uint8Array(64).fill(1), blockhash, 'legacy', async () => 'mismatch'))
             .rejects.toMatchObject({ payment: { state: 'checking' } });
         params.order.comment = comment || null;
         params.order.reference = reference?.length ? reference : null;

@@ -121,14 +121,14 @@ export async function signAndSendSolanaTransaction({ solanaClients, theme, authC
     // Prepare history before dispatch so a parser error cannot mask a successful send.
     const instructions = parseTransactionInstructions(transaction.instructions);
     const encodedTx = transaction.serialize().toString('base64');
-    const signature = await guard.dispatch(transaction.signature, lastBlockHash, async () => {
+    const signature = await guard.dispatch(transaction.signature, lastBlockHash, encodedTx, async attempt => {
         try {
-            return await failableSolanaBackoff('sendEncodedTransaction', () => client.sendEncodedTransaction(encodedTx));
+            return await failableSolanaBackoff('sendEncodedTransaction', () => attempt(() => client.sendEncodedTransaction(encodedTx)));
         } catch (error) {
             const mappedError = await mapSolanaError(error, client);
             if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
                 try {
-                    return await failableSolanaBackoff('sendEncodedTransaction', () => publicClient.sendEncodedTransaction(encodedTx));
+                    return await failableSolanaBackoff('sendEncodedTransaction', () => attempt(() => publicClient.sendEncodedTransaction(encodedTx)));
                 } catch (error) {
                     throw await mapSolanaError(error, publicClient);
                 }
@@ -208,15 +208,15 @@ export async function signAndSendSolanaVersionedTransaction({
     // Prepare history before dispatch so a parser error cannot mask a successful send.
     const instructions = getInstructionsFromVersionedTransaction(transaction);
     const encodedTx = Buffer.from(serializedTx as Uint8Array).toString('base64');
-    const signature = await guard.dispatch(transaction.signatures[0], lastBlockHash, async () => {
+    const signature = await guard.dispatch(transaction.signatures[0], lastBlockHash, encodedTx, async attempt => {
         try {
-            return await failableSolanaBackoff('sendEncodedTransaction', () => client.sendEncodedTransaction(encodedTx));
+            return await failableSolanaBackoff('sendEncodedTransaction', () => attempt(() => client.sendEncodedTransaction(encodedTx)));
         } catch (error) {
             await logSolanaError(error, client, 'sendEncodedTransaction:primary');
             const mappedError = await mapSolanaError(error, client);
             if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
                 try {
-                    return await failableSolanaBackoff('sendEncodedTransaction', () => publicClient.sendEncodedTransaction(encodedTx));
+                    return await failableSolanaBackoff('sendEncodedTransaction', () => attempt(() => publicClient.sendEncodedTransaction(encodedTx)));
                 } catch (error) {
                     await logSolanaError(error, publicClient, 'sendEncodedTransaction:fallback');
                     throw await mapSolanaError(error, publicClient);

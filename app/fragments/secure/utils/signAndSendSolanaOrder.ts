@@ -1,4 +1,3 @@
-import { PreflightRejected } from '../../../engine/solana/paymentJournal';
 import { guardPayment } from '../../../engine/solana/guardPayment';
 import { SolanaOrder } from "../ops/Order";
 import { SolanaClient } from "../../../engine/hooks/solana/useSolanaClient";
@@ -73,16 +72,12 @@ export async function signAndSendSolanaOrder({ solanaClients, theme, authContext
     const _recipientAddressString = recipientAddressString.slice(0, 4) + '...' + recipientAddressString.slice(-4);
 
     const encodedTx = transaction.serialize().toString('base64');
-    const signature = await guard.dispatch(transaction.signature, lastBlockHash, async () => {
-        let attempts = 0;
-        let rejected = false;
+    const signature = await guard.dispatch(transaction.signature, lastBlockHash, encodedTx, async attempt => {
         try {
             return await failableSolanaBackoff('sendEncodedTransaction', async () => {
                 try {
-                    attempts++;
-                    return await client.sendEncodedTransaction(encodedTx);
+                    return await attempt(() => client.sendEncodedTransaction(encodedTx));
                 } catch (error) {
-                    rejected = error instanceof Error && /insufficient funds for fee/i.test(error.message);
                     throw await mapSolanaError(error, client);
                 }
             });
@@ -90,12 +85,11 @@ export async function signAndSendSolanaOrder({ solanaClients, theme, authContext
             const mappedError = await mapSolanaError(error, client);
             if (mappedError instanceof SendSolanaTransactionError && mappedError.isNetworkError) {
                 try {
-                    return await failableSolanaBackoff('sendEncodedTransactionPub', () => publicClient.sendEncodedTransaction(encodedTx));
+                    return await failableSolanaBackoff('sendEncodedTransactionPub', () => attempt(() => publicClient.sendEncodedTransaction(encodedTx)));
                 } catch (error) {
                     throw await mapSolanaError(error, publicClient);
                 }
             } else {
-                if (attempts === 1 && rejected) throw new PreflightRejected(mappedError);
                 throw mappedError;
             }
         }

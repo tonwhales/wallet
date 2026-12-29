@@ -3,6 +3,7 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { getAppState, getCurrentAddress, markAddressSecured } from '../../storage/appState';
 import { appendWalletVersions } from '../../storage/appendWalletVersions';
 import { t } from '../../i18n/t';
+import { withWipeWarning } from '../../engine/solana/wipeWarning';
 import { systemFragment } from '../../systemFragment';
 import { deriveUtilityKey } from '../../storage/utilityKeys';
 import { useTypedNavigation } from '../../utils/useTypedNavigation';
@@ -192,9 +193,9 @@ export const WalletSecurePasscodeComponent = systemFragment((props: {
                             await new Promise<void>(resolve => {
                                 Alert.alert(
                                     t('security.auth.biometricsCorrupted.title'),
-                                    appState.addresses.length > 1
+                                    withWipeWarning(appState.addresses.length > 1
                                         ? t('security.auth.biometricsCorrupted.messageLogout')
-                                        : t('security.auth.biometricsCorrupted.message'),
+                                        : t('security.auth.biometricsCorrupted.message')),
                                     [
                                         {
                                             text: t('common.cancel'),

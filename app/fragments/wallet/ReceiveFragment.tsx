@@ -144,7 +144,7 @@ export const ReceiveFragment = fragment(() => {
         }
 
         return selected!.address.toString({ testOnly: network.isTestnet, bounceable: bounceableFormat });
-    }, [asset, selected?.addressString, bounceableFormat, isTon]);
+    }, [addr, asset, selected?.addressString, bounceableFormat, isTon]);
 
     const current = useCurrentAddress();
     const bridgeTarget = isSolana && !isTon && !isLedger && !current.isLedger && !network.isTestnet &&
@@ -177,7 +177,7 @@ export const ReceiveFragment = fragment(() => {
         }
 
         return base + friendly;
-    }, [friendly, holdersJetton, comment, assetFriendly, isTon, tonAsset]);
+    }, [addr, friendly, holdersJetton, comment, assetFriendly, isTon, tonAsset]);
 
     const onCopyAddress = useCallback(() => {
         copyText(friendly!);
